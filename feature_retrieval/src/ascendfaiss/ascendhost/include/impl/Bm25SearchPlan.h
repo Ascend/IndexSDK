@@ -123,7 +123,7 @@ namespace bm25plan
 {
 inline std::vector<int64_t> BuildPostingDirectory(const std::vector<int64_t>& termOffsets,
                                                   const std::vector<int32_t>& postingDocIds, size_t documentCount,
-                                                  size_t leafCount)
+                                                  size_t leafCount, size_t realDocumentCount = SIZE_MAX)
 {
     if (!documentCount || !leafCount || leafCount > documentCount || termOffsets.size() < 2 ||
         termOffsets.front() != 0 || termOffsets.back() != static_cast<int64_t>(postingDocIds.size()))
@@ -131,6 +131,8 @@ inline std::vector<int64_t> BuildPostingDirectory(const std::vector<int64_t>& te
     const size_t vocabSize = termOffsets.size() - 1;
     if (vocabSize > SIZE_MAX / (leafCount + 1)) throw std::runtime_error("Directory size overflow");
     std::vector<int64_t> postingDirectory(vocabSize * (leafCount + 1));
+    // Leaf boundaries use the padded span. Postings must reference real documents.
+    const auto documentLimit = std::min(documentCount, realDocumentCount);
     for (size_t termId = 0; termId < vocabSize; ++termId)
     {
         const int64_t postingBegin = termOffsets[termId];
@@ -139,6 +141,12 @@ inline std::vector<int64_t> BuildPostingDirectory(const std::vector<int64_t>& te
             throw std::runtime_error("Invalid directory term boundaries");
         auto postingCursor = postingDocIds.begin() + postingBegin;
         auto postingEndIterator = postingDocIds.begin() + postingEnd;
+        for (auto posting = postingCursor; posting != postingEndIterator; ++posting)
+        {
+            if (*posting < 0 || static_cast<size_t>(*posting) >= documentLimit ||
+                (posting != postingCursor && *(posting - 1) >= *posting))
+                throw std::runtime_error("Invalid posting document ID or order");
+        }
         for (size_t leafIndex = 0; leafIndex <= leafCount; ++leafIndex)
         {
             const int64_t leafBoundaryDocId =
