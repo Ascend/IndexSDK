@@ -45,6 +45,14 @@ IF(BUILD_ASCENDC)
         COMMAND mkdir -p ${OPP_INSTALL_DIR}/op_proto/lib/linux/${CMAKE_HOST_SYSTEM_PROCESSOR}/
         COMMAND cp ./ascendc/op_host/libcust_opsproto_rt2.0.so ${OPP_INSTALL_DIR}/op_proto/lib/linux/${CMAKE_HOST_SYSTEM_PROCESSOR}/
     )
+    IF(TARGET bm25_aclnn_package)
+        ADD_DEPENDENCIES(prepare_op_package bm25_aclnn_package)
+        ADD_CUSTOM_COMMAND(TARGET prepare_op_package POST_BUILD
+            COMMAND ${CMAKE_COMMAND} -DBM25_INSTALL_DIR=${CMAKE_CURRENT_BINARY_DIR}/bm25_aclnn_install
+                -DOPP_INSTALL_DIR=${OPP_INSTALL_DIR}
+                -P ${CMAKE_CURRENT_SOURCE_DIR}/ascendc/bm25/StagePackage.cmake
+            VERBATIM)
+    ENDIF()
     ADD_CUSTOM_TARGET(${RUN_TARGET} ALL DEPENDS prepare_op_package)
     ADD_CUSTOM_COMMAND(TARGET ${RUN_TARGET} PRE_BUILD
         COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/cmake/util/makeself/makeself.sh --gzip --complevel 4 --nomd5 --sha256 --header ${CMAKE_CURRENT_SOURCE_DIR}/cmake/util/makeself/makeself-header.sh ./makepkg ${RUN_TARGET} "version:1.0" ./install.sh)
