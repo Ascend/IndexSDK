@@ -40,6 +40,7 @@ class Corpus
     static Corpus Build(const std::vector<faiss::ascend::Bm25Document>& documents);
     Corpus Append(const std::vector<faiss::ascend::Bm25Document>& documents) const;
     Index BuildIndex(size_t begin, size_t end) const;
+    // Consumes the restored base snapshot index. Replayed batches are a separate delta.
     Index TakeSnapshotIndex();
     std::vector<float> BuildNorms(size_t begin, size_t end) const;
     std::vector<float> BuildIdfs(size_t vocabularySize) const;
@@ -75,6 +76,10 @@ class Corpus
 };
 
 // Owns the index directory lock for the lifetime of the managed index.
+// Callers must serialize Load, SaveSnapshot, PublishSnapshot, and SaveBatch.
+// Keep at most one pending snapshot per store and serialize its cleanup with Load.
+// Staging and cleanup may overlap with SaveBatch only for batches starting at
+// or after the staged snapshot's document count.
 class CorpusStore
 {
    public:
@@ -103,6 +108,7 @@ class CorpusStore
     CorpusStore(const CorpusStore&) = delete;
     CorpusStore& operator=(const CorpusStore&) = delete;
 
+    // On successful recovery, updates the persisted fields of config.
     std::pair<Corpus, size_t> Load(faiss::ascend::Bm25Config* config = nullptr) const;
     void SaveSnapshot(const Corpus& corpus, const Index* index = nullptr,
                       const faiss::ascend::Bm25Config& config = {}) const;
@@ -112,9 +118,10 @@ class CorpusStore
     void SaveBatch(const Corpus& corpus, size_t oldDocumentCount, size_t oldVocabularySize) const;
 
    private:
-    Corpus LoadSnapshot(size_t documentCount, faiss::ascend::Bm25Config* config) const;
+    Corpus LoadSnapshot(size_t documentCount, faiss::ascend::Bm25Config& savedConfig) const;
     void ReplayBatch(Corpus& corpus, size_t begin) const;
     int directoryFd_ = -1;
+    mutable bool publicationUncertain_ = false;
 };
 }  // namespace ascend::bm25
 
