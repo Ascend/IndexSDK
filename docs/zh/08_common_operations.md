@@ -40,6 +40,10 @@ export ASCEND_GLOBAL_LOG_LEVEL=1
 
 ## IVFRaBitQ 运行时诊断<a name="ivfrabitq-runtime-debug"></a>
 
+> [!NOTE]
+>
+> 本节内容**仅用于开发与调测**。涉及的 `IVFRABITQ_*` 环境变量属于内部调测手段，**不提供稳定性与兼容性承诺**，可能随版本调整或移除，请勿在生产环境依赖。
+
 AscendIndexIVFRaBitQ提供三组**可选**调试环境变量，用于排查coarse centroid（聚类中心）NPU上传异常与L1粗排probe选择偏差。**默认全部关闭**，对生产路径零开销；仅在开发/联调环境按需开启。
 
 > [!NOTE]

@@ -2,7 +2,7 @@
 
 ## 关键特性
 
-新增了IVFPQ索引在Atlas A3推理系列产品和Ascend 950PR系列产品上的支持。
+新增了IVFPQ索引在Ascend 950PR系列产品上的支持。
 
 ## 版本配套说明
 
@@ -195,7 +195,7 @@
 
 **Index SDK**
 
-- IVFPQ索引支持Atlas A3推理系列产品和 Ascend 950PR系列产品
+- IVFPQ索引支持Ascend 950PR系列产品
 
 ### 关键特性变更
 

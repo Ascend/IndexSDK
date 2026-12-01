@@ -36,7 +36,7 @@ AscendIndexIVF作为特征检索组件中的采用IVF的Index的基类，为特�
 
 ## \~AscendIndexIVF接口<a name="ZH-CN_TOPIC_0000001506334765"></a>
 
-<a name="table7235918388"></a>
+<a name="table7235918388_2"></a>
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>virtual ~AscendIndexIVF();</code></strong></td></tr>
@@ -49,7 +49,7 @@ AscendIndexIVF作为特征检索组件中的采用IVF的Index的基类，为特�
 
 ## copyFrom接口<a name="ZH-CN_TOPIC_0000001506334601"></a>
 
-<a name="table7235918388"></a>
+<a name="table7235918388_3"></a>
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>void copyFrom(const faiss::IndexIVF* index);</code></strong></td></tr>
@@ -62,7 +62,7 @@ AscendIndexIVF作为特征检索组件中的采用IVF的Index的基类，为特�
 
 ## copyTo接口<a name="ZH-CN_TOPIC_0000001506615113"></a>
 
-<a name="table7235918388"></a>
+<a name="table7235918388_4"></a>
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>void copyTo(faiss::IndexIVF* index) const;</code></strong></td></tr>
@@ -75,7 +75,7 @@ AscendIndexIVF作为特征检索组件中的采用IVF的Index的基类，为特�
 
 ## getNumLists接口<a name="ZH-CN_TOPIC_0000001506614893"></a>
 
-<a name="table7235918388"></a>
+<a name="table7235918388_5"></a>
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>int getNumLists() const;</code></strong></td></tr>
@@ -88,7 +88,7 @@ AscendIndexIVF作为特征检索组件中的采用IVF的Index的基类，为特�
 
 ## getNumProbes接口<a name="ZH-CN_TOPIC_0000001456534948"></a>
 
-<a name="table7235918388"></a>
+<a name="table7235918388_6"></a>
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>int getNumProbes() const;</code></strong></td></tr>
@@ -101,7 +101,7 @@ AscendIndexIVF作为特征检索组件中的采用IVF的Index的基类，为特�
 
 ## getListCodesAndIds接口<a name="ZH-CN_TOPIC_0000001456854940"></a>
 
-<a name="table7235918388"></a>
+<a name="table7235918388_7"></a>
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>virtual void getListCodesAndIds(int listId, std::vector&lt;uint8_t&gt;&amp; codes, std::vector&lt;ascend_idx_t&gt;&amp; ids) const;</code></strong></td></tr>
@@ -114,7 +114,7 @@ AscendIndexIVF作为特征检索组件中的采用IVF的Index的基类，为特�
 
 ## getListLength接口<a name="ZH-CN_TOPIC_0000001506614973"></a>
 
-<a name="table7235918388"></a>
+<a name="table7235918388_8"></a>
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>virtual uint32_t getListLength(int listId) const;</code></strong></td></tr>
@@ -127,7 +127,7 @@ AscendIndexIVF作为特征检索组件中的采用IVF的Index的基类，为特�
 
 ## operator = 接口<a name="ZH-CN_TOPIC_0000001506495837"></a>
 
-<a name="table7235918388"></a>
+<a name="table7235918388_9"></a>
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>AscendIndexIVF&amp; operator=(const AscendIndexIVF&amp;) = delete;</code></strong></td></tr>
@@ -140,7 +140,7 @@ AscendIndexIVF作为特征检索组件中的采用IVF的Index的基类，为特�
 
 ## reclaimMemory接口<a name="ZH-CN_TOPIC_0000001506615049"></a>
 
-<a name="table7235918388"></a>
+<a name="table7235918388_10"></a>
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>size_t reclaimMemory() override;</code></strong></td></tr>
@@ -153,7 +153,7 @@ AscendIndexIVF作为特征检索组件中的采用IVF的Index的基类，为特�
 
 ## reserveMemory接口<a name="ZH-CN_TOPIC_0000001506334617"></a>
 
-<a name="table7235918388"></a>
+<a name="table7235918388_11"></a>
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>void reserveMemory(size_t numVecs) override;</code></strong></td></tr>
@@ -166,7 +166,7 @@ AscendIndexIVF作为特征检索组件中的采用IVF的Index的基类，为特�
 
 ## reset接口<a name="ZH-CN_TOPIC_0000001506414685"></a>
 
-<a name="table7235918388"></a>
+<a name="table7235918388_12"></a>
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>void reset() override;</code></strong></td></tr>
@@ -179,7 +179,7 @@ AscendIndexIVF作为特征检索组件中的采用IVF的Index的基类，为特�
 
 ## setNumProbes接口<a name="ZH-CN_TOPIC_0000001506614937"></a>
 
-<a name="table7235918388"></a>
+<a name="table7235918388_13"></a>
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>virtual void setNumProbes(int nprobes);</code></strong></td></tr>

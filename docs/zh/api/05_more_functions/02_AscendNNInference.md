@@ -30,7 +30,7 @@
 
 ## \~AscendNNInference接口<a name="ZH-CN_TOPIC_0000001506495737"></a>
 
-<a name="table7235918388"></a>
+<a name="table7235918388_2"></a>
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>~AscendNNInference();</code></strong></td></tr>
@@ -108,7 +108,7 @@
 
 ## infer接口<a name="ZH-CN_TOPIC_0000001506495709"></a>
 
-<a name="table7235918388"></a>
+<a name="table7235918388_3"></a>
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>void infer(size_t n, const char* inputData, char* outputData) const;</code></strong></td></tr>
@@ -121,7 +121,7 @@
 
 ## operator=接口<a name="ZH-CN_TOPIC_0000001456535156"></a>
 
-<a name="table7235918388"></a>
+<a name="table7235918388_4"></a>
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>AscendNNInference&amp; operator=(const AscendNNInference&amp;) = delete;</code></strong></td></tr>

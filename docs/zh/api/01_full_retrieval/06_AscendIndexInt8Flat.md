@@ -65,7 +65,7 @@ AscendIndexInt8Flat存储INT8类型特征向量并执行暴力搜索。
 
 ## copyFrom接口<a name="ZH-CN_TOPIC_0000001456375340"></a>
 
-<a name="table7235918388"></a>
+<a name="table7235918388_2"></a>
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>void copyFrom(const faiss::IndexIDMap* index);</code></strong></td></tr>
@@ -89,7 +89,7 @@ AscendIndexInt8Flat存储INT8类型特征向量并执行暴力搜索。
 
 ## copyTo接口<a name="ZH-CN_TOPIC_0000001506334805"></a>
 
-<a name="table7235918388"></a>
+<a name="table7235918388_3"></a>
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>void copyTo(faiss::IndexScalarQuantizer* index) const;</code></strong></td></tr>
@@ -113,7 +113,7 @@ AscendIndexInt8Flat存储INT8类型特征向量并执行暴力搜索。
 
 ## getBase接口<a name="ZH-CN_TOPIC_0000001506334753"></a>
 
-<a name="table7235918388"></a>
+<a name="table7235918388_4"></a>
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>void getBase(int deviceId, std::vector&lt;int8_t&gt; &amp;xb) const;</code></strong></td></tr>
@@ -126,7 +126,7 @@ AscendIndexInt8Flat存储INT8类型特征向量并执行暴力搜索。
 
 ## getBaseSize接口<a name="ZH-CN_TOPIC_0000001506414709"></a>
 
-<a name="table7235918388"></a>
+<a name="table7235918388_5"></a>
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>size_t getBaseSize(int deviceId) const;</code></strong></td></tr>
@@ -139,7 +139,7 @@ AscendIndexInt8Flat存储INT8类型特征向量并执行暴力搜索。
 
 ## getIdxMap接口<a name="ZH-CN_TOPIC_0000001506495853"></a>
 
-<a name="table7235918388"></a>
+<a name="table7235918388_6"></a>
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>void getIdxMap(int deviceId, std::vector&lt;idx_t&gt; &amp;idxMap) const;</code></strong></td></tr>
@@ -152,7 +152,7 @@ AscendIndexInt8Flat存储INT8类型特征向量并执行暴力搜索。
 
 ## operator = 接口<a name="ZH-CN_TOPIC_0000001506414909"></a>
 
-<a name="table7235918388"></a>
+<a name="table7235918388_7"></a>
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>AscendIndexInt8Flat&amp; operator=(const AscendIndexInt8Flat&amp;) = delete;</code></strong></td></tr>
@@ -165,7 +165,7 @@ AscendIndexInt8Flat存储INT8类型特征向量并执行暴力搜索。
 
 ## reset接口<a name="ZH-CN_TOPIC_0000001506495889"></a>
 
-<a name="table7235918388"></a>
+<a name="table7235918388_8"></a>
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>void reset();</code></strong></td></tr>
@@ -178,7 +178,7 @@ AscendIndexInt8Flat存储INT8类型特征向量并执行暴力搜索。
 
 ## search\_with\_masks接口<a name="ZH-CN_TOPIC_0000001456694912"></a>
 
-<a name="table7235918388"></a>
+<a name="table7235918388_9"></a>
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>void search_with_masks(idx_t n, const int8_t *x, idx_t k, float *distances, idx_t *labels, const void *mask) const;</code></strong></td></tr>
@@ -191,7 +191,7 @@ AscendIndexInt8Flat存储INT8类型特征向量并执行暴力搜索。
 
 ## setPageSize接口<a name="ZH-CN_TOPIC_0000002007453769"></a>
 
-<a name="table7235918388"></a>
+<a name="table7235918388_10"></a>
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>void setPageSize(uint16_t pageBlockNum);</code></strong></td></tr>

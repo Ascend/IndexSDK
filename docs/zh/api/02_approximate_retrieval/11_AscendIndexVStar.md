@@ -59,7 +59,7 @@
 <tr><td width="140" align="center" valign="middle">功能描述</td><td valign="middle">将已有索引Index从磁盘读入Device。</td></tr>
 <tr><td width="140" align="center" valign="middle">输入</td><td valign="middle"><strong><code>const std::string&amp; indexPath</code></strong>：数据文件路径；<br><strong><code>AscendIndexVStar* indexVStar</code></strong>：仅在调用“MultiSearch”接口场景使用，使所有Index共用第一个Index的码本。</td></tr>
 <tr><td width="140" align="center" valign="middle">输出</td><td valign="middle">无</td></tr>
-<tr><td width="140" align="center" valign="middle">返回值</td><td valign="middle"><strong><code>APP_ERROR</code></strong>：调用返回状态，具体请参见接口调用返回值参考。</td></tr>
+<tr><td width="140" align="center" valign="middle">返回值</td><td valign="middle"><strong><code>APP_ERROR</code></strong>：调用返回状态，具体请参见<a href="../07_return_code_reference/01_return_code_reference.md">接口调用返回值参考</a>。</td></tr>
 <tr><td width="140" align="center" valign="middle">约束说明</td><td valign="middle">● 用户应保证“indexPath”文件路径所在的目录存在，且执行用户对目录具有读权限；出于安全加固考虑，目录层级中不能含有软链接。<br>● indexVStar在“MultiSearch”场景下不能为空指针；在单Index场景下必须为空指针。（注意：若在单Index场景下传入非空指针，原Index码本将被参数Index实例码本替代，请务必遵守空指针要求。）</td></tr>
 </tbody></table>
 
@@ -72,7 +72,7 @@
 <tr><td width="140" align="center" valign="middle">功能描述</td><td valign="middle">将索引index写入磁盘。</td></tr>
 <tr><td width="140" align="center" valign="middle">输入</td><td valign="middle"><strong><code>const std::string&amp; indexPath</code></strong>：保存的数据文件路径。</td></tr>
 <tr><td width="140" align="center" valign="middle">输出</td><td valign="middle">无</td></tr>
-<tr><td width="140" align="center" valign="middle">返回值</td><td valign="middle"><strong><code>APP_ERROR</code></strong>：调用返回状态，具体请参见接口调用返回值参考。</td></tr>
+<tr><td width="140" align="center" valign="middle">返回值</td><td valign="middle"><strong><code>APP_ERROR</code></strong>：调用返回状态，具体请参见<a href="../07_return_code_reference/01_return_code_reference.md">接口调用返回值参考</a>。</td></tr>
 <tr><td width="140" align="center" valign="middle">约束说明</td><td valign="middle">● 用户应保证“indexPath”文件路径所在的目录存在，且执行用户对目录具有写权限；出于安全加固考虑，目录层级中不能含有软链接。<br>● 当文件已经存在时，将执行覆盖写，此时程序执行用户应该是该文件的属主。</td></tr>
 </tbody></table>
 
@@ -85,7 +85,7 @@
 <tr><td width="140" align="center" valign="middle">功能描述</td><td valign="middle">多Index检索场景下，当前Index通过该接口，将传入的参数Index实例的码本载入当前Index。</td></tr>
 <tr><td width="140" align="center" valign="middle">输入</td><td valign="middle"><strong><code>AscendIndexVStar&amp; indexVStar</code></strong>：已填充好码本的Index实例。</td></tr>
 <tr><td width="140" align="center" valign="middle">输出</td><td valign="middle">无</td></tr>
-<tr><td width="140" align="center" valign="middle">返回值</td><td valign="middle"><strong><code>APP_ERROR</code></strong>：调用返回状态，具体请参见接口调用返回值参考。</td></tr>
+<tr><td width="140" align="center" valign="middle">返回值</td><td valign="middle"><strong><code>APP_ERROR</code></strong>：调用返回状态，具体请参见<a href="../07_return_code_reference/01_return_code_reference.md">接口调用返回值参考</a>。</td></tr>
 <tr><td width="140" align="center" valign="middle">约束说明</td><td valign="middle">该接口仅在“MultiSearch”场景下使用。</td></tr>
 </tbody></table>
 
@@ -98,7 +98,7 @@
 <tr><td width="140" align="center" valign="middle">功能描述</td><td valign="middle">通过码本路径将码本加载到当前Index。</td></tr>
 <tr><td width="140" align="center" valign="middle">输入</td><td valign="middle"><strong><code>const std::string&amp; codeBooksPath</code></strong>：码本数据文件路径。</td></tr>
 <tr><td width="140" align="center" valign="middle">输出</td><td valign="middle">无</td></tr>
-<tr><td width="140" align="center" valign="middle">返回值</td><td valign="middle"><strong><code>APP_ERROR</code></strong>：调用返回状态，具体请参见接口调用返回值参考。</td></tr>
+<tr><td width="140" align="center" valign="middle">返回值</td><td valign="middle"><strong><code>APP_ERROR</code></strong>：调用返回状态，具体请参见<a href="../07_return_code_reference/01_return_code_reference.md">接口调用返回值参考</a>。</td></tr>
 <tr><td width="140" align="center" valign="middle">约束说明</td><td valign="middle">用户应保证“codeBooksPath”文件路径所在的目录存在，且执行用户对目录具有读权限；出于安全加固考虑，目录层级中不能含有软链接。</td></tr>
 </tbody></table>
 
@@ -111,7 +111,7 @@
 <tr><td width="140" align="center" valign="middle">功能描述</td><td valign="middle">实现AscendIndexVStar建库和向底库中添加新的特征向量的功能。</td></tr>
 <tr><td width="140" align="center" valign="middle">输入</td><td valign="middle"><strong><code>const std::vector&lt;float&gt;&amp; baseData</code></strong>：待添加进底库的特征向量。</td></tr>
 <tr><td width="140" align="center" valign="middle">输出</td><td valign="middle">无</td></tr>
-<tr><td width="140" align="center" valign="middle">返回值</td><td valign="middle"><strong><code>APP_ERROR</code></strong>：调用返回状态，具体请参见接口调用返回值参考。</td></tr>
+<tr><td width="140" align="center" valign="middle">返回值</td><td valign="middle"><strong><code>APP_ERROR</code></strong>：调用返回状态，具体请参见<a href="../07_return_code_reference/01_return_code_reference.md">接口调用返回值参考</a>。</td></tr>
 <tr><td width="140" align="center" valign="middle">约束说明</td><td valign="middle">“baseData”长度应该为n * dim，n为待添加进底库的向量数量，dim为向量维度。n ∈ [10000, 1e8]。<br>该接口不设置ID，底库默认ID范围为[ntotal, ntotal + n)，其中ntotal为Index已有底库数量，n为待添加进底库的向量数量。</td></tr>
 </tbody></table>
 
@@ -129,7 +129,7 @@
 <tr><td width="140" align="center" valign="middle">功能描述</td><td valign="middle">实现AscendIndexVStar建库和向底库中添加新的特征向量的功能。允许用户指定添加底库的ID。</td></tr>
 <tr><td width="140" align="center" valign="middle">输入</td><td valign="middle"><strong><code>const std::vector&lt;float&gt;&amp; baseData</code></strong>：待添加进底库的特征向量。<br><strong><code>const std::vector&lt;int64_t&gt;&amp; ids</code></strong>：待添加底库映射ID的数组。</td></tr>
 <tr><td width="140" align="center" valign="middle">输出</td><td valign="middle">无</td></tr>
-<tr><td width="140" align="center" valign="middle">返回值</td><td valign="middle"><strong><code>APP_ERROR</code></strong>：调用返回状态，具体请参见接口调用返回值参考。</td></tr>
+<tr><td width="140" align="center" valign="middle">返回值</td><td valign="middle"><strong><code>APP_ERROR</code></strong>：调用返回状态，具体请参见<a href="../07_return_code_reference/01_return_code_reference.md">接口调用返回值参考</a>。</td></tr>
 <tr><td width="140" align="center" valign="middle">约束说明</td><td valign="middle">● “baseData”长度应该为n * dim，n为待添加进底库的向量数量，dim为向量维度。<br>● “ids”长度必须为n，用户需要根据自己的业务场景，保证“ids”的合法性，如底库中存在重复的ID，检索结果中的“label”将无法对应具体的底库向量。<br>● n∈[10000，1e8]。</td></tr>
 </tbody></table>
 
@@ -142,7 +142,7 @@
 <tr><td width="140" align="center" valign="middle">功能描述</td><td valign="middle">根据参数中id数组删除底库中对应id的向量数据。</td></tr>
 <tr><td width="140" align="center" valign="middle">输入</td><td valign="middle"><strong><code>const std::vector&lt;int64_t&gt;&amp; ids</code></strong>：待删除底库数据的向量ID数组。</td></tr>
 <tr><td width="140" align="center" valign="middle">输出</td><td valign="middle">无</td></tr>
-<tr><td width="140" align="center" valign="middle">返回值</td><td valign="middle"><strong><code>APP_ERROR</code></strong>：调用返回状态，具体请参见接口调用返回值参考。</td></tr>
+<tr><td width="140" align="center" valign="middle">返回值</td><td valign="middle"><strong><code>APP_ERROR</code></strong>：调用返回状态，具体请参见<a href="../07_return_code_reference/01_return_code_reference.md">接口调用返回值参考</a>。</td></tr>
 <tr><td width="140" align="center" valign="middle">约束说明</td><td valign="middle">ids中的ID，应为添加底库接口中的ID。</td></tr>
 </tbody></table>
 
@@ -155,7 +155,7 @@
 <tr><td width="140" align="center" valign="middle">功能描述</td><td valign="middle">根据参数ID删除底库中对应ID的向量数据。</td></tr>
 <tr><td width="140" align="center" valign="middle">输入</td><td valign="middle"><strong><code>int64_t id</code></strong>：待删除的底库向量ID。</td></tr>
 <tr><td width="140" align="center" valign="middle">输出</td><td valign="middle">无</td></tr>
-<tr><td width="140" align="center" valign="middle">返回值</td><td valign="middle"><strong><code>APP_ERROR</code></strong>：调用返回状态，具体请参见接口调用返回值参考。</td></tr>
+<tr><td width="140" align="center" valign="middle">返回值</td><td valign="middle"><strong><code>APP_ERROR</code></strong>：调用返回状态，具体请参见<a href="../07_return_code_reference/01_return_code_reference.md">接口调用返回值参考</a>。</td></tr>
 <tr><td width="140" align="center" valign="middle">约束说明</td><td valign="middle">ID应为添加底库接口中的ID。</td></tr>
 </tbody></table>
 
@@ -168,7 +168,7 @@
 <tr><td width="140" align="center" valign="middle">功能描述</td><td valign="middle">根据参数ID范围删除底库中对应ID的向量数据。</td></tr>
 <tr><td width="140" align="center" valign="middle">输入</td><td valign="middle"><strong><code>int64_t startId</code></strong>：待删除底库的起始ID。<br><strong><code>int64_t endId</code></strong>：待删除底库的结束ID。</td></tr>
 <tr><td width="140" align="center" valign="middle">输出</td><td valign="middle">无</td></tr>
-<tr><td width="140" align="center" valign="middle">返回值</td><td valign="middle"><strong><code>APP_ERROR</code></strong>：调用返回状态，具体请参见接口调用返回值参考。</td></tr>
+<tr><td width="140" align="center" valign="middle">返回值</td><td valign="middle"><strong><code>APP_ERROR</code></strong>：调用返回状态，具体请参见<a href="../07_return_code_reference/01_return_code_reference.md">接口调用返回值参考</a>。</td></tr>
 <tr><td width="140" align="center" valign="middle">约束说明</td><td valign="middle">待删除ID应为添加底库接口中的ID，ID ∈ [startId, endId]</td></tr>
 </tbody></table>
 
@@ -181,7 +181,7 @@
 <tr><td width="140" align="center" valign="middle">功能描述</td><td valign="middle">实现特征向量检索接口，根据输入的特征向量返回最相似的“topK”条特征的ID。</td></tr>
 <tr><td width="140" align="center" valign="middle">输入</td><td valign="middle"><strong><code>const AscendIndexSearchParams&amp; params</code></strong>：检索参数，具体请参见<a href="./13_AscendIndexMixSearchParams.md#ascendindexsearchparams接口">AscendIndexSearchParams</a>。<br><strong><code>size_t n</code></strong>：查询的特征向量的条数。<br><strong><code>std::vector&lt;float&gt;&amp; queryData</code></strong>：特征向量数据。<br><strong><code>int topK</code></strong>：需要返回的最相似的结果个数。</td></tr>
 <tr><td width="140" align="center" valign="middle">输出</td><td valign="middle"><strong><code>std::vector&lt;float&gt;&amp; dists</code></strong>：查询向量与距离最近的前“topK”个向量间的距离值。<br><strong><code>std::vector&lt;int64_t&gt;&amp; labels</code></strong>：查询的距离最近的前“topK”个向量的ID。</td></tr>
-<tr><td width="140" align="center" valign="middle">返回值</td><td valign="middle"><strong><code>APP_ERROR</code></strong>：调用返回状态，具体请参见接口调用返回值参考。</td></tr>
+<tr><td width="140" align="center" valign="middle">返回值</td><td valign="middle"><strong><code>APP_ERROR</code></strong>：调用返回状态，具体请参见<a href="../07_return_code_reference/01_return_code_reference.md">接口调用返回值参考</a>。</td></tr>
 <tr><td width="140" align="center" valign="middle">约束说明</td><td valign="middle">● n∈(0，10000]，需保证n * dim * sizeof(float)小于卡的剩余内存，否则可能内存不足导致检索失败。<br>● queryData：长度应该大于等于n * dim。<br>● topK∈(0, 4096]。<br>● dists、labels：长度应该大于等于n * topK。</td></tr>
 </tbody></table>
 
@@ -194,7 +194,7 @@
 <tr><td width="140" align="center" valign="middle">功能描述</td><td valign="middle">特征向量查询接口，根据输入的特征向量返回最相似的topK条特征的ID。mask为0、1比特串，每个比特代表底库中对应顺序的特征是否参与距离计算，0表示不参与，1表示参与。</td></tr>
 <tr><td width="140" align="center" valign="middle">输入</td><td valign="middle"><strong><code>const AscendIndexSearchParams&amp; params</code></strong>：检索参数，具体请参见<a href="./13_AscendIndexMixSearchParams.md#ascendindexsearchparams接口">AscendIndexSearchParams</a><br><strong><code>size_t n</code></strong>：查询的特征向量的条数。<br><strong><code>std::vector&lt;float&gt;&amp; queryData</code></strong>：特征向量数据。<br><strong><code>int topK</code></strong>：需要返回的最相似的结果个数。<br><strong><code>const std::vector&lt;uint8_t&gt;&amp; mask</code></strong>：特征底库掩码。</td></tr>
 <tr><td width="140" align="center" valign="middle">输出</td><td valign="middle"><strong><code>std::vector&lt;float&gt;&amp; dists</code></strong>：查询向量与距离最近的前“topK”个向量间的距离值。<br><strong><code>std::vector&lt;int64_t&gt;&amp; labels</code></strong>：查询的距离最近的前“topK”个向量的ID。</td></tr>
-<tr><td width="140" align="center" valign="middle">返回值</td><td valign="middle"><strong><code>APP_ERROR</code></strong>：调用返回状态，具体请参见接口调用返回值参考。</td></tr>
+<tr><td width="140" align="center" valign="middle">返回值</td><td valign="middle"><strong><code>APP_ERROR</code></strong>：调用返回状态，具体请参见<a href="../07_return_code_reference/01_return_code_reference.md">接口调用返回值参考</a>。</td></tr>
 <tr><td width="140" align="center" valign="middle">约束说明</td><td valign="middle">● n∈(0，10000]，需保证n * dim * sizeof(float)小于卡的剩余内存，否则可能内存不足导致检索失败。<br>● queryData：长度应该大于等于n * dim。<br>● topK∈(0, 4096]。<br>● dists、labels：长度应该大于等于n * topK。<br>● mask：长度应该大于等于n * ceil(ntotal/8)，其中ntotal为底库特征数量。</td></tr>
 </tbody></table>
 
@@ -207,7 +207,7 @@
 <tr><td width="140" align="center" valign="middle">功能描述</td><td valign="middle">实现从多个AscendIndexVStar库执行特征向量查询的接口，根据输入的特征向量返回最相似的topK条特征距离及ID。</td></tr>
 <tr><td width="140" align="center" valign="middle">输入</td><td valign="middle"><strong><code>std::vector&lt;AscendIndexVStar*&gt;&amp; indexes</code></strong>：待执行检索的多个index。<br><strong><code>const AscendIndexSearchParams&amp; params</code></strong>：检索参数，具体请参见<a href="./13_AscendIndexMixSearchParams.md#ascendindexsearchparams接口">AscendIndexSearchParams</a><br><strong><code>size_t n</code></strong>：查询的特征向量的条数。<br><strong><code>std::vector&lt;float&gt;&amp; queryData</code></strong>：特征向量数据。<br><strong><code>int topK</code></strong>：需要返回的最相似的结果个数。<br><strong><code>bool merge</code></strong>：是否需要合并多个Index上执行检索的结果</td></tr>
 <tr><td width="140" align="center" valign="middle">输出</td><td valign="middle"><strong><code>std::vector&lt;float&gt;&amp; dists</code></strong>：查询向量与距离最近的前“topK”个向量间的距离值。<br><strong><code>std::vector&lt;int64_t&gt;&amp; labels</code></strong>：查询的距离最近的前“topK”个向量的ID。</td></tr>
-<tr><td width="140" align="center" valign="middle">返回值</td><td valign="middle"><strong><code>APP_ERROR</code></strong>：调用返回状态，具体请参见接口调用返回值参考。</td></tr>
+<tr><td width="140" align="center" valign="middle">返回值</td><td valign="middle"><strong><code>APP_ERROR</code></strong>：调用返回状态，具体请参见<a href="../07_return_code_reference/01_return_code_reference.md">接口调用返回值参考</a>。</td></tr>
 <tr><td width="140" align="center" valign="middle">约束说明</td><td valign="middle">● n∈(0，10000]，需保证n * dim * sizeof(float)小于卡的剩余内存，否则可能内存不足导致检索失败。<br>● queryData：长度应该大于等于n * dim。<br>● topK∈(0, 4096]。<br>● dists、labels满足：当merge = true，长度应该大于等于n * topK。<br>● 当merge = false，长度应该大于等于indexes.size() * n * topK。<br>“indexes”需满足：0 &lt; indexes.size() ≤ 150</td></tr>
 </tbody></table>
 
@@ -220,7 +220,7 @@
 <tr><td width="140" align="center" valign="middle">功能描述</td><td valign="middle">实现从多个AscendIndexVStar库执行特征向量查询的接口，根据输入的特征向量返回最相似的topK条特征距离及ID。提供基于mask掩码决定底库是否参与距离计算的功能。mask为0、1比特串，每个比特代表底库中对应顺序的特征是否参与距离计算，“0”表示不参与，“1”表示参与。</td></tr>
 <tr><td width="140" align="center" valign="middle">输入</td><td valign="middle"><strong><code>std::vector&lt;AscendIndexVStar*&gt;&amp; indexes</code></strong>：待执行检索的多个index。<br><strong><code>const AscendIndexSearchParams&amp; params</code></strong>：检索参数，具体请参见<a href="./13_AscendIndexMixSearchParams.md#ascendindexsearchparams接口">AscendIndexSearchParams</a>。<br><strong><code>size_t n</code></strong>：查询的特征向量的条数。<br><strong><code>std::vector&lt;float&gt;&amp; queryData</code></strong>：特征向量数据。<br><strong><code>int topK</code></strong>：需要返回的最相似的结果个数。<br><strong><code>const std::vector&lt;uint8_t&gt;&amp; mask</code></strong>：特征底库掩码。<br><strong><code>bool merge</code></strong>：是否需要合并多个Index上执行检索的结果。</td></tr>
 <tr><td width="140" align="center" valign="middle">输出</td><td valign="middle"><strong><code>std::vector&lt;float&gt;&amp; dists</code></strong>：查询向量与距离最近的前“topK”个向量间的距离值。<br><strong><code>std::vector&lt;int64_t&gt;&amp; labels</code></strong>：查询的距离最近的前“topK”个向量的ID。</td></tr>
-<tr><td width="140" align="center" valign="middle">返回值</td><td valign="middle"><strong><code>APP_ERROR</code></strong>：调用返回状态，具体请参见接口调用返回值参考。</td></tr>
+<tr><td width="140" align="center" valign="middle">返回值</td><td valign="middle"><strong><code>APP_ERROR</code></strong>：调用返回状态，具体请参见<a href="../07_return_code_reference/01_return_code_reference.md">接口调用返回值参考</a>。</td></tr>
 <tr><td width="140" align="center" valign="middle">约束说明</td><td valign="middle">● n∈(0，10000]，需保证n * dim * sizeof(float)小于卡的剩余内存，否则可能内存不足导致检索失败。<br>● queryData：长度应该大于等于n*dim。<br>● topK∈(0, 4096]。<br>● dists、labels满足：当merge = true，长度应该大于等于n * topK。<br>● 当merge = false，长度应该大于等于indexes.size() * n * topK。<br>mask：长度应该大于等于n * ceil(ntotal_max/8)，其中ntotal_max为底库特征数量，为所有Index中最大的底库数量值。“indexes”需满足：0 &lt; indexes.size() ≤ 150</td></tr>
 </tbody></table>
 
@@ -233,7 +233,7 @@
 <tr><td width="140" align="center" valign="middle">功能描述</td><td valign="middle">设置AscendIndexVstar实例检索时的超参。</td></tr>
 <tr><td width="140" align="center" valign="middle">输入</td><td valign="middle"><strong><code>const AscendIndexVstarHyperParams&amp; params</code></strong>：检索时超参，具体请见<a href="./13_AscendIndexMixSearchParams.md#ascendindexvstarhyperparams接口">AscendIndexVstarHyperParams</a>。</td></tr>
 <tr><td width="140" align="center" valign="middle">输出</td><td valign="middle">无</td></tr>
-<tr><td width="140" align="center" valign="middle">返回值</td><td valign="middle"><strong><code>APP_ERROR</code></strong>：调用返回状态，具体请参见接口调用返回值参考。</td></tr>
+<tr><td width="140" align="center" valign="middle">返回值</td><td valign="middle"><strong><code>APP_ERROR</code></strong>：调用返回状态，具体请参见<a href="../07_return_code_reference/01_return_code_reference.md">接口调用返回值参考</a>。</td></tr>
 <tr><td width="140" align="center" valign="middle">约束说明</td><td valign="middle">● nProbeL1∈(16，nListL1], nProbeL1 % 8 == 0<br>● nProbeL2∈(16, nProbeL1 * nList2], nProbeL2 % 8 == 0<br>● l3SegmentNum∈(100,5000], l3SegmentNum % 8 == 0</td></tr>
 </tbody></table>
 
@@ -246,7 +246,7 @@
 <tr><td width="140" align="center" valign="middle">功能描述</td><td valign="middle">获取向量检索时的超参。</td></tr>
 <tr><td width="140" align="center" valign="middle">输入</td><td valign="middle">无</td></tr>
 <tr><td width="140" align="center" valign="middle">输出</td><td valign="middle"><strong><code>AscendIndexVstarHyperParams&amp; params</code></strong>：检索时超参，具体请见<a href="./13_AscendIndexMixSearchParams.md#ascendindexvstarhyperparams接口">AscendIndexVstarHyperParams</a>。</td></tr>
-<tr><td width="140" align="center" valign="middle">返回值</td><td valign="middle"><strong><code>APP_ERROR</code></strong>：调用返回状态，具体请参见接口调用返回值参考。</td></tr>
+<tr><td width="140" align="center" valign="middle">返回值</td><td valign="middle"><strong><code>APP_ERROR</code></strong>：调用返回状态，具体请参见<a href="../07_return_code_reference/01_return_code_reference.md">接口调用返回值参考</a>。</td></tr>
 <tr><td width="140" align="center" valign="middle">约束说明</td><td valign="middle">无</td></tr>
 </tbody></table>
 
@@ -259,7 +259,7 @@
 <tr><td width="140" align="center" valign="middle">功能描述</td><td valign="middle">获取初始化索引时的维度。</td></tr>
 <tr><td width="140" align="center" valign="middle">输入</td><td valign="middle">无</td></tr>
 <tr><td width="140" align="center" valign="middle">输出</td><td valign="middle"><strong><code>int&amp; dim</code></strong>：Index的维度。</td></tr>
-<tr><td width="140" align="center" valign="middle">返回值</td><td valign="middle"><strong><code>APP_ERROR</code></strong>：调用返回状态，具体请参见接口调用返回值参考。</td></tr>
+<tr><td width="140" align="center" valign="middle">返回值</td><td valign="middle"><strong><code>APP_ERROR</code></strong>：调用返回状态，具体请参见<a href="../07_return_code_reference/01_return_code_reference.md">接口调用返回值参考</a>。</td></tr>
 <tr><td width="140" align="center" valign="middle">约束说明</td><td valign="middle">无</td></tr>
 </tbody></table>
 
@@ -272,7 +272,7 @@
 <tr><td width="140" align="center" valign="middle">功能描述</td><td valign="middle">获取当前索引的底库数量。</td></tr>
 <tr><td width="140" align="center" valign="middle">输入</td><td valign="middle">无</td></tr>
 <tr><td width="140" align="center" valign="middle">输出</td><td valign="middle"><strong><code>uint64_t&amp; ntotal</code></strong>：当前Index的底库总向量条数。</td></tr>
-<tr><td width="140" align="center" valign="middle">返回值</td><td valign="middle"><strong><code>APP_ERROR</code></strong>：调用返回状态，具体请参见接口调用返回值参考。</td></tr>
+<tr><td width="140" align="center" valign="middle">返回值</td><td valign="middle"><strong><code>APP_ERROR</code></strong>：调用返回状态，具体请参见<a href="../07_return_code_reference/01_return_code_reference.md">接口调用返回值参考</a>。</td></tr>
 <tr><td width="140" align="center" valign="middle">约束说明</td><td valign="middle">无</td></tr>
 </tbody></table>
 
@@ -285,7 +285,7 @@
 <tr><td width="140" align="center" valign="middle">功能描述</td><td valign="middle">重置索引接口，清除保存的索引数据。</td></tr>
 <tr><td width="140" align="center" valign="middle">输入</td><td valign="middle">无</td></tr>
 <tr><td width="140" align="center" valign="middle">输出</td><td valign="middle">无</td></tr>
-<tr><td width="140" align="center" valign="middle">返回值</td><td valign="middle"><strong><code>APP_ERROR</code></strong>：调用返回状态，具体请参见接口调用返回值参考。</td></tr>
+<tr><td width="140" align="center" valign="middle">返回值</td><td valign="middle"><strong><code>APP_ERROR</code></strong>：调用返回状态，具体请参见<a href="../07_return_code_reference/01_return_code_reference.md">接口调用返回值参考</a>。</td></tr>
 <tr><td width="140" align="center" valign="middle">约束说明</td><td valign="middle">重置索引后，会保留用户初始化索引时输入的参数。</td></tr>
 </tbody></table>
 

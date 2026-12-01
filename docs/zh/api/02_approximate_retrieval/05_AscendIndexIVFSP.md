@@ -29,7 +29,7 @@ AscendIndexIVFSP只支持标准态场景，且只支持<term>Atlas推理系列�
 
 ## add\_with\_ids接口<a name="ZH-CN_TOPIC_0000001586055512"></a>
 
-<a name="table7235918388"></a>
+<a name="table7235918388_2"></a>
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>void add_with_ids(idx_t n, const float *x, const idx_t *ids) override;</code></strong></td></tr>
@@ -50,7 +50,7 @@ AscendIndexIVFSP只支持标准态场景，且只支持<term>Atlas推理系列�
 >其中conf.handleBatch、conf.searchListSize值需与[IVFSP](../../05_user_guide.md#ivfsp)业务算子模型文件生成中的nprobe handle batch、search list size保持一致。
 >conf.filterable（继承自[AscendIndexConfig](../01_full_retrieval/03_AscendIndexConfig.md#ascendindexconfig)）默认为“false”，如果要使用search\_with\_filter\(\)接口，需设置**conf.filterable = true**。“conf.filterable”设置为“true”将在NPU卡上存储额外的信息，消耗更多的NPU卡上内存。
 
-<a name="table7235918388"></a>
+<a name="table7235918388_3"></a>
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>AscendIndexIVFSP(int dims, int nonzeroNum, int nlist, const char *codeBookPath, faiss::ScalarQuantizer::QuantizerType qType = ScalarQuantizer::QuantizerType::QT_8bit, faiss::MetricType metric = MetricType::METRIC_L2, AscendIndexIVFSPConfig config = AscendIndexIVFSPConfig());</code></strong></td></tr>
@@ -107,7 +107,7 @@ AscendIndexIVFSP只支持标准态场景，且只支持<term>Atlas推理系列�
 
 ## loadAllData接口<a id="ZH-CN_TOPIC_0000001585736172"></a>
 
-<a name="table7235918388"></a>
+<a name="table7235918388_4"></a>
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>void loadAllData(const char *dataPath);</code></strong></td></tr>
@@ -131,7 +131,7 @@ AscendIndexIVFSP只支持标准态场景，且只支持<term>Atlas推理系列�
 
 ## operator = 接口<a name="ZH-CN_TOPIC_0000001635975413"></a>
 
-<a name="table7235918388"></a>
+<a name="table7235918388_5"></a>
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>AscendIndexIVFSP&amp; operator=(const AscendIndexIVFSP&amp;) = delete;</code></strong></td></tr>
@@ -144,7 +144,7 @@ AscendIndexIVFSP只支持标准态场景，且只支持<term>Atlas推理系列�
 
 ## remove\_ids接口<a name="ZH-CN_TOPIC_0000001635576085"></a>
 
-<a name="table7235918388"></a>
+<a name="table7235918388_6"></a>
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>size_t remove_ids(const faiss::IDSelector &amp;sel) override;</code></strong></td></tr>
@@ -157,7 +157,7 @@ AscendIndexIVFSP只支持标准态场景，且只支持<term>Atlas推理系列�
 
 ## reset接口<a name="ZH-CN_TOPIC_0000001635815485"></a>
 
-<a name="table7235918388"></a>
+<a name="table7235918388_7"></a>
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>void reset() override;</code></strong></td></tr>
@@ -170,7 +170,7 @@ AscendIndexIVFSP只支持标准态场景，且只支持<term>Atlas推理系列�
 
 ## saveAllData接口<a name="ZH-CN_TOPIC_0000001635696053"></a>
 
-<a name="table7235918388"></a>
+<a name="table7235918388_8"></a>
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>void saveAllData(const char *dataPath);</code></strong></td></tr>
@@ -194,7 +194,7 @@ AscendIndexIVFSP只支持标准态场景，且只支持<term>Atlas推理系列�
 
 ## search接口<a name="ZH-CN_TOPIC_0000001635815489"></a>
 
-<a name="table7235918388"></a>
+<a name="table7235918388_9"></a>
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>void search(idx_t n, const float *x, idx_t k, float *distances, idx_t *labels, const SearchParameters *params = nullptr) const override;</code></strong></td></tr>
@@ -207,7 +207,7 @@ AscendIndexIVFSP只支持标准态场景，且只支持<term>Atlas推理系列�
 
 ## search\_with\_filter接口<a name="ZH-CN_TOPIC_0000001585736176"></a>
 
-<a name="table7235918388"></a>
+<a name="table7235918388_10"></a>
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>void search_with_filter(idx_t n, const float *x, idx_t k, float *distances, idx_t *labels, const void *filters) const override;</code></strong></td></tr>
@@ -220,7 +220,7 @@ AscendIndexIVFSP只支持标准态场景，且只支持<term>Atlas推理系列�
 
 ## setNumProbes接口<a name="ZH-CN_TOPIC_0000001635576089"></a>
 
-<a name="table7235918388"></a>
+<a name="table7235918388_11"></a>
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>void setNumProbes(int nprobes);</code></strong></td></tr>
@@ -233,7 +233,7 @@ AscendIndexIVFSP只支持标准态场景，且只支持<term>Atlas推理系列�
 
 ## setVerbose接口<a name="ZH-CN_TOPIC_0000001586055516"></a>
 
-<a name="table7235918388"></a>
+<a name="table7235918388_12"></a>
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>void setVerbose(bool verbose);</code></strong></td></tr>
@@ -246,7 +246,7 @@ AscendIndexIVFSP只支持标准态场景，且只支持<term>Atlas推理系列�
 
 ## trainCodeBook接口<a name="ZH-CN_TOPIC_0000002148530670"></a>
 
-<a name="table7235918388"></a>
+<a name="table7235918388_13"></a>
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>void trainCodeBook(const AscendIndexCodeBookInitParams &amp;codeBookInitParams) const;</code></strong></td></tr>
@@ -259,7 +259,7 @@ AscendIndexIVFSP只支持标准态场景，且只支持<term>Atlas推理系列�
 
 ## addCodeBook接口<a name="ZH-CN_TOPIC_0000002148372594"></a>
 
-<a name="table7235918388"></a>
+<a name="table7235918388_14"></a>
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>void addCodeBook(const char *codeBookPath);</code></strong></td></tr>
@@ -272,7 +272,7 @@ AscendIndexIVFSP只支持标准态场景，且只支持<term>Atlas推理系列�
 
 ## AscendIndexCodeBookInitParams接口<a name="ZH-CN_TOPIC_0000002183731529"></a>
 
-<a name="table7235918388"></a>
+<a name="table7235918388_15"></a>
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>AscendIndexCodeBookInitParams(int numIter, int device, float ratio, int batchSize, int codeNum, std::string codeBookOutputDir, std::string learnDataPath, bool verbose);</code></strong></td></tr>
@@ -285,7 +285,7 @@ AscendIndexIVFSP只支持标准态场景，且只支持<term>Atlas推理系列�
 
 ## trainCodeBookFromMem接口<a name="ZH-CN_TOPIC_0000002257319034"></a>
 
-<a name="table7235918388"></a>
+<a name="table7235918388_16"></a>
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>void trainCodeBookFromMem(const AscendIndexCodeBookInitFromMemParams &amp;codeBookInitFromMemParams) const;</code></strong></td></tr>
@@ -298,7 +298,7 @@ AscendIndexIVFSP只支持标准态场景，且只支持<term>Atlas推理系列�
 
 ## AscendIndexCodeBookInitFromMemParams接口<a name="ZH-CN_TOPIC_0000002291969193"></a>
 
-<a name="table7235918388"></a>
+<a name="table7235918388_17"></a>
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>AscendIndexCodeBookInitFromMemParams (int numIter, int device, float ratio, int batchSize, int codeNum,bool verbose,std::string codeBookOutputDir,const float *memLearnData, size_t memLearnDataSize, bool isTrainAndAdd);</code></strong></td></tr>

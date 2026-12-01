@@ -37,7 +37,7 @@ AscendIndexInt8作为特征检索组件中的采用INT8特征向量的Index的�
 
 ## add\_with\_ids接口<a name="ZH-CN_TOPIC_0000001506614905"></a>
 
-<a name="table7235918388"></a>
+<a name="table7235918388_2"></a>
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>void add_with_ids(idx_t n, const int8_t *x, const idx_t *ids);</code></strong></td></tr>
@@ -61,7 +61,7 @@ AscendIndexInt8作为特征检索组件中的采用INT8特征向量的Index的�
 
 ## assign接口<a name="ZH-CN_TOPIC_0000001506495721"></a>
 
-<a name="table7235918388"></a>
+<a name="table7235918388_3"></a>
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>void assign(idx_t n, const int8_t *x, idx_t *labels, idx_t k = 1);</code></strong></td></tr>
@@ -74,7 +74,7 @@ AscendIndexInt8作为特征检索组件中的采用INT8特征向量的Index的�
 
 ## AscendIndexInt8接口<a name="ZH-CN_TOPIC_0000001506614993"></a>
 
-<a name="table7235918388"></a>
+<a name="table7235918388_4"></a>
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>AscendIndexInt8(int dims, faiss::MetricType metric, AscendIndexInt8Config config);</code></strong></td></tr>
@@ -109,7 +109,7 @@ AscendIndexInt8作为特征检索组件中的采用INT8特征向量的Index的�
 
 ## getDeviceList接口<a name="ZH-CN_TOPIC_0000001672982421"></a>
 
-<a name="table7235918388"></a>
+<a name="table7235918388_5"></a>
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>std::vector&lt;int&gt; getDeviceList() const;</code></strong></td></tr>
@@ -122,7 +122,7 @@ AscendIndexInt8作为特征检索组件中的采用INT8特征向量的Index的�
 
 ## getDim接口<a name="ZH-CN_TOPIC_0000001690599922"></a>
 
-<a name="table7235918388"></a>
+<a name="table7235918388_6"></a>
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>int getDim() const;</code></strong></td></tr>
@@ -135,7 +135,7 @@ AscendIndexInt8作为特征检索组件中的采用INT8特征向量的Index的�
 
 ## getNTotal接口<a name="ZH-CN_TOPIC_0000001738718517"></a>
 
-<a name="table7235918388"></a>
+<a name="table7235918388_7"></a>
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>faiss::idx_t getNTotal() const;</code></strong></td></tr>
@@ -148,7 +148,7 @@ AscendIndexInt8作为特征检索组件中的采用INT8特征向量的Index的�
 
 ## getMetricType接口<a name="ZH-CN_TOPIC_0000001738678653"></a>
 
-<a name="table7235918388"></a>
+<a name="table7235918388_8"></a>
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>faiss::MetricType getMetricType() const;</code></strong></td></tr>
@@ -161,7 +161,7 @@ AscendIndexInt8作为特征检索组件中的采用INT8特征向量的Index的�
 
 ## isTrained接口<a name="ZH-CN_TOPIC_0000001690759666"></a>
 
-<a name="table7235918388"></a>
+<a name="table7235918388_9"></a>
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>bool isTrained() const;</code></strong></td></tr>
@@ -174,7 +174,7 @@ AscendIndexInt8作为特征检索组件中的采用INT8特征向量的Index的�
 
 ## operator = 接口<a name="ZH-CN_TOPIC_0000001506414841"></a>
 
-<a name="table7235918388"></a>
+<a name="table7235918388_10"></a>
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>AscendIndexInt8&amp; operator=(const AscendIndexInt8&amp;) = delete;</code></strong></td></tr>
@@ -187,7 +187,7 @@ AscendIndexInt8作为特征检索组件中的采用INT8特征向量的Index的�
 
 ## reclaimMemory接口<a name="ZH-CN_TOPIC_0000001506615133"></a>
 
-<a name="table7235918388"></a>
+<a name="table7235918388_11"></a>
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>virtual size_t reclaimMemory();</code></strong></td></tr>
@@ -200,7 +200,7 @@ AscendIndexInt8作为特征检索组件中的采用INT8特征向量的Index的�
 
 ## remove\_ids接口<a name="ZH-CN_TOPIC_0000001456695088"></a>
 
-<a name="table7235918388"></a>
+<a name="table7235918388_12"></a>
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>size_t remove_ids(const faiss::IDSelector &amp;sel);</code></strong></td></tr>
@@ -213,7 +213,7 @@ AscendIndexInt8作为特征检索组件中的采用INT8特征向量的Index的�
 
 ## reserveMemory接口<a name="ZH-CN_TOPIC_0000001506615065"></a>
 
-<a name="table7235918388"></a>
+<a name="table7235918388_13"></a>
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>virtual void reserveMemory(size_t numVecs);</code></strong></td></tr>
@@ -226,7 +226,7 @@ AscendIndexInt8作为特征检索组件中的采用INT8特征向量的Index的�
 
 ## search接口<a name="ZH-CN_TOPIC_0000001506414889"></a>
 
-<a name="table7235918388"></a>
+<a name="table7235918388_14"></a>
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>void search(idx_t n, const int8_t *x, idx_t k, float *distances, idx_t *labels) const;</code></strong></td></tr>
@@ -250,7 +250,7 @@ AscendIndexInt8作为特征检索组件中的采用INT8特征向量的Index的�
 
 ## train接口<a name="ZH-CN_TOPIC_0000001456534956"></a>
 
-<a name="table7235918388"></a>
+<a name="table7235918388_15"></a>
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>virtual void train(idx_t n, const int8_t *x);</code></strong></td></tr>
@@ -263,7 +263,7 @@ AscendIndexInt8作为特征检索组件中的采用INT8特征向量的Index的�
 
 ## updateCentroids接口<a name="ZH-CN_TOPIC_0000001506414833"></a>
 
-<a name="table7235918388"></a>
+<a name="table7235918388_16"></a>
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>virtual void updateCentroids(idx_t n, const int8_t *x);</code></strong></td></tr>

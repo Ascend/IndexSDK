@@ -96,15 +96,15 @@
 
 ### IVFSQT算法在添加较大底库后，update接口性能下降
 
-**问题现象<a name="section428442235616"></a>**
+**问题现象<a name="section428442235616_2"></a>**
 
 从Faiss 1.7.1版本升级到Faiss 1.10.0版本后，IVFSQT算法在添加较大底库后，update接口性能下降。
 
-**问题原因<a name="section243812295615"></a>**
+**问题原因<a name="section243812295615_2"></a>**
 
 IVFSQT算法在添加较大底库后，update接口会使用IndexFlat来进行CPU聚类。IndexFlat在Faiss 1.7.1版本中，使用了exhaustive_L2sqr_seq接口；在Faiss 1.10.0版本中，exhaustive_L2sqr_seq添加了omp的线程数约束，导致了性能下降。
 
-**解决方案<a name="section18586112214564"></a>**
+**解决方案<a name="section18586112214564_2"></a>**
 
 Faiss源码的exhaustive_L2sqr_seq接口中去掉omp的num_threads(nt)约束后，重新编译安装Faiss 1.10.0版本，多卡场景可设置 `export OMP_NUM_THREADS=2`。
 
@@ -126,17 +126,17 @@ Faiss源码的exhaustive_L2sqr_seq接口中去掉omp的num_threads(nt)约束后�
 
 ### NumPy的数据类型np.float\_ 已被移除<a name="ZH-CN_TOPIC_0000002252367678"></a>
 
-**问题现象<a name="section428442235616"></a>**
+**问题现象<a name="section428442235616_3"></a>**
 
 生成算子时出现类似如下错误：
 
 Failed to import Python module [AttributeError: \`np.float_\` was removed in the NumPy 2.0 release. Use \`np.float64\` instead].
 
-**问题原因<a name="section243812295615"></a>**
+**问题原因<a name="section243812295615_3"></a>**
 
 Python3.9及以上版本默认安装NumPy 2.0版本，但CANN 9.0.0以下版本（不包括9.0.0）目前未适配NumPy 2.0。
 
-**解决方案<a name="section18586112214564"></a>**
+**解决方案<a name="section18586112214564_3"></a>**
 
 将NumPy版本更换到1.26。
 
@@ -184,11 +184,11 @@ export LD_PRELOAD=/path/to/libgomp.so  # 请将/path/to替换为libgomp.so文件
 
 ### ATC编译算子时提示**undefined symbol: CheckLogLevel**<a name="atc-undefined-symbol-checkloglevel"></a>
 
-**问题现象<a name="section238219259714"></a>**
+**问题现象<a name="section238219259714_2"></a>**
 
 执行生成算子脚本，ATC编译Flat算子时报错：liboptiling.so: undefined symbol: CheckLogLevel，导致tiling解析失败、单算子编译失败。
 
-**问题原因<a name="section1275154417319"></a>**
+**问题原因<a name="section1275154417319_2"></a>**
 
 目前已确认：检查到的`libunified_dlog.so`导出了`CheckLogLevel`，而`liboptiling.so`的动态依赖项（`NEEDED`）中没有`libunified_dlog.so`。这说明`liboptiling.so`没有显式声明对该库的依赖。初步判断，加载`liboptiling.so`时，动态链接器无法从当时可见的符号查找范围中找到`CheckLogLevel`，因而报错。
 
@@ -203,7 +203,7 @@ nm -D /path/to/libunified_dlog.so | grep CheckLogLevel
 
 请将路径替换为实际文件路径。若要确认ATC实际加载的库及符号查找过程，可在当前终端设置`LD_DEBUG=libs,symbols`后运行原算子生成命令，并检查动态链接器输出。
 
-**解决方案<a name="section027514410318"></a>**
+**解决方案<a name="section027514410318_2"></a>**
 
 将实际提供该符号的`libunified_dlog.so`预加载到当前命令的进程环境中，再运行算子生成命令：
 
@@ -213,17 +213,17 @@ export LD_PRELOAD=/path/to/libunified_dlog.so${LD_PRELOAD:+:$LD_PRELOAD}
 
 ### 部分操作系统下生成算子失败<a name="ZH-CN_TOPIC_0000002356700501"></a>
 
-**问题现象<a name="section238219259714"></a>**
+**问题现象<a name="section238219259714_3"></a>**
 
 部分操作系统下，生成算子失败，报错：fatal error: 'cstdint' file not found 或 fatal error: 'cstdio' file not found。
 
-**问题原因<a name="section147095251275"></a>**
+**问题原因<a name="section147095251275_2"></a>**
 
 问题原因一：可参见《CANN 软件安装》中的“[执行ATC转换或模型训练时，报错：fatal error: 'cstdint' file not found](https://www.hiascend.com/document/detail/zh/CANNCommunityEdition/910/softwareinst/instg/instg_0086.html)”章节中的“可能原因”部分。
 
 问题原因二：在部分特定系统中，该问题源于操作系统发行版的工具链命名差异。昇腾 CANN 软件栈在构建算子时，默认会去查找标准的 aarch64-linux-gnu 工具链目录以获取 C++ 标准库头文件。然而，在部分特定操作系统（kylin、openEuler、ctyunos）中，为了区分特定的系统 ABI，其工具链目录被重命名（例如 aarch64-kylin-linux）。由于 CANN 编译器未在默认路径中找到对应的头文件，从而导致编译中断。
 
-**解决方案<a name="section19641271973"></a>**
+**解决方案<a name="section19641271973_2"></a>**
 
 您需要手动将系统实际的 C++ 头文件路径添加到环境变量 CPLUS_INCLUDE_PATH 中，以指引编译器找到正确的文件。以 Kylin 系统（GCC 12）为例，请执行以下命令：
 
@@ -235,15 +235,15 @@ export CPLUS_INCLUDE_PATH=/usr/include/c++/12/aarch64-kylin-linux:/usr/include/c
 
 ### 程序退出时段错误或者TBE报错<a name="ZH-CN_TOPIC_0000002252470712"></a>
 
-**问题现象<a name="section428442235616"></a>**
+**问题现象<a name="section428442235616_4"></a>**
 
 检索进程执行结束后，程序退出时报错，出现“segmentation fault”或者TBE报错等提示。
 
-**问题原因<a name="section243812295615"></a>**
+**问题原因<a name="section243812295615_4"></a>**
 
 可能是由于用户的业务进程中，有别的组件使用了ACL资源并调用aclFinalize进行释放，从而导致ACL资源重复释放。
 
-**解决方案<a name="section18586112214564"></a>**
+**解决方案<a name="section18586112214564_4"></a>**
 
 可以设置环境变量“MX\_INDEX\_FINALIZE”为0，则Index SDK不调用aclFinalize；设置为“1”表示仍调用aclFinalize。其他为无效设置。
 
@@ -285,15 +285,15 @@ Host侧CPU并发处理时，调度到非亲和性的CPU核上，导致耗时增�
 
 ### 提示**libascendfaiss.so not found**<a name="ZH-CN_TOPIC_0000002287047953"></a>
 
-**问题现象<a name="section238219259714"></a>**
+**问题现象<a name="section238219259714_4"></a>**
 
 编译过程中，出现提示**libascendfaiss.so not found**。
 
-**问题原因<a name="section147095251275"></a>**
+**问题原因<a name="section147095251275_3"></a>**
 
 未能通过环境变量中的路径找到“libascendfaiss.so”文件。
 
-**解决方案<a name="section19641271973"></a>**
+**解决方案<a name="section19641271973_3"></a>**
 
 请确认 `libascendfaiss.so` 的路径（位于安装包 `host/lib` 下），并将其添加进 `LD_LIBRARY_PATH` 环境变量中。
 

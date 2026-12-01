@@ -35,7 +35,7 @@ AscendIndex作为特征检索组件中的大部分检索的Index的基类，向�
 
 ## add\_with\_ids接口<a id="ZH-CN_TOPIC_0000001456694864"></a>
 
-<a name="table7235918388"></a>
+<a name="table7235918388_2"></a>
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>void add_with_ids(idx_t n, const float *x, const idx_t *ids) override;</code></strong></td></tr>
@@ -61,7 +61,7 @@ AscendIndex作为特征检索组件中的大部分检索的Index的基类，向�
 
 ## AscendIndex接口<a name="ZH-CN_TOPIC_0000001456695048"></a>
 
-<a name="table7235918388"></a>
+<a name="table7235918388_3"></a>
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>AscendIndex(int dims, faiss::MetricType metric, AscendIndexConfig config)</code></strong></td></tr>
@@ -96,7 +96,7 @@ AscendIndex作为特征检索组件中的大部分检索的Index的基类，向�
 
 ## getDeviceList接口<a name="ZH-CN_TOPIC_0000001506495857"></a>
 
-<a name="table7235918388"></a>
+<a name="table7235918388_4"></a>
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>std::vector&lt;int&gt; getDeviceList();</code></strong></td></tr>
@@ -109,7 +109,7 @@ AscendIndex作为特征检索组件中的大部分检索的Index的基类，向�
 
 ## operator= 接口<a name="ZH-CN_TOPIC_0000001506334661"></a>
 
-<a name="table7235918388"></a>
+<a name="table7235918388_5"></a>
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>AscendIndex&amp; operator=(const AscendIndex&amp;) = delete;</code></strong></td></tr>
@@ -122,7 +122,7 @@ AscendIndex作为特征检索组件中的大部分检索的Index的基类，向�
 
 ## reclaimMemory接口<a name="ZH-CN_TOPIC_0000001456695092"></a>
 
-<a name="table7235918388"></a>
+<a name="table7235918388_6"></a>
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>virtual size_t reclaimMemory();</code></strong></td></tr>
@@ -135,7 +135,7 @@ AscendIndex作为特征检索组件中的大部分检索的Index的基类，向�
 
 ## remove\_ids接口<a name="ZH-CN_TOPIC_0000001456535000"></a>
 
-<a name="table7235918388"></a>
+<a name="table7235918388_7"></a>
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>size_t remove_ids(const faiss::IDSelector &amp;sel) override;</code></strong></td></tr>
@@ -148,7 +148,7 @@ AscendIndex作为特征检索组件中的大部分检索的Index的基类，向�
 
 ## reserveMemory接口<a name="ZH-CN_TOPIC_0000001456375348"></a>
 
-<a name="table7235918388"></a>
+<a name="table7235918388_8"></a>
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>virtual void reserveMemory(size_t numVecs);</code></strong></td></tr>
@@ -161,7 +161,7 @@ AscendIndex作为特征检索组件中的大部分检索的Index的基类，向�
 
 ## reset接口<a name="ZH-CN_TOPIC_0000001506414901"></a>
 
-<a name="table7235918388"></a>
+<a name="table7235918388_9"></a>
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>void reset() override;</code></strong></td></tr>
@@ -174,7 +174,7 @@ AscendIndex作为特征检索组件中的大部分检索的Index的基类，向�
 
 ## search接口<a name="ZH-CN_TOPIC_0000001506334641"></a>
 
-<a name="table7235918388"></a>
+<a name="table7235918388_10"></a>
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>void search(idx_t n, const float *x, idx_t k, float *distances, idx_t *labels, const SearchParameters *params = nullptr) const override;</code></strong></td></tr>

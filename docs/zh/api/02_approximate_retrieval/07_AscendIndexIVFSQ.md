@@ -58,7 +58,7 @@ AscendIndexIVFSQ利用IVF来进行加速，是二级近似检索算法。
 
 ## \~AscendIndexIVFSQ接口<a name="ZH-CN_TOPIC_0000001456534936"></a>
 
-<a name="table7235918388"></a>
+<a name="table7235918388_2"></a>
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>virtual ~AscendIndexIVFSQ();</code></strong></td></tr>
@@ -71,7 +71,7 @@ AscendIndexIVFSQ利用IVF来进行加速，是二级近似检索算法。
 
 ## copyFrom接口<a name="ZH-CN_TOPIC_0000001456375244"></a>
 
-<a name="table7235918388"></a>
+<a name="table7235918388_3"></a>
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>void copyFrom(const faiss::IndexIVFScalarQuantizer *index);</code></strong></td></tr>
@@ -84,7 +84,7 @@ AscendIndexIVFSQ利用IVF来进行加速，是二级近似检索算法。
 
 ## copyTo接口<a name="ZH-CN_TOPIC_0000001506334649"></a>
 
-<a name="table7235918388"></a>
+<a name="table7235918388_4"></a>
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>void copyTo(faiss::IndexIVFScalarQuantizer *index) const;</code></strong></td></tr>
@@ -97,7 +97,7 @@ AscendIndexIVFSQ利用IVF来进行加速，是二级近似检索算法。
 
 ## operator = 接口<a name="ZH-CN_TOPIC_0000001456854860"></a>
 
-<a name="table7235918388"></a>
+<a name="table7235918388_5"></a>
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>AscendIndexIVFSQ&amp; operator=(const AscendIndexIVFSQ&amp;) = delete;</code></strong></td></tr>
@@ -110,7 +110,7 @@ AscendIndexIVFSQ利用IVF来进行加速，是二级近似检索算法。
 
 ## train接口<a name="ZH-CN_TOPIC_0000001456854976"></a>
 
-<a name="table7235918388"></a>
+<a name="table7235918388_6"></a>
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>void train(idx_t n, const float *x) override;</code></strong></td></tr>

@@ -19,7 +19,7 @@ IReduction是特征检索组件中降维方法的统一接口，目前支持**PC
 
 ## reduce接口<a name="ZH-CN_TOPIC_0000001456375280"></a>
 
-<a name="table7235918388"></a>
+<a name="table7235918388_2"></a>
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>virtual void reduce(idx_t n, const float *x, float *res) const = 0;</code></strong></td></tr>
@@ -43,7 +43,7 @@ IReduction是特征检索组件中降维方法的统一接口，目前支持**PC
 <tr><td width="140" align="center" valign="middle">modelSize</td><td valign="middle">uint64_t</td><td valign="middle">模型的大小。NN需要配置此参数。</td></tr>
 </tbody></table>
 
-<a name="table7235918388"></a>
+<a name="table7235918388_3"></a>
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>inline ReductionConfig(int dimIn, int dimOut, float eigenPower, bool randomRotation);</code></strong></td></tr>
@@ -67,7 +67,7 @@ IReduction是特征检索组件中降维方法的统一接口，目前支持**PC
 
 ## \~IReduction接口<a name="ZH-CN_TOPIC_0000001714244661"></a>
 
-<a name="table7235918388"></a>
+<a name="table7235918388_4"></a>
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>virtual ~IReduction() = default;</code></strong></td></tr>
@@ -80,7 +80,7 @@ IReduction是特征检索组件中降维方法的统一接口，目前支持**PC
 
 ## train接口<a name="ZH-CN_TOPIC_0000001506495753"></a>
 
-<a name="table7235918388"></a>
+<a name="table7235918388_5"></a>
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>virtual void train(idx_t n, const float *x) const = 0;</code></strong></td></tr>

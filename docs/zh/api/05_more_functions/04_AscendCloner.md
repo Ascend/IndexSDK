@@ -22,7 +22,7 @@ Index SDK提供了将NPU上的检索Index资源拷贝到CPU侧Faiss的操作，�
 
 ## index\_cpu\_to\_ascend接口<a name="ZH-CN_TOPIC_0000001456695032"></a>
 
-<a name="table7235918388"></a>
+<a name="table7235918388_2"></a>
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>faiss::Index *index_cpu_to_ascend(std::initializer_list&lt;int&gt; devices, const faiss::Index *index, const AscendClonerOptions *options = nullptr);</code></strong></td></tr>
@@ -46,7 +46,7 @@ Index SDK提供了将NPU上的检索Index资源拷贝到CPU侧Faiss的操作，�
 
 ## index\_int8\_ascend\_to\_cpu接口<a name="ZH-CN_TOPIC_0000001506414761"></a>
 
-<a name="table7235918388"></a>
+<a name="table7235918388_3"></a>
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>faiss::Index *index_int8_ascend_to_cpu(const AscendIndexInt8 *index);</code></strong></td></tr>
@@ -59,7 +59,7 @@ Index SDK提供了将NPU上的检索Index资源拷贝到CPU侧Faiss的操作，�
 
 ## index\_int8\_cpu\_to\_ascend接口<a name="ZH-CN_TOPIC_0000001456375248"></a>
 
-<a name="table7235918388"></a>
+<a name="table7235918388_4"></a>
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>AscendIndexInt8 *index_int8_cpu_to_ascend(std::initializer_list&lt;int&gt; devices, const faiss::Index *index, const AscendClonerOptions *options = nullptr);</code></strong></td></tr>

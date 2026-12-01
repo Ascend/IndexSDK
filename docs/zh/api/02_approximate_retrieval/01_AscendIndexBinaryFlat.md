@@ -28,7 +28,7 @@ AscendIndexBinaryFlat类继承自Faiss的IndexBinary类，用于二值化特征�
 
 ## add\_with\_ids接口<a name="ZH-CN_TOPIC_0000001506414809"></a>
 
-<a name="table7235918388"></a>
+<a name="table7235918388_2"></a>
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>void add_with_ids(idx_t n, const uint8_t *x, const idx_t *xids) override;</code></strong></td></tr>
@@ -41,7 +41,7 @@ AscendIndexBinaryFlat类继承自Faiss的IndexBinary类，用于二值化特征�
 
 ## AscendIndexBinaryFlat接口<a name="ZH-CN_TOPIC_0000001456535056"></a>
 
-<a name="table7235918388"></a>
+<a name="table7235918388_3"></a>
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>AscendIndexBinaryFlat(int dims, AscendIndexBinaryFlatConfig config = AscendIndexBinaryFlatConfig(), bool usedFloat = false);</code></strong></td></tr>
@@ -100,7 +100,7 @@ AscendIndexBinaryFlat类继承自Faiss的IndexBinary类，用于二值化特征�
 
 ## copyFrom接口<a name="ZH-CN_TOPIC_0000001506414941"></a>
 
-<a name="table7235918388"></a>
+<a name="table7235918388_4"></a>
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>void copyFrom(const faiss::IndexBinaryFlat *index);</code></strong></td></tr>
@@ -124,7 +124,7 @@ AscendIndexBinaryFlat类继承自Faiss的IndexBinary类，用于二值化特征�
 
 ## copyTo接口<a name="ZH-CN_TOPIC_0000001456855048"></a>
 
-<a name="table7235918388"></a>
+<a name="table7235918388_5"></a>
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>void copyTo(faiss::IndexBinaryFlat *index) const;</code></strong></td></tr>
@@ -148,7 +148,7 @@ AscendIndexBinaryFlat类继承自Faiss的IndexBinary类，用于二值化特征�
 
 ## operator=接口<a name="ZH-CN_TOPIC_0000001456535072"></a>
 
-<a name="table7235918388"></a>
+<a name="table7235918388_6"></a>
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>AscendIndexBinaryFlat &amp;operator = (const AscendIndexBinaryFlat &amp;) = delete;</code></strong></td></tr>
@@ -161,7 +161,7 @@ AscendIndexBinaryFlat类继承自Faiss的IndexBinary类，用于二值化特征�
 
 ## remove\_ids接口<a name="ZH-CN_TOPIC_0000001506495769"></a>
 
-<a name="table7235918388"></a>
+<a name="table7235918388_7"></a>
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>size_t remove_ids(const faiss::IDSelector &amp;sel) override;</code></strong></td></tr>
@@ -174,7 +174,7 @@ AscendIndexBinaryFlat类继承自Faiss的IndexBinary类，用于二值化特征�
 
 ## reset接口<a name="ZH-CN_TOPIC_0000001456855028"></a>
 
-<a name="table7235918388"></a>
+<a name="table7235918388_8"></a>
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>void reset() override;</code></strong></td></tr>
@@ -187,7 +187,7 @@ AscendIndexBinaryFlat类继承自Faiss的IndexBinary类，用于二值化特征�
 
 ## search接口<a id="ZH-CN_TOPIC_0000001456375288"></a>
 
-<a name="table7235918388"></a>
+<a name="table7235918388_9"></a>
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>void search(idx_t n, const uint8_t *x, idx_t k, int32_t *distances, idx_t *labels, const SearchParameters *params) const override;</code></strong></td></tr>
@@ -211,7 +211,7 @@ AscendIndexBinaryFlat类继承自Faiss的IndexBinary类，用于二值化特征�
 
 ## setRemoveFast接口<a name="ZH-CN_TOPIC_0000002024780673"></a>
 
-<a name="table7235918388"></a>
+<a name="table7235918388_10"></a>
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>static void setRemoveFast(bool removeFast);</code></strong></td></tr>

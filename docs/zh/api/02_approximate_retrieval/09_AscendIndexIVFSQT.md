@@ -49,7 +49,7 @@ AscendIndexIVFSQT类，包含降维算法的三级检索IVFSQ算法，需要传�
 
 ## \~AscendIndexIVFSQT接口<a name="ZH-CN_TOPIC_0000001456854984"></a>
 
-<a name="table7235918388"></a>
+<a name="table7235918388_2"></a>
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>virtual ~AscendIndexIVFSQT();</code></strong></td></tr>
@@ -62,7 +62,7 @@ AscendIndexIVFSQT类，包含降维算法的三级检索IVFSQ算法，需要传�
 
 ## copyFrom接口<a name="ZH-CN_TOPIC_0000001456695060"></a>
 
-<a name="table7235918388"></a>
+<a name="table7235918388_3"></a>
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>void copyFrom(const faiss::IndexIVFScalarQuantizer *index);</code></strong></td></tr>
@@ -75,7 +75,7 @@ AscendIndexIVFSQT类，包含降维算法的三级检索IVFSQ算法，需要传�
 
 ## copyTo接口<a name="ZH-CN_TOPIC_0000001506495825"></a>
 
-<a name="table7235918388"></a>
+<a name="table7235918388_4"></a>
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>void copyTo(faiss::IndexIVFScalarQuantizer *index);</code></strong></td></tr>
@@ -88,7 +88,7 @@ AscendIndexIVFSQT类，包含降维算法的三级检索IVFSQ算法，需要传�
 
 ## fineTune接口<a name="ZH-CN_TOPIC_0000001456694860"></a>
 
-<a name="table7235918388"></a>
+<a name="table7235918388_5"></a>
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>void fineTune(size_t n, const float *x);</code></strong></td></tr>
@@ -101,7 +101,7 @@ AscendIndexIVFSQT类，包含降维算法的三级检索IVFSQ算法，需要传�
 
 ## getFuzzyK接口<a name="ZH-CN_TOPIC_0000001456855008"></a>
 
-<a name="table7235918388"></a>
+<a name="table7235918388_6"></a>
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>int getFuzzyK() const;</code></strong></td></tr>
@@ -114,7 +114,7 @@ AscendIndexIVFSQT类，包含降维算法的三级检索IVFSQ算法，需要传�
 
 ## getListCodesAndIds接口<a name="ZH-CN_TOPIC_0000001687739112"></a>
 
-<a name="table7235918388"></a>
+<a name="table7235918388_7"></a>
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>void getListCodesAndIds(int listId, std::vector&lt;uint8_t&gt;&amp; codes, std::vector&lt;ascend_idx_t&gt;&amp; ids) const override;</code></strong></td></tr>
@@ -127,7 +127,7 @@ AscendIndexIVFSQT类，包含降维算法的三级检索IVFSQ算法，需要传�
 
 ## getListLength接口<a name="ZH-CN_TOPIC_0000001735977797"></a>
 
-<a name="table7235918388"></a>
+<a name="table7235918388_8"></a>
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>uint32_t getListLength(int listId) const override;</code></strong></td></tr>
@@ -140,7 +140,7 @@ AscendIndexIVFSQT类，包含降维算法的三级检索IVFSQ算法，需要传�
 
 ## getLowerBound接口<a name="ZH-CN_TOPIC_0000001506614885"></a>
 
-<a name="table7235918388"></a>
+<a name="table7235918388_9"></a>
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>int getLowerBound() const;</code></strong></td></tr>
@@ -153,7 +153,7 @@ AscendIndexIVFSQT类，包含降维算法的三级检索IVFSQ算法，需要传�
 
 ## getMergeThres接口<a name="ZH-CN_TOPIC_0000001506615073"></a>
 
-<a name="table7235918388"></a>
+<a name="table7235918388_10"></a>
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>int getMergeThres() const;</code></strong></td></tr>
@@ -166,7 +166,7 @@ AscendIndexIVFSQT类，包含降维算法的三级检索IVFSQ算法，需要传�
 
 ## getQMax接口<a name="ZH-CN_TOPIC_0000001456535208"></a>
 
-<a name="table7235918388"></a>
+<a name="table7235918388_11"></a>
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>float getQMax() const;</code></strong></td></tr>
@@ -179,7 +179,7 @@ AscendIndexIVFSQT类，包含降维算法的三级检索IVFSQ算法，需要传�
 
 ## getQMin接口<a name="ZH-CN_TOPIC_0000001506615029"></a>
 
-<a name="table7235918388"></a>
+<a name="table7235918388_12"></a>
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>float getQMin() const;</code></strong></td></tr>
@@ -192,7 +192,7 @@ AscendIndexIVFSQT类，包含降维算法的三级检索IVFSQ算法，需要传�
 
 ## getThreshold接口<a name="ZH-CN_TOPIC_0000001506334633"></a>
 
-<a name="table7235918388"></a>
+<a name="table7235918388_13"></a>
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>float getThreshold() const;</code></strong></td></tr>
@@ -205,7 +205,7 @@ AscendIndexIVFSQT类，包含降维算法的三级检索IVFSQ算法，需要传�
 
 ## operator = 接口<a name="ZH-CN_TOPIC_0000001506615085"></a>
 
-<a name="table7235918388"></a>
+<a name="table7235918388_14"></a>
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>AscendIndexIVFSQT&amp; operator=(const AscendIndexIVFSQT&amp;) = delete;</code></strong></td></tr>
@@ -218,7 +218,7 @@ AscendIndexIVFSQT类，包含降维算法的三级检索IVFSQ算法，需要传�
 
 ## remove\_ids接口<a name="ZH-CN_TOPIC_0000001506615053"></a>
 
-<a name="table7235918388"></a>
+<a name="table7235918388_15"></a>
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>size_t remove_ids(const faiss::IDSelector &amp;sel) override;</code></strong></td></tr>
@@ -231,7 +231,7 @@ AscendIndexIVFSQT类，包含降维算法的三级检索IVFSQ算法，需要传�
 
 ## reset接口<a name="ZH-CN_TOPIC_0000001506334789"></a>
 
-<a name="table7235918388"></a>
+<a name="table7235918388_16"></a>
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>void reset() override;</code></strong></td></tr>
@@ -244,7 +244,7 @@ AscendIndexIVFSQT类，包含降维算法的三级检索IVFSQ算法，需要传�
 
 ## setAddTotal接口<a name="ZH-CN_TOPIC_0000001456375316"></a>
 
-<a name="table7235918388"></a>
+<a name="table7235918388_17"></a>
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>void setAddTotal(size_t addTotal);</code></strong></td></tr>
@@ -257,7 +257,7 @@ AscendIndexIVFSQT类，包含降维算法的三级检索IVFSQ算法，需要传�
 
 ## setFuzzyK接口<a name="ZH-CN_TOPIC_0000001456534940"></a>
 
-<a name="table7235918388"></a>
+<a name="table7235918388_18"></a>
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>void setFuzzyK(int value);</code></strong></td></tr>
@@ -270,7 +270,7 @@ AscendIndexIVFSQT类，包含降维算法的三级检索IVFSQ算法，需要传�
 
 ## setLowerBound接口<a name="ZH-CN_TOPIC_0000001506334777"></a>
 
-<a name="table7235918388"></a>
+<a name="table7235918388_19"></a>
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>void setLowerBound(int lowerBound);</code></strong></td></tr>
@@ -283,7 +283,7 @@ AscendIndexIVFSQT类，包含降维算法的三级检索IVFSQ算法，需要传�
 
 ## setMemoryLimit接口<a name="ZH-CN_TOPIC_0000001506614917"></a>
 
-<a name="table7235918388"></a>
+<a name="table7235918388_20"></a>
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>void setMemoryLimit(float memoryLimit);</code></strong></td></tr>
@@ -296,7 +296,7 @@ AscendIndexIVFSQT类，包含降维算法的三级检索IVFSQ算法，需要传�
 
 ## setMergeThres接口<a name="ZH-CN_TOPIC_0000001456694900"></a>
 
-<a name="table7235918388"></a>
+<a name="table7235918388_21"></a>
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>void setMergeThres(int mergeThres);</code></strong></td></tr>
@@ -309,7 +309,7 @@ AscendIndexIVFSQT类，包含降维算法的三级检索IVFSQ算法，需要传�
 
 ## setNumProbes接口<a name="ZH-CN_TOPIC_0000001736410013"></a>
 
-<a name="table7235918388"></a>
+<a name="table7235918388_22"></a>
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>void setNumProbes(int nprobes) override;</code></strong></td></tr>
@@ -322,7 +322,7 @@ AscendIndexIVFSQT类，包含降维算法的三级检索IVFSQ算法，需要传�
 
 ## setPreciseMemControl接口<a name="ZH-CN_TOPIC_0000001506334681"></a>
 
-<a name="table7235918388"></a>
+<a name="table7235918388_23"></a>
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>void setPreciseMemControl(bool preciseMemControl);</code></strong></td></tr>
@@ -335,7 +335,7 @@ AscendIndexIVFSQT类，包含降维算法的三级检索IVFSQ算法，需要传�
 
 ## setSearchParams接口<a name="ZH-CN_TOPIC_0000002052679693"></a>
 
-<a name="table7235918388"></a>
+<a name="table7235918388_24"></a>
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>void setSearchParams(int nprobe, int l2Probe, int l3SegmentNum);</code></strong></td></tr>
@@ -348,7 +348,7 @@ AscendIndexIVFSQT类，包含降维算法的三级检索IVFSQ算法，需要传�
 
 ## setSortMode接口<a name="ZH-CN_TOPIC_0000002165943965"></a>
 
-<a name="table7235918388"></a>
+<a name="table7235918388_25"></a>
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>void setSortMode(int mode);</code></strong></td></tr>
@@ -361,7 +361,7 @@ AscendIndexIVFSQT类，包含降维算法的三级检索IVFSQ算法，需要传�
 
 ## setThreshold接口<a name="ZH-CN_TOPIC_0000001456854808"></a>
 
-<a name="table7235918388"></a>
+<a name="table7235918388_26"></a>
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>void setThreshold(float value);</code></strong></td></tr>
@@ -374,7 +374,7 @@ AscendIndexIVFSQT类，包含降维算法的三级检索IVFSQ算法，需要传�
 
 ## setUseCpuUpdate接口<a name="ZH-CN_TOPIC_0000002167379329"></a>
 
-<a name="table7235918388"></a>
+<a name="table7235918388_27"></a>
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>setUseCpuUpdate(int numThreads);</code></strong></td></tr>
@@ -387,7 +387,7 @@ AscendIndexIVFSQT类，包含降维算法的三级检索IVFSQ算法，需要传�
 
 ## train接口<a name="ZH-CN_TOPIC_0000001456375352"></a>
 
-<a name="table7235918388"></a>
+<a name="table7235918388_28"></a>
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>void train(idx_t n, const float *x) override;</code></strong></td></tr>
@@ -400,7 +400,7 @@ AscendIndexIVFSQT类，包含降维算法的三级检索IVFSQ算法，需要传�
 
 ## update接口<a name="ZH-CN_TOPIC_0000001506414869"></a>
 
-<a name="table7235918388"></a>
+<a name="table7235918388_29"></a>
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>void update(bool cleanData = true);</code></strong></td></tr>
@@ -413,7 +413,7 @@ AscendIndexIVFSQT类，包含降维算法的三级检索IVFSQ算法，需要传�
 
 ## updateTParams接口<a name="ZH-CN_TOPIC_0000001456854936"></a>
 
-<a name="table7235918388"></a>
+<a name="table7235918388_30"></a>
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>void updateTParams(int l2Probe, int l3SegmentNum);</code></strong></td></tr>
