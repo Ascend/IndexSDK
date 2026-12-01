@@ -1,5 +1,7 @@
 # 常用操作<a name="ZH-CN_TOPIC_0000001698088057"></a>
 
+本文档介绍检索日志说明、IVFRaBitQ运行时诊断与Device内存调试等常用操作，涵盖日志级别与落盘路径配置、调试环境变量取值、日志解读及典型排查流程，适用于使用Index SDK的开发人员。
+
 ## 日志说明<a name="ZH-CN_TOPIC_0000001506334653"></a>
 
 检索日志组件基于《[CANN 软件安装](https://www.hiascend.com/document/detail/zh/CANNCommunityEdition/910/softwareinst/instg/instg_0000.html)》以及《[CANN 日志参考](https://www.hiascend.com/document/detail/zh/CANNCommunityEdition/910/maintenref/logreference/logreference_0001.html)》设计和开发。
@@ -38,12 +40,12 @@ export ASCEND_GLOBAL_LOG_LEVEL=1
 
 ## IVFRaBitQ 运行时诊断<a name="ivfrabitq-runtime-debug"></a>
 
-AscendIndexIVFRaBitQ 提供三组**可选**调试环境变量，用于排查coarse centroid（聚类中心）NPU上传异常与L1粗排probe选择偏差。**默认全部关闭**，对生产路径零开销；仅在开发/联调环境按需开启。
+AscendIndexIVFRaBitQ提供三组**可选**调试环境变量，用于排查coarse centroid（聚类中心）NPU上传异常与L1粗排probe选择偏差。**默认全部关闭**，对生产路径零开销；仅在开发/联调环境按需开启。
 
 > [!NOTE]
 >
 >- 环境变量在**进程启动时**读取，需在运行应用程序或测试用例**之前**export。
->- 诊断日志输出至 stderr 及 APP 日志（`IVFRABITQ_VERIFY_COARSE_CENTER`）；建议重定向到 `.log` 文件便于 grep。
+>- 诊断日志输出至stderr及APP日志（`IVFRABITQ_VERIFY_COARSE_CENTER`）；建议重定向到`.log`文件便于 grep。
 >- `IVFRABITQ_VERIFY_L1_DIST`与L1 golden对比会触发全量D2H，**不要在性能基准测试中常开**。
 >- 修改`RotateAndL2AtFP32`算子后须重新编译部署custom opp，否则诊断结果可能仍反映旧版算子行为。
 
@@ -67,11 +69,11 @@ export IVFRABITQ_VERIFY_COARSE_CENTER=0
 
 ### 诊断决策流程
 
-1. **recall 低且发生在`copyFrom`之后** → 开启`IVFRABITQ_VERIFY_COARSE_CENTER=1`，重跑copyFrom。
+1. **recall低且发生在`copyFrom`之后** → 开启`IVFRABITQ_VERIFY_COARSE_CENTER=1`，重跑copyFrom。
 2. 查看 `centroidsOnDevice_rotated_full` 日志中的 `zeroRowsAfter2512`：
-   - **H2D后originCentroidsOnDevice与host一致**，但 `zeroRowsAfter2512 > 0` → 故障在 `RotateAndL2AtFP32` 算子。
+   - **H2D后originCentroidsOnDevice与Host一致**，但 `zeroRowsAfter2512 > 0` → 故障在 `RotateAndL2AtFP32` 算子。
    - H2D 即 mismatch → 排查Memcpy参数或buffer容量。
-3. **centroid 已确认正常，recall仍低** → 开启`IVFRABITQ_DEBUG_L1_PROBE=stats`，检查probe在tile1/tile2的分布。
+3. **centroid已确认正常，recall仍低** → 开启`IVFRABITQ_DEBUG_L1_PROBE=stats`，检查probe在tile1/tile2的分布。
 4. **需对比8192边界L1距离** → 开启`IVFRABITQ_VERIFY_L1_DIST=1`或 `IVFRABITQ_DEBUG_L1_PROBE=full`。
 
 ### Coarse Center 上传诊断
@@ -87,14 +89,14 @@ grep -E 'CoarseCenterVerify|zeroRowsAfter2512' coarse_verify.log
 
 **修复后期望日志：**
 
-```text
+```output
 [CoarseCenterVerify] originCentroidsOnDevice: row 2512 OK vs host (devNorm=...)
 [CoarseCenterVerify] centroidsOnDevice_rotated_full full: mismatchRows=0 zeroRowsBefore2512=0 zeroRowsAfter2512=0 / 7536
 ```
 
 **修复前典型异常（nlist=10048）：**
 
-```text
+```output
 [CoarseCenterVerify] centroidsOnDevice_rotated: row 2512 is all-zero on device (devNorm=0.000000)
 [CoarseCenterVerify] centroidsOnDevice_rotated_full full: zeroRowsAfter2512=7536 / 7536
 ```
@@ -116,11 +118,11 @@ export IVFRABITQ_DEBUG_L1_PROBE=full
 
 **stats 模式示例：**
 
-```text
+```output
 [IVFRaBitQ] L1 probe stats q0: nprobe=1024 in[0,8192)=1024 in[8192,10048)=0 min=3 max=8191
 ```
 
-异常信号：`in[8192,nlist)=0` 且 nlist > 8192，说明 probe 未覆盖后半段 list，常与 centroid device 零行或 L1 距离算子异常相关。
+异常信号：`in[8192,nlist)=0` 且nlist > 8192，说明probe未覆盖后半段list，常与centroid device零行或L1距离算子异常相关。
 
 ### L1 距离 Golden 对比
 
@@ -132,13 +134,13 @@ grep 'L1 dist golden\|jaccard' search.log
 
 **边界 id 距离（抽样 8191/8192/8193 及尾部行）：**
 
-```text
+```output
 [IVFRaBitQ] L1 dist golden id=8192 cpu=15.678901 npu=15.678902 absErr=0.000001
 ```
 
 **Probe overlap：**
 
-```text
+```output
 [IVFRaBitQ] L1 probe overlap q0: nprobe=1024 overlap=980 jaccard=0.957 cpu_tile2=128
 ```
 

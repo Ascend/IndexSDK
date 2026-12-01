@@ -13,7 +13,7 @@ IReduction是特征检索组件中降维方法的统一接口，目前支持**PC
 <tr><td width="140" align="center" valign="middle">功能描述</td><td valign="middle">创建具体的降维算法。</td></tr>
 <tr><td width="140" align="center" valign="middle">输入</td><td valign="middle"><strong><code>std::string typeName</code></strong>：降维算法参数，可选{&quot;NN&quot;, &quot;PCAR&quot;}。<br><strong><code>ReductionConfig &amp;config</code></strong>：降维参数。</td></tr>
 <tr><td width="140" align="center" valign="middle">输出</td><td valign="middle">无</td></tr>
-<tr><td width="140" align="center" valign="middle">返回值</td><td valign="middle"><strong><code>IReduction *CreateReduction</code></strong>：创建的具体的降维实例。</td></tr>
+<tr><td width="140" align="center" valign="middle">返回值</td><td valign="middle"><strong><code>IReduction *CreateReduction</code></strong>：创建的具体降维实例。</td></tr>
 <tr><td width="140" align="center" valign="middle">约束说明</td><td valign="middle">目前仅支持使用NN、PCAR两种降维参数，使用其他参数降维会抛异常。<br>使用完毕该实例后请注意delete此指针，释放对应的空间。</td></tr>
 </tbody></table>
 
@@ -38,7 +38,7 @@ IReduction是特征检索组件中降维方法的统一接口，目前支持**PC
 <tr><td width="140" align="center" valign="middle">dimOut</td><td valign="middle">int</td><td valign="middle">输出特征维度，即降维后的维度。PCAR需要配置此参数。</td></tr>
 <tr><td width="140" align="center" valign="middle">eigenPower</td><td valign="middle">float</td><td valign="middle">奇异值的power数。PCAR需要配置此参数。</td></tr>
 <tr><td width="140" align="center" valign="middle">randomRotation</td><td valign="middle">bool</td><td valign="middle">是否进行随机旋转。PCAR需要配置此参数。</td></tr>
-<tr><td width="140" align="center" valign="middle">deviceList</td><td valign="middle">std::vector\&lt;int&gt;</td><td valign="middle">Device侧资源配置。NN需要配置此参数。</td></tr>
+<tr><td width="140" align="center" valign="middle">deviceList</td><td valign="middle">std::vector&lt;int&gt;</td><td valign="middle">Device侧资源配置。NN需要配置此参数。</td></tr>
 <tr><td width="140" align="center" valign="middle">model</td><td valign="middle">const char *</td><td valign="middle">神经网络降维模型。NN需要配置此参数。</td></tr>
 <tr><td width="140" align="center" valign="middle">modelSize</td><td valign="middle">uint64_t</td><td valign="middle">模型的大小。NN需要配置此参数。</td></tr>
 </tbody></table>
@@ -62,7 +62,7 @@ IReduction是特征检索组件中降维方法的统一接口，目前支持**PC
 <tr><td width="140" align="center" valign="middle">输入</td><td valign="middle"><strong><code>std::vector&lt;int&gt; deviceList</code></strong>：Device侧资源配置。<br><strong><code>const char *model</code></strong>：神经网络降维模型。<br><strong><code>uint64_t modelSize</code></strong>：模型的大小。</td></tr>
 <tr><td width="140" align="center" valign="middle">输出</td><td valign="middle">无</td></tr>
 <tr><td width="140" align="center" valign="middle">返回值</td><td valign="middle">无</td></tr>
-<tr><td width="140" align="center" valign="middle">约束说明</td><td valign="middle">● deviceList取值范围(0, 32]。<br>● 使用不同的降维算法，需要配置对应的参数并且降维后的维度需要满足后续使用降维数据Index的维度限制。<br>● “model”需要为合法有效的深度神经网络推理模型的内存指针，大小为“modelSize”，modelSize取值范围为(0, 128MB]，参数不匹配可能造成模型实例化或推理失败。非法的模型可能会对系统造成危害，请确保模型的来源合法有效。dimsIn ∈ {64, 128, 256, 384, 512, 768, 1024}。<br>● dimsOut ∈ {32, 64, 96, 128, 256}。<br>● batches ∈ {1, 2, 4, 8, 16, 32, 64, 128}</td></tr>
+<tr><td width="140" align="center" valign="middle">约束说明</td><td valign="middle">● deviceList取值范围(0, 32]。<br>● 使用不同的降维算法，需要配置对应的参数并且降维后的维度需要满足后续使用降维数据Index的维度限制。<br>● “model”需要为合法有效的深度神经网络推理模型的内存指针，大小为“modelSize”，modelSize取值范围为(0, 128MB]，参数不匹配可能造成模型实例化或推理失败。非法的模型可能会对系统造成危害，请确保模型的来源合法有效。dimsIn ∈ {64, 128, 256, 384, 512, 768, 1024}。<br>● dimsOut ∈ {32, 64, 96, 128, 256}。<br>● batches ∈ {1, 2, 4, 8, 16, 32, 64, 128}。</td></tr>
 </tbody></table>
 
 ## \~IReduction接口<a name="ZH-CN_TOPIC_0000001714244661"></a>

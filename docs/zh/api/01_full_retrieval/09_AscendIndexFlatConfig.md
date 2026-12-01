@@ -23,7 +23,7 @@ AscendIndexFlat需要使用对应的AscendIndexFlatConfig执行对应资源的�
 <tr><td width="140" align="center" valign="middle">输入</td><td valign="middle"><strong><code>std::initializer_list&lt;int&gt; devices</code></strong>：Device侧设备ID。<br><strong><code>int64_t resourceSize</code></strong>：设备侧预置的内存池大小，单位为Byte，计算过程中存储中间结果的内存空间，用于避免计算过程中动态申请内存造成性能波动。默认参数为头文件中的“FLAT_DEFAULT_MEM”。该参数通过底库大小和search的batch数共同确定，在底库大于或等于4194304且batch数大于或等于16时参考以下建议进行设置。<br>● 当AscendIndexFlat的距离类型为“faiss::METRIC_L2”时建议设置1024MB。<br>● 当AscendIndexFlat的距离类型为“faiss::METRIC_INNER_PRODUCT”时建议设置1280MB。<br><strong><code>bool isShard</code></strong>：分片开关，默认true。true将底库分片到各设备；false在每个设备保存完整副本，并轮询选择一个设备执行每次查询调用。对应公开成员<code>shard</code>。</td></tr>
 <tr><td width="140" align="center" valign="middle">输出</td><td valign="middle">无</td></tr>
 <tr><td width="140" align="center" valign="middle">返回值</td><td valign="middle">无</td></tr>
-<tr><td width="140" align="center" valign="middle">约束说明</td><td valign="middle">● “devices”需要为合法有效不重复的设备ID，最大数量为64。<br>● “resourceSize”配置的值不超过10 * 1024MB（10 * 1024 * 1024 * 1024字节），当设置为“-1”时，Device侧昇腾AI处理器资源配置为默认值128MB。</td></tr>
+<tr><td width="140" align="center" valign="middle">约束说明</td><td valign="middle">● “devices”需要为合法有效不重复的设备ID，最大数量为64。<br>● “resourceSize”配置的值不超过10 * 1024MB（10 * 1024 * 1024 * 1024 Byte），当设置为“-1”时，Device侧昇腾AI处理器资源配置为默认值128MB。</td></tr>
 </tbody></table>
 
 <a name="table842319354444"></a>
@@ -34,7 +34,7 @@ AscendIndexFlat需要使用对应的AscendIndexFlatConfig执行对应资源的�
 <tr><td width="140" align="center" valign="middle">输入</td><td valign="middle"><strong><code>std::vector&lt;int&gt; devices</code></strong>：Device侧设备ID。<br><strong><code>int64_t resourceSize</code></strong>：设备侧预置的内存池大小，单位为Byte，计算过程中存储中间结果的内存空间，用于避免计算过程中动态申请内存造成性能波动。默认参数为头文件中的“FLAT_DEFAULT_MEM”。该参数通过底库大小和search的batch数共同确定，在底库大于或等于4194304且batch数大于或等于16时参考以下建议进行设置。<br>● 当AscendIndexFlat的距离类型为“faiss::METRIC_L2”时建议设置1024MB。<br>● 当AscendIndexFlat的距离类型为“faiss::METRIC_INNER_PRODUCT”时建议设置1280MB。<br><strong><code>bool isShard</code></strong>：分片开关，默认true。true将底库分片到各设备；false在每个设备保存完整副本，并轮询选择一个设备执行每次查询调用。对应公开成员<code>shard</code>。</td></tr>
 <tr><td width="140" align="center" valign="middle">输出</td><td valign="middle">无</td></tr>
 <tr><td width="140" align="center" valign="middle">返回值</td><td valign="middle">无</td></tr>
-<tr><td width="140" align="center" valign="middle">约束说明</td><td valign="middle">● “devices”需要为合法有效不重复的设备ID，最大数量为64。<br>● “resourceSize”配置的值不超过10 * 1024MB（10 * 1024 * 1024 * 1024字节），当设置为“-1”时，Device侧昇腾AI处理器资源配置为默认值128MB。</td></tr>
+<tr><td width="140" align="center" valign="middle">约束说明</td><td valign="middle">● “devices”需要为合法有效不重复的设备ID，最大数量为64。<br>● “resourceSize”配置的值不超过10 * 1024MB（10 * 1024 * 1024 * 1024 Byte），当设置为“-1”时，Device侧昇腾AI处理器资源配置为默认值128MB。</td></tr>
 </tbody></table>
 
 ## 分片与副本模式<a name="flat-shard-mode"></a>

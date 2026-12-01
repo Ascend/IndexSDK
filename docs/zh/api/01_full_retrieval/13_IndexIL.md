@@ -4,9 +4,9 @@
 
 IndexIL是一个基于连续内存申请机制的特征管理抽象类，服务于将下标索引作为label的检索算法，需要继承实现所有接口来使用。
 
-要求存入底库的向量以及各个接口的query向量均为归一化后的FP16浮点数类型。（**IL**表示“Indices as Labels”。）
+要求存入底库的向量以及各个接口的query向量均为归一化后的FP16类型。（**IL**表示“Indices as Labels”。）
 
-不支持多线程并发调用，因此在多线程的场景中需要用户在使用前加锁，否则检索接口可能导致异常。并且不支持不同线程间共享一个Device。
+不支持多线程并发调用，因此在多线程的场景中需要用户在使用前加锁，否则检索接口可能导致异常，并且不支持不同线程间共享一个Device。
 
 ## AddFeatures接口<a name="ZH-CN_TOPIC_0000001506414693"></a>
 
@@ -79,7 +79,7 @@ IndexIL是一个基于连续内存申请机制的特征管理抽象类，服务�
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>virtual int GetNTotal() const = 0;</code></strong></td></tr>
-<tr><td width="140" align="center" valign="middle">功能描述</td><td valign="middle">查询当前特征库向量的最大占用空间。<br>特征向量从索引<strong><code>0</code></strong>开始插入，如果插入特征向量“indices”连续，则“ntotal”等于特征向量数目，否则“ntotal”等于插入向量的最大索引值加1（为性能考虑，算子会批操作内存，默认将最大索引位置及之前的空间都视为有效底库向量并纳入计算），用户需要通过该接口获取index内部记录的底库总量，进而申请对应的内存空间给对应的功能接口传递参数，详细描述请参见具体接口。</td></tr>
+<tr><td width="140" align="center" valign="middle">功能描述</td><td valign="middle">查询当前特征库向量的最大占用空间。<br>特征向量从索引<strong><code>0</code></strong>开始插入，如果插入特征向量“indices”连续，则“ntotal”等于特征向量数目，否则“ntotal”等于插入向量的最大索引值加1（为性能考虑，算子会批量操作内存，默认将最大索引位置及之前的空间都视为有效底库向量并纳入计算），用户需要通过该接口获取index内部记录的底库总量，进而申请对应的内存空间给对应的功能接口传递参数，详细描述请参见具体接口。</td></tr>
 <tr><td width="140" align="center" valign="middle">输入</td><td valign="middle">无</td></tr>
 <tr><td width="140" align="center" valign="middle">输出</td><td valign="middle">无</td></tr>
 <tr><td width="140" align="center" valign="middle">返回值</td><td valign="middle"><strong><code>int ntotal</code></strong>：请参见功能描述。</td></tr>
@@ -93,7 +93,7 @@ IndexIL是一个基于连续内存申请机制的特征管理抽象类，服务�
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>virtual APP_ERROR Init(int dim, int capacity, AscendMetricType metricType, int64_t resourceSize) = 0;</code></strong></td></tr>
 <tr><td width="140" align="center" valign="middle">功能描述</td><td valign="middle">初始化特征库参数，申请底库内存资源。</td></tr>
-<tr><td width="140" align="center" valign="middle">输入</td><td valign="middle"><strong><code>int dim</code></strong>：特征向量的维度。<br><strong><code>AscendMetricType metricType</code></strong>： 特征距离类别：向量内积、欧氏距离、余弦相似度。<br><strong><code>int capacity</code></strong>：底库最大容量，等于capacity * dim * sizeof(float) 字节内存数据。<br><strong><code>int resourceSize</code></strong>：提前申请Device的缓存资源，检索接口被调用时可以直接使用这里的资源，而不必调用<strong><code>aclrtmalloc</code></strong>去申请内存，达到优化加速。默认取值-1，代表按默认size申请缓存资源（128MB），可以根据检索业务的数据量和Device上的资源使用情况来更精确地配置实际需要使用的size大小。<br>例如：query的“batch”为“64”，底库总量为100万，而一个FP32数值占用4个字节，那么这里的“resourceSize”可以设置为： 64 * 1000000 * 4 = 256,000,000Byte。</td></tr>
+<tr><td width="140" align="center" valign="middle">输入</td><td valign="middle"><strong><code>int dim</code></strong>：特征向量的维度。<br><strong><code>AscendMetricType metricType</code></strong>：特征距离类别：向量内积、欧氏距离、余弦相似度。<br><strong><code>int capacity</code></strong>：底库最大容量，等于capacity * dim * sizeof(float16_t) 字节内存数据。<br><strong><code>int resourceSize</code></strong>：提前申请Device的缓存资源，检索接口被调用时可以直接使用这里的资源，而不必调用<strong><code>aclrtMalloc</code></strong>去申请内存，达到优化加速。默认取值-1，代表按默认size申请缓存资源（128MB），可以根据检索业务的数据量和Device上的资源使用情况来更精确地配置实际需要使用的size大小。<br>例如：query的“batch”为“64”，底库总量为100万，而一个FP32数值占用4个字节，那么这里的“resourceSize”可以设置为：64 * 1000000 * 4 = 256,000,000Byte。</td></tr>
 <tr><td width="140" align="center" valign="middle">输出</td><td valign="middle">无</td></tr>
 <tr><td width="140" align="center" valign="middle">返回值</td><td valign="middle"><strong><code>APP_ERROR</code></strong>：调用返回状态，具体请参见接口调用返回值参考。</td></tr>
 <tr><td width="140" align="center" valign="middle">约束说明</td><td valign="middle">入参由该类的实现类进行约束。</td></tr>

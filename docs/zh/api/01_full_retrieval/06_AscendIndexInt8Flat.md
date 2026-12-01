@@ -105,7 +105,7 @@ AscendIndexInt8Flat存储INT8类型特征向量并执行暴力搜索。
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>void copyTo(faiss::IndexIDMap* index) const;</code></strong></td></tr>
 <tr><td width="140" align="center" valign="middle">功能描述</td><td valign="middle">将AscendIndexInt8Flat的检索资源拷贝到CPU侧。</td></tr>
-<tr><td width="140" align="center" valign="middle">输入</td><td valign="middle"><strong><code>faiss::IndexIDMap *index</code></strong>：CPU侧index资源。</td></tr>
+<tr><td width="140" align="center" valign="middle">输入</td><td valign="middle"><strong><code>faiss::IndexIDMap *index</code></strong>：CPU侧Index资源。</td></tr>
 <tr><td width="140" align="center" valign="middle">输出</td><td valign="middle">无</td></tr>
 <tr><td width="140" align="center" valign="middle">返回值</td><td valign="middle">无</td></tr>
 <tr><td width="140" align="center" valign="middle">约束说明</td><td valign="middle">“index”需要为合法有效的IndexIDMap指针，index占用的资源由用户释放内存。</td></tr>
@@ -186,7 +186,7 @@ AscendIndexInt8Flat存储INT8类型特征向量并执行暴力搜索。
 <tr><td width="140" align="center" valign="middle">输入</td><td valign="middle"><strong><code>idx_t n</code></strong>：查询的特征向量的条数。<br><strong><code>const int8_t* x</code></strong>：特征向量数据。<br><strong><code>idx_t k</code></strong>：需要返回的最相似的结果个数。<br><strong><code>const void* mask</code></strong>：底库的过滤掩码。</td></tr>
 <tr><td width="140" align="center" valign="middle">输出</td><td valign="middle"><strong><code>float *distances</code></strong>：查询向量与距离最近的前“k”个向量间的距离值。<br><strong><code>idx_t *labels</code></strong>：查询的距离最近的前“k”个向量的ID。</td></tr>
 <tr><td width="140" align="center" valign="middle">返回值</td><td valign="middle">无</td></tr>
-<tr><td width="140" align="center" valign="middle">约束说明</td><td valign="middle">● “n”的取值范围：0 &lt; n &lt; 1e9。<br>● “k”通常不允许超过4096。<br>● 指针“x”需要为非空指针，且长度应该为dims * <strong><code>n</code></strong>，否则可能出现越界读写错误并引起程序崩溃。<br>● 指针“distances”/“labels”需要为非空指针，且长度应该为<strong><code>k</code></strong> * <strong><code>n</code></strong>，否则可能出现越界读写错误并引起程序崩溃。<br>● 指针“mask”需要为非空指针，需保证传入的掩码长度为⌈ntotal / 8⌉ * n（“ntotal”为底库向量的条数）。<br>● mask是按照底库的顺序来设置的，如果调用此接口前有调用remove_ids删除特征向量，会导致底库特征顺序改变，请先通过调用getIdxMap接口获取底库特征的ID，进而设置mask。<br>● 使用该接口要求底库存储在一个device中，否则可能导致过滤结果有误。</td></tr>
+<tr><td width="140" align="center" valign="middle">约束说明</td><td valign="middle">● “n”的取值范围：0 &lt; n &lt; 1e9。<br>● “k”通常不允许超过4096。<br>● 指针“x”需要为非空指针，且长度应该为dims * <strong><code>n</code></strong>，否则可能出现越界读写错误并引起程序崩溃。<br>● 指针“distances”/“labels”需要为非空指针，且长度应该为<strong><code>k</code></strong> * <strong><code>n</code></strong>，否则可能出现越界读写错误并引起程序崩溃。<br>● 指针“mask”需要为非空指针，需保证传入的掩码长度为⌈ntotal / 8⌉ * n（“ntotal”为底库向量的条数）。<br>● mask是按照底库的顺序来设置的，如果调用此接口前有调用remove_ids删除特征向量，会导致底库特征顺序改变，请先通过调用getIdxMap接口获取底库特征的ID，进而设置mask。<br>● 使用该接口要求底库存储在一个Device中，否则可能导致过滤结果有误。</td></tr>
 </tbody></table>
 
 ## setPageSize接口<a name="ZH-CN_TOPIC_0000002007453769"></a>
@@ -199,5 +199,5 @@ AscendIndexInt8Flat存储INT8类型特征向量并执行暴力搜索。
 <tr><td width="140" align="center" valign="middle">输入</td><td valign="middle"><strong><code>uint16_t pageBlockNum</code></strong>：一次性连续计算底库的block数量。不设置时，默认一次性连续计算16个block。一个block存储向量的大小由AscendIndexInt8FlatConfig中的blockSize决定。该值越大，search时占用的内存越大。</td></tr>
 <tr><td width="140" align="center" valign="middle">输出</td><td valign="middle">无</td></tr>
 <tr><td width="140" align="center" valign="middle">返回值</td><td valign="middle">无</td></tr>
-<tr><td width="140" align="center" valign="middle">约束说明</td><td valign="middle">● “pageBlockNum”的取值范围：0 &lt; pageBlockNum ≤ 144<br>● 该接口主要用于大底库场景，search接口性能调优使用。该值越大，占用AscendIndexInt8FlatConfig中配置的resourceSize预置内存越大。建议申请足够大的预置内存，再利用该接口进行参数调优。</td></tr>
+<tr><td width="140" align="center" valign="middle">约束说明</td><td valign="middle">● “pageBlockNum”的取值范围：0 &lt; pageBlockNum ≤ 144。<br>● 该接口主要用于大底库场景，search接口性能调优使用。该值越大，占用AscendIndexInt8FlatConfig中配置的resourceSize预置内存越大。建议申请足够大的预置内存，再利用该接口进行参数调优。</td></tr>
 </tbody></table>

@@ -14,7 +14,7 @@
 <tr><td width="140" align="center" valign="middle">输入</td><td valign="middle"><strong><code>std::vector&lt;int&gt; deviceList</code></strong>：Device侧设备ID。<br><strong><code>const char* model</code></strong>：深度神经网络推理模型。<br><strong><code>uint64_t modelSize</code></strong>：深度神经网络推理模型的大小。</td></tr>
 <tr><td width="140" align="center" valign="middle">输出</td><td valign="middle">无</td></tr>
 <tr><td width="140" align="center" valign="middle">返回值</td><td valign="middle">无</td></tr>
-<tr><td width="140" align="center" valign="middle">约束说明</td><td valign="middle">● deviceList取值范围(0, 32]。<br>● “model”需要为合法有效的深度神经网络推理模型的内存指针，大小为“modelSize”，modelSize取值范围为(0, 128MB]，参数不匹配可能造成模型实例化或推理失败。非法的模型可能会对系统造成危害，请确保模型的来源合法有效。dimsIn ∈ {64, 128, 256, 384, 512, 768, 1024}。<br>● dimsOut ∈ {32, 64, 96, 128, 256}。<br>● batches ∈ {1, 2, 4, 8, 16, 32, 64, 128}</td></tr>
+<tr><td width="140" align="center" valign="middle">约束说明</td><td valign="middle">● deviceList取值范围(0, 32]。<br>● “model”需要为合法有效的深度神经网络推理模型的内存指针，大小为“modelSize”，modelSize取值范围为(0, 128MB]，参数不匹配可能造成模型实例化或推理失败。非法的模型可能会对系统造成危害，请确保模型的来源合法有效。dimsIn ∈ {64, 128, 256, 384, 512, 768, 1024}。<br>● dimsOut ∈ {32, 64, 96, 128, 256}。<br>● batches ∈ {1, 2, 4, 8, 16, 32, 64, 128}。</td></tr>
 </tbody></table>
 
 <a name="table1246213101873"></a>
@@ -119,7 +119,7 @@
 <tr><td width="140" align="center" valign="middle">约束说明</td><td valign="middle">● 此处“n”的取值范围：0 &lt; n &lt; 1e9。<br>● 此处指针“inputData”需要为非空指针，且长度应该为dimIn * <strong><code>n</code></strong>，“outputData”需要为非空指针，且长度应该为dimOut * <strong><code>n</code></strong>，否则可能出现越界读写错误并引起程序崩溃。</td></tr>
 </tbody></table>
 
-## operator = 接口<a name="ZH-CN_TOPIC_0000001456535156"></a>
+## operator=接口<a name="ZH-CN_TOPIC_0000001456535156"></a>
 
 <a name="table7235918388"></a>
 

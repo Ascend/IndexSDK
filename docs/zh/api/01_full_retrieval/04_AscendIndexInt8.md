@@ -4,7 +4,7 @@
 
 AscendIndexInt8作为特征检索组件中的采用INT8特征向量的Index的基类，为特征检索中的其他INT8的Index定义接口。
 
-不支持多线程并发调用，因此在多线程的场景中需要用户在使用前加锁，否则检索接口可能导致异常。并且不支持不同线程间共享一个Device。当前的特征检索内部会使用OMP做性能加速，OMP不支持与其他多线程机制混用。反复创建新线程使用OMP会导致内存持续累加，因此建议使用固定的线程来运行检索任务。
+不支持多线程并发调用，因此在多线程的场景中需要用户在使用前加锁，否则检索接口可能导致异常，并且不支持不同线程间共享一个Device。当前的特征检索内部会使用OMP做性能加速，OMP不支持与其他多线程机制混用。反复创建新线程使用OMP会导致内存持续累加，因此建议使用固定的线程来运行检索任务。
 
 ## add接口<a name="ZH-CN_TOPIC_0000001506334825"></a>
 
@@ -16,7 +16,7 @@ AscendIndexInt8作为特征检索组件中的采用INT8特征向量的Index的�
 <tr><td width="140" align="center" valign="middle">输入</td><td valign="middle"><strong><code>idx_t n</code></strong>：添加进底库的特征向量数量。<br><strong><code>const int8_t *x</code></strong>：添加进底库的特征向量。</td></tr>
 <tr><td width="140" align="center" valign="middle">输出</td><td valign="middle">无</td></tr>
 <tr><td width="140" align="center" valign="middle">返回值</td><td valign="middle">无</td></tr>
-<tr><td width="140" align="center" valign="middle">约束说明</td><td valign="middle">● 此处指针“x”的长度应该为dims * n，否则可能出现越界读写错误并引起程序崩溃。<br>● 底库向量总数的取值范围：0 &lt; n &lt; 1e9。</td></tr>
+<tr><td width="140" align="center" valign="middle">约束说明</td><td valign="middle">● 此处指针“x”的长度应该为dims * <strong><code>n</code></strong>，否则可能出现越界读写错误并引起程序崩溃。<br>● 底库向量总数的取值范围：0 &lt; n &lt; 1e9。</td></tr>
 </tbody></table>
 
 <a name="table6211414109"></a>
@@ -89,7 +89,7 @@ AscendIndexInt8作为特征检索组件中的采用INT8特征向量的Index的�
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>AscendIndexInt8(const AscendIndexInt8&amp;) = delete;</code></strong></td></tr>
-<tr><td width="140" align="center" valign="middle">功能描述</td><td valign="middle">声明此index拷贝构造函数为空，即不可拷贝类型。</td></tr>
+<tr><td width="140" align="center" valign="middle">功能描述</td><td valign="middle">声明此Index拷贝构造函数为空，即不可拷贝类型。</td></tr>
 <tr><td width="140" align="center" valign="middle">输入</td><td valign="middle"><strong><code>const AscendIndexInt8&amp;</code></strong>：AscendIndexInt8对象。</td></tr>
 <tr><td width="140" align="center" valign="middle">输出</td><td valign="middle">无</td></tr>
 <tr><td width="140" align="center" valign="middle">返回值</td><td valign="middle">无</td></tr>

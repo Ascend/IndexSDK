@@ -79,7 +79,7 @@ AscendIndexIVFSQ利用IVF来进行加速，是二级近似检索算法。
 <tr><td width="140" align="center" valign="middle">输入</td><td valign="middle"><strong><code>const faiss::IndexIVFScalarQuantizer *index</code></strong>：CPU侧index资源。</td></tr>
 <tr><td width="140" align="center" valign="middle">输出</td><td valign="middle">无</td></tr>
 <tr><td width="140" align="center" valign="middle">返回值</td><td valign="middle">无</td></tr>
-<tr><td width="140" align="center" valign="middle">约束说明</td><td valign="middle">“index”需要为合法有效的CPU Index指针，Index的维度d参数取值范围为{64, 128, 256, 384, 512}，<br>Index的聚类中心的个数nlist参数取值范围{1024, 2048, 4096, 8192, 16384, 32768}<br>总的候选桶数量nprobe的取值范围0 &lt; nprobe ≤ nlist<br>底库向量总数的取值范围：0 ≤ n &lt; 1e9，metric_type参数取值为{faiss::MetricType::METRIC_L2, faiss::MetricType::METRIC_INNER_PRODUCT}。<br>sq.qtype参数仅支持“ScalarQuantizer::QuantizerType::QT_8bit”。</td></tr>
+<tr><td width="140" align="center" valign="middle">约束说明</td><td valign="middle">“index”需要为合法有效的CPU Index指针，Index的维度d参数取值范围为{64, 128, 256, 384, 512}。<br>Index的聚类中心的个数nlist参数取值范围为{1024, 2048, 4096, 8192, 16384, 32768}。<br>总的候选桶数量nprobe的取值范围为0 &lt; nprobe ≤ nlist。<br>底库向量总数的取值范围为0 ≤ n &lt; 1e9，metric_type参数取值为{faiss::MetricType::METRIC_L2, faiss::MetricType::METRIC_INNER_PRODUCT}。<br>sq.qtype参数仅支持“ScalarQuantizer::QuantizerType::QT_8bit”。</td></tr>
 </tbody></table>
 
 ## copyTo接口<a name="ZH-CN_TOPIC_0000001506334649"></a>

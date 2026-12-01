@@ -1,5 +1,7 @@
 # 附录<a name="ZH-CN_TOPIC_0000001698168789"></a>
 
+本文档介绍Index SDK的附录内容，涵盖软件中包含的公网地址、环境变量说明、代码参考以及Device侧运行检索业务的方法，适用于使用Index SDK的开发者。
+
 ## 软件中包含的公网地址<a name="ZH-CN_TOPIC_0000001664167368"></a>
 
 软件中包含的公网地址请参见[Index_SDK_公网地址.xlsx](./resource/Index_SDK_公网地址.xlsx)。
@@ -14,7 +16,7 @@
 |--|--|
 |PATH|可执行程序的文件路径。|
 |LD_LIBRARY_PATH|动态链接库路径。|
-|PYTHONPATH|python模块文件的默认搜索路径。|
+|PYTHONPATH|Python模块文件的默认搜索路径。|
 |HOME|当前用户的家目录。|
 |PWD|当前工作目录。|
 |TMPDIR|临时文件路径。|
@@ -22,7 +24,7 @@
 
 ### IVFRaBitQ 调试环境变量<a name="ivfrabitq-debug-env"></a>
 
-以下环境变量用于 AscendIndexIVFRaBitQ 开发调试，**默认不设置**（关闭）。详细用法与日志解读参见《[IVFRaBitQ 运行时诊断](./08_common_operations.md#ivfrabitq-runtime-debug)》。
+以下环境变量用于AscendIndexIVFRaBitQ开发调试，**默认不设置**（关闭）。详细用法与日志解读参见《[IVFRaBitQ 运行时诊断](./08_common_operations.md#ivfrabitq-runtime-debug)》。
 
 **表 2** IVFRaBitQ 调试环境变量
 
@@ -35,7 +37,7 @@
 
 ### Device 内存调试环境变量<a name="ascendfaiss-mem-debug-env"></a>
 
-以下环境变量用于排查 Device HBM 分配失败（如 `aclrtMalloc` OOM）、索引上传/扩容过程中的显存占用变化。**默认不设置**（关闭），对生产路径零开销。详细用法与日志解读参见《[Device 内存调试](./08_common_operations.md#ascendfaiss-mem-debug)》。
+以下环境变量用于排查Device HBM分配失败（如 `aclrtMalloc` OOM）、索引上传/扩容过程中的显存占用变化。**默认不设置**（关闭），对生产路径零开销。详细用法与日志解读参见《[Device 内存调试](./08_common_operations.md#ascendfaiss-mem-debug)》。
 
 **表 3** Device 内存调试环境变量
 
@@ -201,13 +203,13 @@ int main(int argc, char **argv)
     - 头文件：mxIndex/device/include/IndexILFlat.h
     - 动态库：mxIndex/device/lib/libascendfaiss\_minios.so
 
-2. 代码需要使用CANN内置的HCC编译器（默认CANN安装路径下，编译器路径为“/usr/local/Ascend/ascend-toolkit/latest/toolkit/toolchain/hcc/bin/aarch64-target-linux-gnu-g++”）进行编译，编译完成后部署到Device侧（具体请参见《CANN 软件安装 （开放态,  <term>Atlas推理系列产品</term>）》的“[定制文件系统](https://www.hiascend.com/document/detail/zh/canncommercial/82RC1/openform/instguide310/instgopen_0007.html)”章节进行部署）。
+2. 代码需要使用CANN内置的HCC编译器（默认CANN安装路径下，编译器路径为“/usr/local/Ascend/ascend-toolkit/latest/toolkit/toolchain/hcc/bin/aarch64-target-linux-gnu-g++”）进行编译，编译完成后部署到Device侧（具体请参见《CANN 软件安装（开放态，<term>Atlas推理系列产品</term>）》的“[定制文件系统](https://www.hiascend.com/document/detail/zh/canncommercial/82RC1/openform/instguide310/instgopen_0007.html)”章节进行部署）。
 
-    如果需通过SSH服务直接拷贝依赖到Device侧或通过SSH登录到Device上直接运行样例，则需要参考《CANN 软件安装 \(开放态,  <term>Atlas推理系列产品</term>\)》的“[使用DSMI接口打开SSH服务](https://www.hiascend.com/document/detail/zh/canncommercial/82RC1/openform/instguide310/instgopen_0056.html)”章节解除SSH服务的50MB内存占用限制，否则无法发送全部依赖文件，用例无法执行。
+    如果需要通过SSH服务直接拷贝依赖到Device侧或通过SSH登录到Device上直接运行样例，则需要参考《CANN 软件安装（开放态，<term>Atlas推理系列产品</term>）》的“[使用DSMI接口打开SSH服务](https://www.hiascend.com/document/detail/zh/canncommercial/82RC1/openform/instguide310/instgopen_0056.html)”章节解除SSH服务的50MB内存占用限制，否则无法发送全部依赖文件，用例无法执行。
 
 3. 算子om文件生成。
 
-    执行以下命令，会在Host侧“mxIndex/modelpath”目录下会生成相关算子文件，算子也需要部署到Device侧。
+    执行以下命令，会在Host侧“mxIndex/modelpath”目录下生成相关算子文件，算子也需要部署到Device侧。
 
     ```bash
     cd mxIndex
@@ -245,15 +247,15 @@ int main(int argc, char **argv)
 
 **前提条件<a name="section178968232301"></a>**
 
-- 已经按照开放态的流程安装CANN，确保“/usr/local/AscendMiniOSRun/”文件夹已存在。具体操作请参见《[CANN 软件安装 (开放态, <term>Atlas推理系列产品</term>)](https://www.hiascend.com/document/detail/zh/canncommercial/82RC1/openform/instguide310/instgopen_0002.html)》。
-- 已经解除SSH服务的50MB内存占用限制，确保可以发送全部依赖文件。具体操作可参考《CANN 软件安装 (开放态,  <term>Atlas推理系列产品</term>)》的“[使用DSMI接口打开SSH服务](https://www.hiascend.com/document/detail/zh/canncommercial/82RC1/openform/instguide310/instgopen_0056.html)”章节。
+- 已经按照开放态的流程安装CANN，确保“/usr/local/AscendMiniOSRun/”文件夹已存在。具体操作请参见《[CANN 软件安装（开放态，<term>Atlas推理系列产品</term>）](https://www.hiascend.com/document/detail/zh/canncommercial/82RC1/openform/instguide310/instgopen_0002.html)》。
+- 已经解除SSH服务的50MB内存占用限制，确保可以发送全部依赖文件。具体操作可参考《CANN 软件安装（开放态，<term>Atlas推理系列产品</term>）》的“[使用DSMI接口打开SSH服务](https://www.hiascend.com/document/detail/zh/canncommercial/82RC1/openform/instguide310/instgopen_0056.html)”章节。
 - Host侧需为ARM架构。
-- P2P内存在device侧预留4GB，该部分内存默认不可用。若要使用这部分内存，达到最大库容，需使用**npu-smi info set -t p2p-mem-cfg -i "id" -d "value"**命令设置芯片BAR空间拷贝使能状态为“禁用”状态。命令使用可参考《Atlas 中心推理卡 25.3.RC1 npu-smi 命令参考》中的“[设置指定芯片BAR空间拷贝使能状态](https://support.huawei.com/enterprise/zh/doc/EDOC1100523602/dbbc4954)”章节。
+- P2P内存在Device侧预留4GB，该部分内存默认不可用。若要使用这部分内存，达到最大库容，需使用**npu-smi set -t p2p-mem-cfg -i "id" -d "value"**命令设置芯片BAR空间拷贝使能状态为“禁用”状态。命令使用可参考《Atlas 中心推理卡 25.3.RC1 npu-smi 命令参考》中的“[设置指定芯片BAR空间拷贝使能状态](https://support.huawei.com/enterprise/zh/doc/EDOC1100523602/dbbc4954)”章节。
 
 **操作步骤<a name="section16775174716308"></a>**
 
 1. 生成要运行的算法所需要的算子。算法介绍请参考[算法介绍](./05_user_guide.md#算法介绍)。
-2. 将以下依赖的库传输到Device侧上。
+2. 将以下依赖的库传输到Device侧。
     - openblas：/opt/OpenBLAS/lib
     - Faiss：/usr/local/faiss/lib
     - 运行态toolkit so：/usr/local/AscendMiniOSRun/acllib/lib64和/usr/local/AscendMiniOSRun/aarch64-linux/data

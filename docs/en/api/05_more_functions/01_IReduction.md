@@ -34,7 +34,7 @@
 <tr><td width="210" align="center" valign="middle">dimOut</td><td valign="middle">int</td><td valign="middle">Output feature dimension, that is, the dimension after reduction. <code>PCAR</code> requires this parameter.</td></tr>
 <tr><td width="210" align="center" valign="middle">eigenPower</td><td valign="middle">float</td><td valign="middle">Power of the singular values. <code>PCAR</code> requires this parameter.</td></tr>
 <tr><td width="210" align="center" valign="middle">randomRotation</td><td valign="middle">bool</td><td valign="middle">Whether to perform random rotation. <code>PCAR</code> requires this parameter.</td></tr>
-<tr><td width="210" align="center" valign="middle">deviceList</td><td valign="middle">std::vector\&lt;int&gt;</td><td valign="middle">Device-side resource configuration. <code>NN</code> requires this parameter.</td></tr>
+<tr><td width="210" align="center" valign="middle">deviceList</td><td valign="middle">std::vector&lt;int&gt;</td><td valign="middle">Device-side resource configuration. <code>NN</code> requires this parameter.</td></tr>
 <tr><td width="210" align="center" valign="middle">model</td><td valign="middle">const char *</td><td valign="middle">Neural network dimensionality reduction model. <code>NN</code> requires this parameter.</td></tr>
 <tr><td width="210" align="center" valign="middle">modelSize</td><td valign="middle">uint64_t</td><td valign="middle">Model size. <code>NN</code> requires this parameter.</td></tr>
 </tbody></table>

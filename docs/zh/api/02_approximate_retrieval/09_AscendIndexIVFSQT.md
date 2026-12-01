@@ -33,7 +33,7 @@ AscendIndexIVFSQT类，包含降维算法的三级检索IVFSQ算法，需要传�
 <tr><td width="140" align="center" valign="middle">输入</td><td valign="middle"><strong><code>int dimIn</code></strong>：AscendIndexIVFSQT管理的一组原始特征向量的维度。<br><strong><code>int dimOut</code></strong>：AscendIndexIVFSQT管理的一组降维目标特征向量的维度。<br><strong><code>int nlist</code></strong>：聚类中心的个数，与算子生成脚本中的“coarse_centroid_num”参数对应。<br><strong><code>faiss::ScalarQuantizer::QuantizerType qtype</code></strong>：AscendIndexIVFSQT的量化器类型。<br><strong><code>faiss::MetricType metric</code></strong>：AscendIndex在执行特征向量相似度检索的时候使用的距离度量类型。<br><strong><code>AscendIndexIVFSQTConfig config</code></strong>：Device侧资源配置。</td></tr>
 <tr><td width="140" align="center" valign="middle">输出</td><td valign="middle">无</td></tr>
 <tr><td width="140" align="center" valign="middle">返回值</td><td valign="middle">无</td></tr>
-<tr><td width="140" align="center" valign="middle">约束说明</td><td valign="middle">● dimIn ∈ {256}。<br>● dimOut ∈ {32, 64, 128}。<br>● nlist ∈ {1024, 2048, 4096, 8192, 16384, 32768}。<br>● qtype = ScalarQuantizer::QuantizerType::QT_8bit，当前仅支持“ScalarQuantizer::QuantizerType::QT_8bit”量化器类型。<br>● metric = faiss::MetricType::METRIC_INNER_PRODUCT （当前仅支持 “faiss::MetricType::METRIC_INNER_PRODUCT”。）</td></tr>
+<tr><td width="140" align="center" valign="middle">约束说明</td><td valign="middle">● dimIn ∈ {256}。<br>● dimOut ∈ {32, 64, 128}。<br>● nlist ∈ {1024, 2048, 4096, 8192, 16384, 32768}。<br>● qtype = ScalarQuantizer::QuantizerType::QT_8bit，当前仅支持“ScalarQuantizer::QuantizerType::QT_8bit”量化器类型。<br>● metric = faiss::MetricType::METRIC_INNER_PRODUCT（当前仅支持 “faiss::MetricType::METRIC_INNER_PRODUCT”。</td></tr>
 </tbody></table>
 
 <a name="table68594118203"></a>
@@ -248,7 +248,7 @@ AscendIndexIVFSQT类，包含降维算法的三级检索IVFSQ算法，需要传�
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>void setAddTotal(size_t addTotal);</code></strong></td></tr>
-<tr><td width="140" align="center" valign="middle">功能描述</td><td valign="middle">设置待添加的底库向量总数，默认值“100000000”。需要先设置“PreciseMemControl”为“true”。</td></tr>
+<tr><td width="140" align="center" valign="middle">功能描述</td><td valign="middle">设置待添加的底库向量总数，默认值为“100000000”。需要先设置“PreciseMemControl”为“true”。</td></tr>
 <tr><td width="140" align="center" valign="middle">输入</td><td valign="middle"><strong><code>size_t addTotal</code></strong>：待添加的底库向量总数。</td></tr>
 <tr><td width="140" align="center" valign="middle">输出</td><td valign="middle">无</td></tr>
 <tr><td width="140" align="center" valign="middle">返回值</td><td valign="middle">无</td></tr>
@@ -274,7 +274,7 @@ AscendIndexIVFSQT类，包含降维算法的三级检索IVFSQ算法，需要传�
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>void setLowerBound(int lowerBound);</code></strong></td></tr>
-<tr><td width="140" align="center" valign="middle">功能描述</td><td valign="middle">设置二级分簇的阈值，默认值为“32”。<br>若一级分簇桶中元素大于lowerBound则进行二次分簇，否则保留原状。</td></tr>
+<tr><td width="140" align="center" valign="middle">功能描述</td><td valign="middle">设置二级分簇的阈值，默认值为“32”。<br>若一级分簇桶中元素大于lowerBound则进行二级分簇，否则保留原状。</td></tr>
 <tr><td width="140" align="center" valign="middle">输入</td><td valign="middle"><strong><code>int lowerBound</code></strong>：二级分簇的阈值。</td></tr>
 <tr><td width="140" align="center" valign="middle">输出</td><td valign="middle">无</td></tr>
 <tr><td width="140" align="center" valign="middle">返回值</td><td valign="middle">无</td></tr>
@@ -340,7 +340,7 @@ AscendIndexIVFSQT类，包含降维算法的三级检索IVFSQ算法，需要传�
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>void setSearchParams(int nprobe, int l2Probe, int l3SegmentNum);</code></strong></td></tr>
 <tr><td width="140" align="center" valign="middle">功能描述</td><td valign="middle">设置影响检索精度和性能的参数。</td></tr>
-<tr><td width="140" align="center" valign="middle">输入</td><td valign="middle">int nprobe：AscendIndexIVFSQT的nprobe数。建议保持为默认值“64”。<br>int l2Probe：二级检索选择子桶的数量，默认值为“48”。<br>int l3SegmentNum：L3算子处理的段数，影响查找的base总数，默认值为“96”。</td></tr>
+<tr><td width="140" align="center" valign="middle">输入</td><td valign="middle"><strong><code>int nprobe</code></strong>：AscendIndexIVFSQT的nprobe数。建议保持为默认值“64”。<br><strong><code>int l2Probe</code></strong>：二级检索选择子桶的数量，默认值为“48”。<br><strong><code>int l3SegmentNum</code></strong>：L3算子处理的段数，影响查找的base总数，默认值为“96”。</td></tr>
 <tr><td width="140" align="center" valign="middle">输出</td><td valign="middle">无</td></tr>
 <tr><td width="140" align="center" valign="middle">返回值</td><td valign="middle">无</td></tr>
 <tr><td width="140" align="center" valign="middle">约束说明</td><td valign="middle">● nprobe ∈{ 8, 12, 16, 20, 24, 28, 32, 36, 40, 44, 48, 52, 56, 60, 64 }<br>● l2Probe ≥ nprobe, l2Probe≤ l3SegmentNum, l2Probe≤ nprobe * 64<br>● l3SegmentNum ∈ { 24, 36, 48, 60, 72, 84, 96, 120, 144, 156, 168, 192, 216, 240, 360, 480, 600, 720, 840, 960, 1020 }</td></tr>
@@ -366,10 +366,10 @@ AscendIndexIVFSQT类，包含降维算法的三级检索IVFSQ算法，需要传�
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>void setThreshold(float value);</code></strong></td></tr>
 <tr><td width="140" align="center" valign="middle">功能描述</td><td valign="middle">设置判断向量是否入多个桶的阈值，默认值为“1.0”。</td></tr>
-<tr><td width="140" align="center" valign="middle">输入</td><td valign="middle"><strong><code>float value</code></strong>：判断向量是否入多个桶的阈值，建议设置[1.0, 1.5]。由于Device侧内存存在限额，当使用内存达到限额后，会触发OOM机制，导致进程被杀死。用户可先查看Device侧的内存限额数据。（/sys/fs/cgroup/memory/usermemory/memory.limit_in_bytes），来评估添加底库的大小，若内存不充裕时，参数值建议在[1.0, 1.1]范围。</td></tr>
+<tr><td width="140" align="center" valign="middle">输入</td><td valign="middle"><strong><code>float value</code></strong>：判断向量是否入多个桶的阈值，建议设置[1.0, 1.5]。由于Device侧内存存在限额，当使用内存达到限额后，会触发OOM机制，导致进程被杀死。用户可先查看Device侧的内存限额数据（/sys/fs/cgroup/memory/usermemory/memory.limit_in_bytes），来评估添加底库的大小，若内存不充裕，参数值建议在[1.0, 1.1]范围内。</td></tr>
 <tr><td width="140" align="center" valign="middle">输出</td><td valign="middle">无</td></tr>
 <tr><td width="140" align="center" valign="middle">返回值</td><td valign="middle">无</td></tr>
-<tr><td width="140" align="center" valign="middle">约束说明</td><td valign="middle">value的取值范围是[0, fuzzyK- 1]，fuzzyK的取值请参见<a href="#getfuzzyk接口">getFuzzyK接口</a>。</td></tr>
+<tr><td width="140" align="center" valign="middle">约束说明</td><td valign="middle">value的取值范围是[0, fuzzyK-1]，fuzzyK的取值请参见<a href="#getfuzzyk接口">getFuzzyK接口</a>。</td></tr>
 </tbody></table>
 
 ## setUseCpuUpdate接口<a name="ZH-CN_TOPIC_0000002167379329"></a>
@@ -379,9 +379,9 @@ AscendIndexIVFSQT类，包含降维算法的三级检索IVFSQ算法，需要传�
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>setUseCpuUpdate(int numThreads);</code></strong></td></tr>
 <tr><td width="140" align="center" valign="middle">功能描述</td><td valign="middle">是否使用CPU进行<a href="#update接口">update</a>。</td></tr>
-<tr><td width="140" align="center" valign="middle">输入</td><td valign="middle"><strong><code>int numThreads</code></strong>：用于进行update的CPU核数，默认值为当前CPU的核数。<br>● 若当前CPU的核数&gt;96：当前CPU核数＜输入的numThreads，<strong><code>numThreads</code></strong> =96；<br>● 96＜输入的numThreads≤当前CPU核数，<strong><code>numThreads</code></strong>=96；<br>● 输入的numThreads≤96，numThreads为输入值。<br>若当前CPU的核数≤96：<br>● 当前CPU核数＜输入的numThreads ≤ 96，<strong><code>numThreads</code></strong>为当前CPU核数；<br>● 0＜输入的numThreads≤当前CPU核数，<strong><code>numThreads</code></strong>为输入值<strong><code>。</code></strong></td></tr>
-<tr><td width="140" align="center" valign="middle">输出</td><td valign="middle">无。</td></tr>
-<tr><td width="140" align="center" valign="middle">返回值</td><td valign="middle">无。</td></tr>
+<tr><td width="140" align="center" valign="middle">输入</td><td valign="middle"><strong><code>int numThreads</code></strong>：用于进行update的CPU核数，默认值为当前CPU的核数。<br>● 若当前CPU的核数&gt;96：当前CPU核数＜输入的numThreads，<strong><code>numThreads</code></strong> =96；<br>● 96＜输入的numThreads≤当前CPU核数，<strong><code>numThreads</code></strong>=96；<br>● 输入的numThreads≤96，numThreads为输入值。<br>若当前CPU的核数≤96：<br>● 当前CPU核数＜输入的numThreads ≤ 96，<strong><code>numThreads</code></strong>为当前CPU核数；<br>● 0＜输入的numThreads≤当前CPU核数，<strong><code>numThreads</code></strong>为输入值。</td></tr>
+<tr><td width="140" align="center" valign="middle">输出</td><td valign="middle">无</td></tr>
+<tr><td width="140" align="center" valign="middle">返回值</td><td valign="middle">无</td></tr>
 <tr><td width="140" align="center" valign="middle">约束说明</td><td valign="middle">● <strong><code>numThreads</code></strong>取值需大于0。<br>● 需要在使用<a href="#update接口">update</a>前配置。</td></tr>
 </tbody></table>
 

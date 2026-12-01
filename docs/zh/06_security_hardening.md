@@ -1,5 +1,7 @@
 # 安全加固<a name="ZH-CN_TOPIC_0000001506495801"></a>
 
+本文档介绍操作系统与检索使用场景的安全加固方法，涵盖防火墙配置、umask设置、无属主文件加固、端口扫描、防DoS攻击以及检索接口使用等加固建议，适用于需要了解Index SDK安全加固的开发者。
+
 ## 安全要求<a name="ZH-CN_TOPIC_0000001456695036"></a>
 
 使用API读取文件时，用户需要保证该文件的owner必须为自己，且权限不大于640，避免发生提权等安全问题。
@@ -18,7 +20,7 @@
 
 ### 设置umask<a name="ZH-CN_TOPIC_0000001499751300"></a>
 
-建议用户将宿主机和容器中的umask设置为027及以上，提高文件权限。
+建议用户将宿主机和容器中的umask设置为027及以上，收紧文件权限。
 
 以设置umask为027为例，具体操作如下所示。
 
@@ -47,7 +49,7 @@
 
 ### 防DoS攻击<a name="ZH-CN_TOPIC_0000001550671317"></a>
 
-用户可以按IP限制与服务器的连接的速率对系统进行防DoS攻击，方法包括但不限于利用 Linux 系统自带 iptables 防火墙进行预防、优化 sysctl 参数等。具体使用方法，请参见 [iptables(8) 手册](https://man7.org/linux/man-pages/man8/iptables.8.html) 与 [Linux 内核 sysctl 文档](https://www.kernel.org/doc/Documentation/sysctl/)。
+用户可以按IP限制与服务器的连接的速率对系统进行防DoS攻击防护，方法包括但不限于利用 Linux 系统自带 iptables 防火墙进行预防、优化 sysctl 参数等。具体使用方法，请参见 [iptables(8) 手册](https://man7.org/linux/man-pages/man8/iptables.8.html) 与 [Linux 内核 sysctl 文档](https://www.kernel.org/doc/Documentation/sysctl/)。
 
 ## 检索使用安全加固<a name="ZH-CN_TOPIC_0000001742120313"></a>
 

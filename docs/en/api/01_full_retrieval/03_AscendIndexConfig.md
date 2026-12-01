@@ -9,7 +9,7 @@
 
 <table><tbody>
 <tr><td width="150" align="center" valign="middle">Member</td><td valign="middle">Type</td><td valign="middle">Description</td></tr>
-<tr><td width="150" align="center" valign="middle">deviceList</td><td valign="middle">std::vector\&lt;int&gt;</td><td valign="middle">Device-side device IDs.</td></tr>
+<tr><td width="150" align="center" valign="middle">deviceList</td><td valign="middle">std::vector&lt;int&gt;</td><td valign="middle">Device-side device IDs.</td></tr>
 <tr><td width="150" align="center" valign="middle">resourceSize</td><td valign="middle">int64_t</td><td valign="middle">Device-side memory pool size, in bytes. The default parameter is <code>INDEX_DEFAULT_MEM</code> in the header file.</td></tr>
 <tr><td width="150" align="center" valign="middle">slim</td><td valign="middle">bool</td><td valign="middle">Member variable of <code>AscendIndexConfig</code>. Indicates whether to increase memory dynamically.</td></tr>
 <tr><td width="150" align="center" valign="middle">filterable</td><td valign="middle">bool</td><td valign="middle">Member variable of <code>AscendIndexConfig</code>. Indicates whether to filter by ID.</td></tr>

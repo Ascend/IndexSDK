@@ -21,7 +21,7 @@ AscendIndexIVFFlat利用IVF进行加速，是二级近似检索算法。当前�
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>AscendIndexIVFFlat&amp; operator=(const AscendIndexIVFFlat&amp;) = delete;</code></strong></td></tr>
-<tr><td width="140" align="center" valign="middle">功能描述</td><td valign="middle">声明此index拷贝构造函数为空，即不可拷贝类型。</td></tr>
+<tr><td width="140" align="center" valign="middle">功能描述</td><td valign="middle">声明此Index拷贝构造函数为空，即不可拷贝类型。</td></tr>
 <tr><td width="140" align="center" valign="middle">输入</td><td valign="middle"><strong><code>const AscendIndexIVFFlat&amp;</code></strong>：常量AscendIndexIVFFlat。</td></tr>
 <tr><td width="140" align="center" valign="middle">输出</td><td valign="middle">无</td></tr>
 <tr><td width="140" align="center" valign="middle">返回值</td><td valign="middle">无</td></tr>
@@ -41,7 +41,7 @@ AscendIndexIVFFlat利用IVF进行加速，是二级近似检索算法。当前�
 <tr><td width="140" align="center" valign="middle">约束说明</td><td valign="middle">无</td></tr>
 </tbody></table>
 
-## operate = 接口<a name="ZH-CN_TOPIC_0000002484264062"></a>
+## operate=接口<a name="ZH-CN_TOPIC_0000002484264062"></a>
 
 <a name="table7235918388"></a>
 

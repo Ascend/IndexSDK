@@ -5,7 +5,7 @@
 <tr><td width="180" align="center" valign="middle">全量检索</td><td valign="middle"><a href="./01_full_retrieval">01_full_retrieval</a></td></tr>
 <tr><td width="180" align="center" valign="middle">近似检索</td><td valign="middle"><a href="./02_approximate_retrieval">02_approximate_retrieval</a></td></tr>
 <tr><td width="180" align="center" valign="middle">属性过滤检索</td><td valign="middle"><a href="./03_attribute_filtering-based_retrieval">03_attribute_filtering-based_retrieval</a></td></tr>
-<tr><td width="180" align="center" valign="middle">多index批量检索</td><td valign="middle"><a href="./04_multi-index_batch_retrieval">04_multi-index_batch_retrieval</a></td></tr>
+<tr><td width="180" align="center" valign="middle">多Index批量检索</td><td valign="middle"><a href="./04_multi-index_batch_retrieval">04_multi-index_batch_retrieval</a></td></tr>
 <tr><td width="180" align="center" valign="middle">其他功能</td><td valign="middle"><a href="./05_more_functions">05_more_functions</a></td></tr>
 <tr><td width="180" align="center" valign="middle">未使用接口</td><td valign="middle"><a href="./06_unused_apis">06_unused_apis</a></td></tr>
 <tr><td width="180" align="center" valign="middle">接口调用返回值参考</td><td valign="middle"><a href="./07_return_code_reference">07_return_code_reference</a></td></tr>
@@ -28,8 +28,8 @@
 <tr><td valign="middle">AscendIndexCluster的<a href="./01_full_retrieval/02_AscendIndexCluster.md#init接口">Init</a></td><td width="100" align="center" valign="middle">修改</td><td valign="middle">AscendIndexCluster算法Init接口resourceSize变量使用默认值128MB。</td><td width="90" align="center" valign="middle">6.0.RC2</td></tr>
 <tr><td valign="middle">AscendIndexBinaryFlat的AscendIndexBinaryFlat构造函数</td><td width="100" align="center" valign="middle">修改</td><td valign="middle">AscendIndexBinaryFlat构造函数新增参数usedFloat，用于设置入库为二进制、检索特征为float类型的检索方式（search接口）的性能提升。</td><td width="90" align="center" valign="middle">6.0.RC2</td></tr>
 <tr><td valign="middle">AscendIndexBinaryFlat的<a href="./02_approximate_retrieval/01_AscendIndexBinaryFlat.md#search接口">search接口</a></td><td width="100" align="center" valign="middle">新增</td><td valign="middle">AscendIndexBinaryFlat新增入库特征为二进制特征，检索特征为float类型的检索方式。</td><td width="90" align="center" valign="middle">6.0.RC2</td></tr>
-<tr><td valign="middle">AscendIndexInt8Flat的<a href="./01_full_retrieval/07_AscendIndexInt8FlatConfig.md#ascendindexint8flatconfig">AscendIndexInt8FlatConfig</a>（表2）</td><td width="100" align="center" valign="middle">修改</td><td valign="middle">“resourceSize”配置的值不超过16 \* 1024MB（16 \* 1024 \* 1024 \* 1024字节）。</td><td width="90" align="center" valign="middle">6.0.RC3</td></tr>
-<tr><td valign="middle">AscendIndexInt8Flat的<a href="./01_full_retrieval/07_AscendIndexInt8FlatConfig.md#ascendindexint8flatconfig">AscendIndexInt8FlatConfig</a>（表3）</td><td width="100" align="center" valign="middle">修改</td><td valign="middle">“resourceSize”配置的值不超过16 \* 1024MB（16 \* 1024 \* 1024 \* 1024字节）。</td><td width="90" align="center" valign="middle">6.0.RC3</td></tr>
+<tr><td valign="middle">AscendIndexInt8Flat的<a href="./01_full_retrieval/07_AscendIndexInt8FlatConfig.md#ascendindexint8flatconfig">AscendIndexInt8FlatConfig</a>（表2）</td><td width="100" align="center" valign="middle">修改</td><td valign="middle">“resourceSize”配置的值不超过16 \* 1024MB（16 \* 1024 \* 1024 \* 1024 Byte）。</td><td width="90" align="center" valign="middle">6.0.RC3</td></tr>
+<tr><td valign="middle">AscendIndexInt8Flat的<a href="./01_full_retrieval/07_AscendIndexInt8FlatConfig.md#ascendindexint8flatconfig">AscendIndexInt8FlatConfig</a>（表3）</td><td width="100" align="center" valign="middle">修改</td><td valign="middle">“resourceSize”配置的值不超过16 \* 1024MB（16 \* 1024 \* 1024 \* 1024 Byte）。</td><td width="90" align="center" valign="middle">6.0.RC3</td></tr>
 <tr><td valign="middle">AscendIndexTS的<a href="./03_attribute_filtering-based_retrieval/01_AscendIndexTS.md#init接口">Init</a></td><td width="100" align="center" valign="middle">修改</td><td valign="middle">修改“maxFeatureRowCount”参数约束。</td><td width="90" align="center" valign="middle">6.0.RC3</td></tr>
 <tr><td valign="middle">AscendIndexInt8Flat的<a href="./01_full_retrieval/06_AscendIndexInt8Flat.md#setpagesize接口">setPageSize</a></td><td width="100" align="center" valign="middle">新增</td><td valign="middle">设置该AscendIndexInt8Flat在search时一次性连续计算底库的block数量。</td><td width="90" align="center" valign="middle">6.0.RC3</td></tr>
 <tr><td valign="middle">AscendIndexTS的<a href="./03_attribute_filtering-based_retrieval/01_AscendIndexTS.md#initwithextraval接口">InitWithExtraVal</a></td><td width="100" align="center" valign="middle">新增</td><td valign="middle">实例带附加属性的初始化函数。</td><td width="90" align="center" valign="middle">6.0.RC3</td></tr>
@@ -39,19 +39,19 @@
 <tr><td valign="middle">AscendIndexTS的<a href="./03_attribute_filtering-based_retrieval/03_ExtraValAttr.md#extravalattr">ExtraValAttr</a></td><td width="100" align="center" valign="middle">新增</td><td valign="middle">附加属性信息。</td><td width="90" align="center" valign="middle">6.0.RC3</td></tr>
 <tr><td valign="middle">AscendIndexTS的<a href="./03_attribute_filtering-based_retrieval/04_ExtraValFilter.md#extravalfilter">ExtraValFilter</a></td><td width="100" align="center" valign="middle">新增</td><td valign="middle">附加属性过滤器。</td><td width="90" align="center" valign="middle">6.0.RC3</td></tr>
 <tr><td valign="middle">AscendIndexBinaryFlat的<a href="./02_approximate_retrieval/01_AscendIndexBinaryFlat.md#setremovefast接口">setRemoveFast</a></td><td width="100" align="center" valign="middle">新增</td><td valign="middle">AscendIndexBinaryFlat设置是否快速删除底库中的向量。</td><td width="90" align="center" valign="middle">6.0.RC3</td></tr>
-<tr><td valign="middle"><a href="./02_approximate_retrieval/11_AscendIndexVStar.md#ascendindexvstar">AscendIndexVStar</a></td><td width="100" align="center" valign="middle">新增</td><td valign="middle">新增AscendIndexVStar新算法</td><td width="90" align="center" valign="middle">6.0.RC3</td></tr>
-<tr><td valign="middle"><a href="./02_approximate_retrieval/12_AscendIndexGreat.md#ascendindexgreat">AscendIndexGreat</a></td><td width="100" align="center" valign="middle">新增</td><td valign="middle">新增AscendIndexGreat新算法</td><td width="90" align="center" valign="middle">6.0.RC3</td></tr>
-<tr><td valign="middle">AscendIndexIVFSQT的<a href="./02_approximate_retrieval/09_AscendIndexIVFSQT.md#setsearchparams接口">setSearchParams</a></td><td width="100" align="center" valign="middle">新增</td><td valign="middle">设置影响检索精度和性能的参数</td><td width="90" align="center" valign="middle">6.0.RC3</td></tr>
-<tr><td valign="middle">AscendIndexIVFSQT的<a href="./02_approximate_retrieval/09_AscendIndexIVFSQT.md#setnumprobes接口">setNumProbes</a></td><td width="100" align="center" valign="middle">退出声明</td><td valign="middle">预计2025年9月废除，请使用setSearchParams</td><td width="90" align="center" valign="middle">6.0.RC3</td></tr>
-<tr><td valign="middle">AscendIndexIVFSQT的<a href="./02_approximate_retrieval/09_AscendIndexIVFSQT.md#updatetparams接口">updateTParams</a></td><td width="100" align="center" valign="middle">退出声明</td><td valign="middle">预计2025年9月废除，请使用setSearchParams</td><td width="90" align="center" valign="middle">6.0.RC3</td></tr>
-<tr><td valign="middle">AscendIndexTS的<a href="./03_attribute_filtering-based_retrieval/01_AscendIndexTS.md#setsavehostmemory接口">SetSaveHostMemory</a></td><td width="100" align="center" valign="middle">新增</td><td valign="middle">设置使用节约host内存模式的接口</td><td width="90" align="center" valign="middle">6.0.0</td></tr>
-<tr><td valign="middle">AscendIndex的<a href="./01_full_retrieval/01_AscendIndex.md#add接口">add</a></td><td width="100" align="center" valign="middle">新增</td><td valign="middle">Flat算法新增支持FP16数据底库入库函数</td><td width="90" align="center" valign="middle">6.0.0</td></tr>
-<tr><td valign="middle">AscendIndex的<a href="./01_full_retrieval/01_AscendIndex.md#add_with_ids接口">add_with_ids</a></td><td width="100" align="center" valign="middle">新增</td><td valign="middle">Flat算法新增支持FP16数据底库带id入库函数</td><td width="90" align="center" valign="middle">6.0.0</td></tr>
-<tr><td valign="middle">AscendIndex的<a href="./01_full_retrieval/01_AscendIndex.md#search接口">search</a></td><td width="100" align="center" valign="middle">新增</td><td valign="middle">Flat算法新增支持FP16数据检索函数</td><td width="90" align="center" valign="middle">6.0.0</td></tr>
-<tr><td valign="middle">AscendIndexFlat<a href="./01_full_retrieval/08_AscendIndexFlat.md#search_with_masks接口">search_with_masks</a></td><td width="100" align="center" valign="middle">新增</td><td valign="middle">Flat算法新增支持FP16数据带mask检索函数</td><td width="90" align="center" valign="middle">6.0.0</td></tr>
-<tr><td valign="middle">AscendIndexIVFSP的<a href="./02_approximate_retrieval/05_AscendIndexIVFSP.md#ascendindexivfsp">AscendIndexIVFSP</a></td><td width="100" align="center" valign="middle">新增</td><td valign="middle">共享码本的构造函数</td><td width="90" align="center" valign="middle">6.0.0</td></tr>
-<tr><td valign="middle">AscendIndexIVFSP的<a href="./02_approximate_retrieval/05_AscendIndexIVFSP.md#savealldata接口">saveAllData</a></td><td width="100" align="center" valign="middle">新增</td><td valign="middle">存储IVFSP数据至内存中</td><td width="90" align="center" valign="middle">6.0.0</td></tr>
-<tr><td valign="middle">AscendIndexIVFSP的<a href="./02_approximate_retrieval/05_AscendIndexIVFSP.md#loadalldata接口">loadAllData</a></td><td width="100" align="center" valign="middle">新增</td><td valign="middle">从内存中恢复IVFSP</td><td width="90" align="center" valign="middle">6.0.0</td></tr>
+<tr><td valign="middle"><a href="./02_approximate_retrieval/11_AscendIndexVStar.md#ascendindexvstar">AscendIndexVStar</a></td><td width="100" align="center" valign="middle">新增</td><td valign="middle">新增AscendIndexVStar新算法。</td><td width="90" align="center" valign="middle">6.0.RC3</td></tr>
+<tr><td valign="middle"><a href="./02_approximate_retrieval/12_AscendIndexGreat.md#ascendindexgreat">AscendIndexGreat</a></td><td width="100" align="center" valign="middle">新增</td><td valign="middle">新增AscendIndexGreat新算法。</td><td width="90" align="center" valign="middle">6.0.RC3</td></tr>
+<tr><td valign="middle">AscendIndexIVFSQT的<a href="./02_approximate_retrieval/09_AscendIndexIVFSQT.md#setsearchparams接口">setSearchParams</a></td><td width="100" align="center" valign="middle">新增</td><td valign="middle">设置影响检索精度和性能的参数。</td><td width="90" align="center" valign="middle">6.0.RC3</td></tr>
+<tr><td valign="middle">AscendIndexIVFSQT的<a href="./02_approximate_retrieval/09_AscendIndexIVFSQT.md#setnumprobes接口">setNumProbes</a></td><td width="100" align="center" valign="middle">退出声明</td><td valign="middle">预计2025年9月废除，请使用setSearchParams。</td><td width="90" align="center" valign="middle">6.0.RC3</td></tr>
+<tr><td valign="middle">AscendIndexIVFSQT的<a href="./02_approximate_retrieval/09_AscendIndexIVFSQT.md#updatetparams接口">updateTParams</a></td><td width="100" align="center" valign="middle">退出声明</td><td valign="middle">预计2025年9月废除，请使用setSearchParams。</td><td width="90" align="center" valign="middle">6.0.RC3</td></tr>
+<tr><td valign="middle">AscendIndexTS的<a href="./03_attribute_filtering-based_retrieval/01_AscendIndexTS.md#setsavehostmemory接口">SetSaveHostMemory</a></td><td width="100" align="center" valign="middle">新增</td><td valign="middle">设置使用节约host内存模式的接口。</td><td width="90" align="center" valign="middle">6.0.0</td></tr>
+<tr><td valign="middle">AscendIndex的<a href="./01_full_retrieval/01_AscendIndex.md#add接口">add</a></td><td width="100" align="center" valign="middle">新增</td><td valign="middle">Flat算法新增支持FP16数据底库入库函数。</td><td width="90" align="center" valign="middle">6.0.0</td></tr>
+<tr><td valign="middle">AscendIndex的<a href="./01_full_retrieval/01_AscendIndex.md#add_with_ids接口">add_with_ids</a></td><td width="100" align="center" valign="middle">新增</td><td valign="middle">Flat算法新增支持FP16数据底库带id入库函数。</td><td width="90" align="center" valign="middle">6.0.0</td></tr>
+<tr><td valign="middle">AscendIndex的<a href="./01_full_retrieval/01_AscendIndex.md#search接口">search</a></td><td width="100" align="center" valign="middle">新增</td><td valign="middle">Flat算法新增支持FP16数据检索函数。</td><td width="90" align="center" valign="middle">6.0.0</td></tr>
+<tr><td valign="middle">AscendIndexFlat<a href="./01_full_retrieval/08_AscendIndexFlat.md#search_with_masks接口">search_with_masks</a></td><td width="100" align="center" valign="middle">新增</td><td valign="middle">Flat算法新增支持FP16数据带mask检索函数。</td><td width="90" align="center" valign="middle">6.0.0</td></tr>
+<tr><td valign="middle">AscendIndexIVFSP的<a href="./02_approximate_retrieval/05_AscendIndexIVFSP.md#ascendindexivfsp">AscendIndexIVFSP</a></td><td width="100" align="center" valign="middle">新增</td><td valign="middle">共享码本的构造函数。</td><td width="90" align="center" valign="middle">6.0.0</td></tr>
+<tr><td valign="middle">AscendIndexIVFSP的<a href="./02_approximate_retrieval/05_AscendIndexIVFSP.md#savealldata接口">saveAllData</a></td><td width="100" align="center" valign="middle">新增</td><td valign="middle">存储IVFSP数据至内存中。</td><td width="90" align="center" valign="middle">6.0.0</td></tr>
+<tr><td valign="middle">AscendIndexIVFSP的<a href="./02_approximate_retrieval/05_AscendIndexIVFSP.md#loadalldata接口">loadAllData</a></td><td width="100" align="center" valign="middle">新增</td><td valign="middle">从内存中恢复IVFSP。</td><td width="90" align="center" valign="middle">6.0.0</td></tr>
 </tbody></table>
 
 ## 调用流程与继承关系<a name="ZH-CN_TOPIC_0000001506615153"></a>
@@ -63,15 +63,15 @@
 
 **图 1**  检索接口调用的基本流程<a id="fig7270141171511"></a>
 
-![](../figures/8-3-2-2-图片编码接口调用流程.png)
+![检索接口基本调用流程示意图：构造Index后判断是否需要train，训练数据（若需），接着Add底库数，最后search检索数据再析构Index对象](../figures/8-3-2-2-图片编码接口调用流程.png)
 
 特征检索继承Faiss中的Index，并支持多种检索Index，提供建库、查询、删库等接口，对于各个对象间的继承关系如[图2 部分AscendIndexConfig间继承关系](#fig1028942114236)、[图3 部分AscendIndex间继承关系](#fig13557318153512)所示。
 
 **图 2**  部分AscendIndexConfig间继承关系<a id="fig1028942114236"></a>
-![](../figures/部分AscendIndexConfig间继承关系.png "部分AscendIndexConfig间继承关系")
+![AscendIndexConfig配置类继承关系图：AscendIndexIVFConfig、AscendIndexIVFPQConfig等配置类由公共基类派生并复用公共字段](../figures/部分AscendIndexConfig间继承关系.png "部分AscendIndexConfig间继承关系")
 
 **图 3**  部分AscendIndex间继承关系<a id="fig13557318153512"></a>
-![](../figures/部分AscendIndex间继承关系.png "部分AscendIndex间继承关系")
+![AscendIndex子类继承关系图：AscendIndex继承Faiss的Index基类，AscendIndexFlat、AscendIndexIVF等检索类由此派生](../figures/部分AscendIndex间继承关系.png "部分AscendIndex间继承关系")
 
 > [!NOTE]
 >
@@ -95,13 +95,13 @@
 <tr><td valign="middle">AscendIndexCluster.h</td><td valign="middle">${mxIndex_install_path}/mxIndex/include/faiss/ascend/</td><td valign="middle">AscendIndexCluster对外接口。</td></tr>
 <tr><td valign="middle">AscendIndexFlat.h</td><td valign="middle">${mxIndex_install_path}/mxIndex/include/faiss/ascend/</td><td valign="middle">该类主要提供Flat-FP16的对外接口。</td></tr>
 <tr><td valign="middle">AscendIndexIVF.h</td><td valign="middle">${mxIndex_install_path}/mxIndex/include/faiss/ascend/</td><td valign="middle">AscendIndexIVF是近似检索的基类，不能直接使用。</td></tr>
-<tr><td valign="middle">AscendIndexIVFSP.h</td><td valign="middle">${mxIndex_install_path}/mxIndex/include/faiss/ascend/</td><td valign="middle">该类提供IVFSP的对外接口，核心接口包括add，add_with_ids，search和search_with_filter。</td></tr>
-<tr><td valign="middle">AscendIndexIVFSQ.h</td><td valign="middle">${mxIndex_install_path}/mxIndex/include/faiss/ascend/</td><td valign="middle">IVFSQ对外接口，包括train，copyto，copyfrom，构造函数。</td></tr>
+<tr><td valign="middle">AscendIndexIVFSP.h</td><td valign="middle">${mxIndex_install_path}/mxIndex/include/faiss/ascend/</td><td valign="middle">该类提供IVFSP的对外接口，核心接口包括add、add_with_ids、search和search_with_filter。</td></tr>
+<tr><td valign="middle">AscendIndexIVFSQ.h</td><td valign="middle">${mxIndex_install_path}/mxIndex/include/faiss/ascend/</td><td valign="middle">IVFSQ对外接口，包括train、copyto、copyfrom、构造函数。</td></tr>
 <tr><td valign="middle">AscendIndexInt8.h</td><td valign="middle">${mxIndex_install_path}/mxIndex/include/faiss/ascend/</td><td valign="middle">AscendIndex作为特征检索组件中的int8类型的Index的基类，向上承接Faiss，向下为特征检索中的IndexInt8Flat定义接口。</td></tr>
 <tr><td valign="middle">AscendIndexInt8Flat.h</td><td valign="middle">${mxIndex_install_path}/mxIndex/include/faiss/ascend/</td><td valign="middle">该类主要提供Flat-Int8的对外接口。</td></tr>
 <tr><td valign="middle">AscendIndexSQ.h</td><td valign="middle">${mxIndex_install_path}/mxIndex/include/faiss/ascend/</td><td valign="middle">SQ检索的对外接口定义。</td></tr>
-<tr><td valign="middle">AscendIndexTS.h</td><td valign="middle">${mxIndex_install_path}/mxIndex/include/faiss/ascend/</td><td valign="middle">时空库对外接口，包括了汉明、int8Flat、FP16Flat三种算法。</td></tr>
-<tr><td valign="middle">AscendMultiIndexSearch.h</td><td valign="middle">${mxIndex_install_path}/mxIndex/include/faiss/ascend/</td><td valign="middle">提供多index检索的对外接口。</td></tr>
+<tr><td valign="middle">AscendIndexTS.h</td><td valign="middle">${mxIndex_install_path}/mxIndex/include/faiss/ascend/</td><td valign="middle">时空库对外接口，包括了汉明、Int8Flat、FP16Flat三种算法。</td></tr>
+<tr><td valign="middle">AscendMultiIndexSearch.h</td><td valign="middle">${mxIndex_install_path}/mxIndex/include/faiss/ascend/</td><td valign="middle">提供多Index检索的对外接口。</td></tr>
 <tr><td valign="middle">AscendNNInference.h</td><td valign="middle">${mxIndex_install_path}/mxIndex/include/faiss/ascend/</td><td valign="middle">神经网络降维对外接口。</td></tr>
 <tr><td valign="middle">AscendIndexIVFSQT.h</td><td valign="middle">${mxIndex_install_path}/mxIndex/include/faiss/ascend/custom</td><td valign="middle">包含降维算法带有模糊聚类功能的三级检索IVFSQ算法，将每个聚类簇再进行聚类，先根据一级聚类结果选出nprobe个簇，再在这些簇的所有二级聚类簇中选出l2nprobe个簇，再进行精搜。</td></tr>
 <tr><td valign="middle">IReduction.h</td><td valign="middle">${mxIndex_install_path}/mxIndex/include/faiss/ascend/custom</td><td valign="middle">IReduction是特征检索组件中降维方法的统一接口，目前支持<strong>PCAR</strong>和<strong>NN</strong>两种降维算法。</td></tr>
@@ -112,7 +112,7 @@
 <tr><td valign="middle">IndexIL.h</td><td valign="middle">${mxIndex_install_path}/mxIndex/device/include</td><td valign="middle">IndexILFlat的基类，不能直接使用。</td></tr>
 <tr><td valign="middle">AscendIndexGreat.h</td><td valign="middle">${mxIndex_install_path}/mxIndex/include/faiss/ascend/</td><td valign="middle">Great检索的对外接口定义。</td></tr>
 <tr><td valign="middle">AscendIndexVStar.h</td><td valign="middle">${mxIndex_install_path}/mxIndex/include/faiss/ascend/</td><td valign="middle">VStar检索的对外接口定义。</td></tr>
-<tr><td valign="middle">AscendIndexMixSearchParams.h</td><td valign="middle">${mxIndex_install_path}/mxIndex/include/faiss/ascend/</td><td valign="middle">Vstar和Great检索所需的参数结构体对外头文件。</td></tr>
+<tr><td valign="middle">AscendIndexMixSearchParams.h</td><td valign="middle">${mxIndex_install_path}/mxIndex/include/faiss/ascend/</td><td valign="middle">VStar和Great检索所需的参数结构体对外头文件。</td></tr>
 </tbody></table>
 
 > [!NOTE]

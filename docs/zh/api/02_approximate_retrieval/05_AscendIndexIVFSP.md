@@ -1,9 +1,8 @@
-
 # AscendIndexIVFSP<a name="ZH-CN_TOPIC_0000001635576081"></a>
 
 ## 功能介绍<a name="ZH-CN_TOPIC_0000001635815481"></a>
 
-昇腾原生IVFSP检索算法，使用自研矩阵近似策略，压缩特征向量后存底库，并使用自研倒排链策略选取出最可能包含Ground Truth（真实）的底库，最后使用自研检索策略在倒排链过滤后的底库进行检索得到Top K向量结果。
+昇腾原生IVFSP检索算法，使用自研矩阵近似策略，压缩特征向量后存入底库，并使用自研倒排链策略选取出最可能包含Ground Truth（真实）的底库，最后使用自研检索策略在倒排链过滤后的底库进行检索得到Top K向量结果。
 
 AscendIndexIVFSP只支持标准态场景，且只支持<term>Atlas推理系列产品</term>。
 
@@ -49,14 +48,14 @@ AscendIndexIVFSP只支持标准态场景，且只支持<term>Atlas推理系列�
 > [!NOTE]
 >将参数“config”传递给函数前，请根据实际情况先设置conf.handleBatch、conf.nprobe、conf.searchListSize的值（字段描述参考[公共参数](./06_AscendIndexIVFSPConfig.md#ZH-CN_TOPIC_0000001635696057)）。
 >其中conf.handleBatch、conf.searchListSize值需与[IVFSP](../../05_user_guide.md#ivfsp)业务算子模型文件生成中的nprobe handle batch、search list size保持一致。
->conf.filterable（继承自[AscendIndexConfig](../01_full_retrieval/03_AscendIndexConfig.md#ascendindexconfig) ）默认为“false”，如果要使用search\_with\_filter\(\)接口，需设置**conf.filterable = true**。“conf.filterable”设置为“true”将在NPU卡上存储额外的信息，消耗更多的NPU卡上内存。
+>conf.filterable（继承自[AscendIndexConfig](../01_full_retrieval/03_AscendIndexConfig.md#ascendindexconfig)）默认为“false”，如果要使用search\_with\_filter\(\)接口，需设置**conf.filterable = true**。“conf.filterable”设置为“true”将在NPU卡上存储额外的信息，消耗更多的NPU卡上内存。
 
 <a name="table7235918388"></a>
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>AscendIndexIVFSP(int dims, int nonzeroNum, int nlist, const char *codeBookPath, faiss::ScalarQuantizer::QuantizerType qType = ScalarQuantizer::QuantizerType::QT_8bit, faiss::MetricType metric = MetricType::METRIC_L2, AscendIndexIVFSPConfig config = AscendIndexIVFSPConfig());</code></strong></td></tr>
 <tr><td width="140" align="center" valign="middle">功能描述</td><td valign="middle">AscendIndexIVFSP的构造函数，根据“config”中配置的值设置Device侧资源。</td></tr>
-<tr><td width="140" align="center" valign="middle">输入</td><td valign="middle"><strong><code>int dims</code></strong>：AscendIndexIVFSP管理的一组特征向量的维度。<br><strong><code>int nonzeroNum</code></strong>：特征向量压缩降维后非零维度个数。<br><strong><code>int nlist</code></strong>：聚类中心的个数，与<a href="../../05_user_guide.md#ivfsp">IVFSP业务算子模型文件生成</a>中的&lt;centroid num&gt;参数值对应。<br><strong><code>const char *codeBookPath</code></strong>：IVFSP使用的码本文件路径。<br><strong><code>faiss::ScalarQuantizer::QuantizerType qType</code></strong>：标量量化类型，当前仅支持“ScalarQuantizer::QuantizerType::QT_8bit”。<br><strong><code>faiss::MetricType metric</code></strong>：AscendIndex在执行特征向量相似度检索的时候使用的距离度量类型。当前“faiss::MetricType metric”仅支持“METRIC_L2”。<br><strong><code>AscendIndexIVFSPConfig</code></strong>：Device侧资源配置。</td></tr>
+<tr><td width="140" align="center" valign="middle">输入</td><td valign="middle"><strong><code>int dims</code></strong>：AscendIndexIVFSP管理的一组特征向量的维度。<br><strong><code>int nonzeroNum</code></strong>：特征向量压缩降维后非零维度个数。<br><strong><code>int nlist</code></strong>：聚类中心的个数，与<a href="../../05_user_guide.md#ivfsp">IVFSP</a>业务算子模型文件生成中的&lt;centroid num&gt;参数值对应。<br><strong><code>const char *codeBookPath</code></strong>：IVFSP使用的码本文件路径。<br><strong><code>faiss::ScalarQuantizer::QuantizerType qType</code></strong>：标量量化类型，当前仅支持“ScalarQuantizer::QuantizerType::QT_8bit”。<br><strong><code>faiss::MetricType metric</code></strong>：AscendIndex在执行特征向量相似度检索的时候使用的距离度量类型。当前“faiss::MetricType metric”仅支持“METRIC_L2”。<br><strong><code>AscendIndexIVFSPConfig</code></strong>：Device侧资源配置。</td></tr>
 <tr><td width="140" align="center" valign="middle">输出</td><td valign="middle">无</td></tr>
 <tr><td width="140" align="center" valign="middle">返回值</td><td valign="middle">无</td></tr>
 <tr><td width="140" align="center" valign="middle">约束说明</td><td valign="middle">● 训练生成码本时的&lt;dim&gt;、&lt;nonzero num&gt;、&lt;centroid num&gt; 值应该与此函数的参数“dims”、“nonzeroNum”、“nlist”对应。<br>● “codeBookPath”加载的码本应该与此函数的参数“dims”、“nonzeroNum”、“nlist”对应，且程序的执行用户是码本文件的属主；且码本文件不能为软链接。<br>● 当dims ∈ {64, 128, 256}时，nlist∈ {256, 512, 1024, 2048, 4096, 8192, 16384}；当dims ∈ {512, 768}时，nlist∈ {256, 512, 1024, 2048}。<br>● “nonzeroNum”需为16的倍数且小于等于min(128, dims)。<br>● metric ∈ {faiss::MetricType::METRIC_L2}。</td></tr>
@@ -67,7 +66,7 @@ AscendIndexIVFSP只支持标准态场景，且只支持<term>Atlas推理系列�
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>AscendIndexIVFSP(int dims, int nonzeroNum, int nlist, const AscendIndexIVFSP &amp;codeBookSharedIdx, faiss::ScalarQuantizer::QuantizerType qType = ScalarQuantizer::QuantizerType::QT_8bit, faiss::MetricType metric = MetricType::METRIC_L2, AscendIndexIVFSPConfig config = AscendIndexIVFSPConfig());</code></strong></td></tr>
 <tr><td width="140" align="center" valign="middle">功能描述</td><td valign="middle">AscendIndexIVFSP的构造函数，根据“config”中配置的值设置Device侧资源。</td></tr>
-<tr><td width="140" align="center" valign="middle">输入</td><td valign="middle"><strong><code>int dims</code></strong>：AscendIndexIVFSP管理的一组特征向量的维度。<br><strong><code>int nonzeroNum</code></strong>：特征向量压缩降维后非零维度个数。<br><strong><code>int nlist</code></strong>：聚类中心的个数，与<a href="../../05_user_guide.md#ivfsp">IVFSP业务算子模型文件生成</a>中的&lt;centroid num&gt;参数值对应。<br><strong><code>const AscendIndexIVFSP &amp;codeBookSharedIdx</code></strong>：共享码本的AscendIndexIVFSP对象。<br><strong><code>faiss::ScalarQuantizer::QuantizerType qType</code></strong>：标量量化类型，当前仅支持“ScalarQuantizer::QuantizerType::QT_8bit”。<br><strong><code>faiss::MetricType metric</code></strong>：AscendIndex在执行特征向量相似度检索的时候使用的距离度量类型。当前“faiss::MetricType metric”仅支持“METRIC_L2”。<br><strong><code>AscendIndexIVFSPConfig</code></strong>：Device侧资源配置。</td></tr>
+<tr><td width="140" align="center" valign="middle">输入</td><td valign="middle"><strong><code>int dims</code></strong>：AscendIndexIVFSP管理的一组特征向量的维度。<br><strong><code>int nonzeroNum</code></strong>：特征向量压缩降维后非零维度个数。<br><strong><code>int nlist</code></strong>：聚类中心的个数，与<a href="../../05_user_guide.md#ivfsp">IVFSP</a>业务算子模型文件生成中的&lt;centroid num&gt;参数值对应。<br><strong><code>const AscendIndexIVFSP &amp;codeBookSharedIdx</code></strong>：共享码本的AscendIndexIVFSP对象。<br><strong><code>faiss::ScalarQuantizer::QuantizerType qType</code></strong>：标量量化类型，当前仅支持“ScalarQuantizer::QuantizerType::QT_8bit”。<br><strong><code>faiss::MetricType metric</code></strong>：AscendIndex在执行特征向量相似度检索的时候使用的距离度量类型。当前“faiss::MetricType metric”仅支持“METRIC_L2”。<br><strong><code>AscendIndexIVFSPConfig</code></strong>：Device侧资源配置。</td></tr>
 <tr><td width="140" align="center" valign="middle">输出</td><td valign="middle">无</td></tr>
 <tr><td width="140" align="center" valign="middle">返回值</td><td valign="middle">无</td></tr>
 <tr><td width="140" align="center" valign="middle">约束说明</td><td valign="middle">● 训练生成码本时的&lt;dim&gt;、&lt;nonzero num&gt;、&lt;centroid num&gt; 值应该与此函数的参数“dims”、“nonzeroNum”、“nlist”对应。<br>● codeBookSharedIdx共享码本的码本配置要与当前Index的码本配置相同，且配置相同的Device资源。<br>● 当dims ∈ {64, 128, 256}时，nlist∈ {256, 512, 1024, 2048, 4096, 8192, 16384}；当dims ∈ {512, 768}时，nlist∈ {256, 512, 1024, 2048}。<br>● “nonzeroNum”需为16的倍数且小于等于min(128, dims)。<br>● metric ∈ {faiss::MetricType::METRIC_L2}。</td></tr>
@@ -100,7 +99,7 @@ AscendIndexIVFSP只支持标准态场景，且只支持<term>Atlas推理系列�
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>AscendIndexIVFSP(int dims, int nonzeroNum, int nlist, faiss::ScalarQuantizer::QuantizerType qType = ScalarQuantizer::QuantizerType::QT_8bit, faiss::MetricType metric = MetricType::METRIC_L2, AscendIndexIVFSPConfig config = AscendIndexIVFSPConfig());</code></strong></td></tr>
 <tr><td width="140" align="center" valign="middle">功能描述</td><td valign="middle">AscendIndexIVFSP的构造函数，根据“config”中配置的值设置Device侧资源。</td></tr>
-<tr><td width="140" align="center" valign="middle">输入</td><td valign="middle">● int dims：AscendIndexIVFSP管理的一组特征向量的维度。<br>● int nonzeroNum：特征向量压缩降维后非零维度个数。<br>● int nlist：聚类中心的个数，与<a href="../../05_user_guide.md#ivfsp">IVFSP</a>章节的“IVFSP业务算子模型文件生成”中的&lt;centroid num&gt;参数值对应。<br>● faiss::ScalarQuantizer::QuantizerType qType：标量量化类型，当前仅支持“ScalarQuantizer::QuantizerType::QT_8bit”。<br>● faiss::MetricType metric：AscendIndex在执行特征向量相似度检索时使用的距离度量类型。当前“faiss::MetricType metric”仅支持“METRIC_L2”。<br>● AscendIndexIVFSPConfig：Device侧资源配置。</td></tr>
+<tr><td width="140" align="center" valign="middle">输入</td><td valign="middle">● <strong><code>int dims</code></strong>：AscendIndexIVFSP管理的一组特征向量的维度。<br>● int nonzeroNum：特征向量压缩降维后非零维度个数。<br>● <strong><code>int nlist</code></strong>：聚类中心的个数，与<a href="../../05_user_guide.md#ivfsp">IVFSP</a>章节的“IVFSP业务算子模型文件生成”中的&lt;centroid num&gt;参数值对应。<br>● <strong><code>faiss::ScalarQuantizer::QuantizerType qType</code></strong>：标量量化类型，当前仅支持“ScalarQuantizer::QuantizerType::QT_8bit”。<br>● <strong><code>faiss::MetricType metric</code></strong>：AscendIndex在执行特征向量相似度检索时使用的距离度量类型。当前“faiss::MetricType metric”仅支持“METRIC_L2”。<br>● <strong><code>AscendIndexIVFSPConfig</code></strong>：Device侧资源配置。</td></tr>
 <tr><td width="140" align="center" valign="middle">输出</td><td valign="middle">无</td></tr>
 <tr><td width="140" align="center" valign="middle">返回值</td><td valign="middle">无</td></tr>
 <tr><td width="140" align="center" valign="middle">约束说明</td><td valign="middle">● 当dims ∈ {64, 128, 256}时，nlist∈ {256, 512, 1024, 2048, 4096, 8192, 16384}；当dims ∈ {512, 768}时，nlist∈ {256, 512, 1024, 2048}。<br>● “nonzeroNum”需为16的倍数且小于等于min(128, dims)。<br>● metric ∈ {faiss::MetricType::METRIC_L2}。</td></tr>
@@ -113,7 +112,7 @@ AscendIndexIVFSP只支持标准态场景，且只支持<term>Atlas推理系列�
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>void loadAllData(const char *dataPath);</code></strong></td></tr>
 <tr><td width="140" align="center" valign="middle">功能描述</td><td valign="middle">将Index结构从磁盘读入Device，包括压缩降维后的特征向量和码本数据。</td></tr>
-<tr><td width="140" align="center" valign="middle">输入</td><td valign="middle"><strong><code>const char *dataPath：</code></strong>数据文件路径。</td></tr>
+<tr><td width="140" align="center" valign="middle">输入</td><td valign="middle"><strong><code>const char *dataPath</code></strong>：数据文件路径。</td></tr>
 <tr><td width="140" align="center" valign="middle">输出</td><td valign="middle">无</td></tr>
 <tr><td width="140" align="center" valign="middle">返回值</td><td valign="middle">无</td></tr>
 <tr><td width="140" align="center" valign="middle">约束说明</td><td valign="middle">“dataPath”对应的文件应该是调用saveAllData方法得到的落盘文件，程序执行用户对其有读权限；且文件不能为软链接。<br>该接口无法共享码本，如需共享码本，建议使用loadAllData。</td></tr>
@@ -200,7 +199,7 @@ AscendIndexIVFSP只支持标准态场景，且只支持<term>Atlas推理系列�
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>void search(idx_t n, const float *x, idx_t k, float *distances, idx_t *labels, const SearchParameters *params = nullptr) const override;</code></strong></td></tr>
 <tr><td width="140" align="center" valign="middle">功能描述</td><td valign="middle">实现AscendIndexIVFSP特征向量查询接口，根据输入的特征向量返回最相似的“k”条特征的ID。</td></tr>
-<tr><td width="140" align="center" valign="middle">输入</td><td valign="middle"><strong><code>idx_t n</code></strong>：查询的特征向量的条数。<br><strong><code>const float *x</code></strong>：特征向量数据。<br><strong><code>idx_t k</code></strong>：需要返回的最相似的结果个数。<br><strong><code>const SearchParameters *params：</code></strong>Faiss的可选参数，默认为“nullptr”，暂不支持该参数。</td></tr>
+<tr><td width="140" align="center" valign="middle">输入</td><td valign="middle"><strong><code>idx_t n</code></strong>：查询的特征向量的条数。<br><strong><code>const float *x</code></strong>：特征向量数据。<br><strong><code>idx_t k</code></strong>：需要返回的最相似的结果个数。<br><strong><code>const SearchParameters *params</code></strong>：Faiss的可选参数，默认为“nullptr”，暂不支持该参数。</td></tr>
 <tr><td width="140" align="center" valign="middle">输出</td><td valign="middle"><strong><code>float *distances</code></strong>：查询向量与距离最近的前“k”个向量间的距离值。当有效的检索结果不足“k”个时，剩余无效距离用65504或-65504填充。<br><strong><code>idx_t *labels</code></strong>：查询的距离最近的前“k”个向量的ID。当有效的检索结果不足“k”个时，剩余无效label用“-1”填充。</td></tr>
 <tr><td width="140" align="center" valign="middle">返回值</td><td valign="middle">无</td></tr>
 <tr><td width="140" align="center" valign="middle">约束说明</td><td valign="middle">查询的特征向量数据“x”的长度应该为dims * <strong><code>n</code></strong>，“distances”以及“labels”的长度应该为<strong><code>k</code></strong> * <strong><code>n</code></strong>，否则可能会出现越界读写的情况，引起程序的崩溃。此处“n”的取值范围：0 &lt; n &lt; 1e9；“k”通常不允许超过4096。</td></tr>
@@ -238,8 +237,8 @@ AscendIndexIVFSP只支持标准态场景，且只支持<term>Atlas推理系列�
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>void setVerbose(bool verbose);</code></strong></td></tr>
-<tr><td width="140" align="center" valign="middle">功能描述</td><td valign="middle">设置是否显式添加特征向量到底库的进度。</td></tr>
-<tr><td width="140" align="center" valign="middle">输入</td><td valign="middle"><strong><code>bool verbose</code></strong>：是否显式添加特征向量到底库的进度。</td></tr>
+<tr><td width="140" align="center" valign="middle">功能描述</td><td valign="middle">设置是否显示添加特征向量到底库的进度。</td></tr>
+<tr><td width="140" align="center" valign="middle">输入</td><td valign="middle"><strong><code>bool verbose</code></strong>：是否显示添加特征向量到底库的进度。</td></tr>
 <tr><td width="140" align="center" valign="middle">输出</td><td valign="middle">无</td></tr>
 <tr><td width="140" align="center" valign="middle">返回值</td><td valign="middle">无</td></tr>
 <tr><td width="140" align="center" valign="middle">约束说明</td><td valign="middle">无</td></tr>
@@ -251,11 +250,11 @@ AscendIndexIVFSP只支持标准态场景，且只支持<term>Atlas推理系列�
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>void trainCodeBook(const AscendIndexCodeBookInitParams &amp;codeBookInitParams) const;</code></strong></td></tr>
-<tr><td width="140" align="center" valign="middle">功能描述</td><td valign="middle">IVFSP码本训练接口。如果训练速度较慢，可能是安装OpenBLAS时限制了使用单线程，可以设置环境变量export OMP_NUM_THREADS=4 进行加速</td></tr>
+<tr><td width="140" align="center" valign="middle">功能描述</td><td valign="middle">IVFSP码本训练接口。如果训练速度较慢，可能是安装OpenBLAS时限制了使用单线程，可以设置环境变量export OMP_NUM_THREADS=4进行加速。</td></tr>
 <tr><td width="140" align="center" valign="middle">输入</td><td valign="middle">const AscendIndexCodeBookInitParams &amp;codeBookInitParams：训练码本所需的初始化参数。</td></tr>
 <tr><td width="140" align="center" valign="middle">输出</td><td valign="middle">无</td></tr>
 <tr><td width="140" align="center" valign="middle">返回值</td><td valign="middle">无</td></tr>
-<tr><td width="140" align="center" valign="middle">约束说明</td><td valign="middle">参考<a href="../02_approximate_retrieval/13_AscendIndexMixSearchParams.md#ascendindexgreatinitparams接口">AscendIndexCodeBookInitParams接口</a>。</td></tr>
+<tr><td width="140" align="center" valign="middle">约束说明</td><td valign="middle">参考<a href="../02_approximate_retrieval/05_AscendIndexIVFSP.md#ascendindexcodebookinitparams接口">AscendIndexCodeBookInitParams接口</a>。</td></tr>
 </tbody></table>
 
 ## addCodeBook接口<a name="ZH-CN_TOPIC_0000002148372594"></a>
@@ -306,6 +305,6 @@ AscendIndexIVFSP只支持标准态场景，且只支持<term>Atlas推理系列�
 <tr><td width="140" align="center" valign="middle">功能描述</td><td valign="middle">IVFSP训练码本的初始化结构体。从内存中加载训练数据。</td></tr>
 <tr><td width="140" align="center" valign="middle">输入</td><td valign="middle">无</td></tr>
 <tr><td width="140" align="center" valign="middle">输出</td><td valign="middle">无</td></tr>
-<tr><td width="140" align="center" valign="middle">参数值</td><td valign="middle"><strong><code>int numIter：</code></strong>训练迭代次数参数，默认为“1”。<br><strong><code>int device：</code></strong>设备逻辑ID，默认为“0”。<br><strong><code>float ratio：</code></strong>训练用原始样本的采样率，默认为“1.0”。<br><strong><code>int batchSize：</code></strong>训练时以batchSize大小执行训练。与<a href="../../05_user_guide.md#ivfsp">IVFSP训练算子模型文件生成</a>中的&lt;batch_size&gt;保持一致，要求大于“0”，默认值为“32768”。<br><strong><code>int codeNum：</code></strong>每次最大按codeNum样本数量操作码本，必须为2的幂次。与<a href="../../05_user_guide.md#ivfsp">IVFSP训练算子模型文件生成</a>中的&lt;codebook_batch_size&gt;保持一致，要求大于0，默认为“32768”。<br><strong><code>std::string codeBookOutputDir：</code></strong>生成的码本文件输出到的目录。用户应该保证此目录存在，且程序的执行用户对此目录具有写权限；出于安全加固的考虑，此目录层级中不能含有软链接。<br><strong><code>bool verbose：</code></strong>是否开启额外打印信息，默认为“true”。<br><strong><code>const float *memLearnData：</code></strong>内存中数据指针，默认为空指针。<br><strong><code>size_t memLearnDataSize：</code></strong>内存中数据长度，默认为0。<br><strong><code>bool isTrainAndAdd：</code></strong>是否训练码本后直接添加到Index开关，默认为false。</td></tr>
+<tr><td width="140" align="center" valign="middle">参数值</td><td valign="middle"><strong><code>int numIter</code></strong>：训练迭代次数参数，默认为“1”。<br><strong><code>int device</code></strong>：设备逻辑ID，默认为“0”。<br><strong><code>float ratio</code></strong>：训练用原始样本的采样率，默认为“1.0”。<br><strong><code>int batchSize</code></strong>：训练时以batchSize大小执行训练。与<a href="../../05_user_guide.md#ivfsp">IVFSP</a>训练算子模型文件生成中的&lt;batch_size&gt;保持一致，要求大于“0”，默认值为“32768”。<br><strong><code>int codeNum</code></strong>：每次最大按codeNum样本数量操作码本，必须为2的幂次。与<a href="../../05_user_guide.md#ivfsp">IVFSP</a>训练算子模型文件生成中的&lt;codebook_batch_size&gt;保持一致，要求大于0，默认为“32768”。<br><strong><code>std::string codeBookOutputDir</code></strong>：生成的码本文件输出到的目录。用户应该保证此目录存在，且程序的执行用户对此目录具有写权限；出于安全加固的考虑，此目录层级中不能含有软链接。<br><strong><code>bool verbose</code></strong>：是否开启额外打印信息，默认为“true”。<br><strong><code>const float *memLearnData</code></strong>：内存中数据指针，默认为空指针。<br><strong><code>size_t memLearnDataSize</code></strong>：内存中数据长度，默认为0。<br><strong><code>bool isTrainAndAdd</code></strong>：是否训练码本后直接添加到Index开关，默认为false。</td></tr>
 <tr><td width="140" align="center" valign="middle">参数约束</td><td valign="middle">● numIter∈ (0, 20]<br>● ratio∈ (0, 1.0]<br>● memLearnDataSize % dim == 0<br>● memLearnDataSize≤25G<br>● 当码本文件存在时，将执行覆盖写，此种情况程序执行用户应该是文件的属主。<br>● 在执行训练生成码本前，请先参考<a href="../../05_user_guide.md#ivfsp">IVFSP</a>章节生成训练算子模型文件。<br>● 当isTrainAndAdd为true时，码本训练好之后直接添加到Index中，不会进行落盘；<br>● 当isTrainAndAdd为false时，码本会保存到codeBookOutputDir路径下，需调用addCodeBook手动添加。<br>● memLearnDataSize为指针memLearnData的真实长度，否则可能出现越界读写错误并引起程序崩溃。</td></tr>
 </tbody></table>
