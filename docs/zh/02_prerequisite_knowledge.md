@@ -27,15 +27,15 @@
 <tr><th width="25%">问题</th><th width="30%">条件</th><th width="45%">选择建议</th></tr>
 <tr><td rowspan="2"><b>是否需要精确搜索结果？</b></td><td>需要完全精确的结果</td><td><b>全量检索算法</b>，能保证完全精确结果的索引类型。</td></tr>
 <tr><td>可接受少量精度损失</td><td><b>近似检索算法</b>，能减少内存占用，并提升检索性能。</td></tr>
-<tr><td rowspan="3"><b>底库规模有多大？</b></td><td>30 万～100 万条（小库）</td><td><b>AscendIndexFlat</b> 等全量检索算法，精度最高；若需压缩内存可考虑 <b>AscendIndexSQ / AscendIndexInt8Flat</b>（近似检索）。</td></tr>
+<tr><td rowspan="3"><b>底库规模有多大？</b></td><td>30 万～100 万条（小库）</td><td><b>AscendIndexFlat</b> 等全量检索算法，精度最高；若需压缩内存可考虑 <b>AscendIndexSQ / AscendIndexInt8Flat</b>（全量检索）。</td></tr>
 <tr><td>千万级（中库）</td><td><b>AscendIndexIVFSQ / AscendIndexVStar / AscendIndexGreat</b>，压缩特征，平衡性能与精度，适合中等规模检索。</td></tr>
 <tr><td>亿级（大库）</td><td><b>AscendIndexIVFSP / AscendIndexIVFSQT / AscendIndexIVFFlat / AscendIndexIVFPQ / AscendIndexIVFRaBitQ / AscendIndexCagra</b>，聚类+量化或图索引，极致压缩内存，支撑海量数据索引。</td></tr>
 <tr><td rowspan="3"><b>内存（Device 内存）是否受限？</b></td><td>内存充足</td><td><b>全量检索算法</b>，优先保障检索精度，但内存占用最大（Int8Flat除外）。</td></tr>
 <tr><td>内存受限</td><td><b>AscendIndexSQ / AscendIndexIVFFlat</b>，损失一定精度，内存占用中等。</td></tr>
 <tr><td>内存非常受限</td><td>其他 <b>近似检索算法</b>，大幅降低内存占用，大规模部署首选。</td></tr>
 <tr><td rowspan="4"><b>特征类型是什么？</b></td><td>FP32</td><td>支持大部分索引类型，通用性最强。</td></tr>
-<tr><td>FP16</td><td><b>AscendIndexFlat / AscendIndexILFlat</b>，支持 L2 和 Cos 距离。</td></tr>
-<tr><td>INT8</td><td><b>AscendIndexInt8Flat</b>，专为整型特征设计，支持 L2 和 Cos 距离。</td></tr>
+<tr><td>FP16</td><td><b>AscendIndexFlat</b> 支持 L2 和 IP 距离；<b>AscendIndexILFlat</b> 仅支持内积（IP）距离。</td></tr>
+<tr><td>INT8</td><td><b>AscendIndexInt8Flat</b>，专为整型特征设计，支持 L2 和 IP 距离。</td></tr>
 <tr><td>二值化特征</td><td><b>AscendIndexBinaryFlat</b>，使用汉明距离计算，进行极速对比。</td></tr>
 <tr><td rowspan="2"><b>是否有其他高级功能需求？</b></td><td>需要按时间/空间等属性过滤</td><td><b>AscendIndexTS</b>，支持时间空间多属性过滤检索。</td></tr>
 <tr><td>需要从多个库同时检索</td><td>使用 <b>多Index批量检索</b> 相关接口。</td></tr>

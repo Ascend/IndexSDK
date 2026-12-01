@@ -67,7 +67,7 @@ AscendIndexSQ对输入向量执行Scalar Quantization。
 
 ## copyFrom接口<a name="ZH-CN_TOPIC_0000001506615037"></a>
 
-<a name="table7235918388"></a>
+<a name="table7235918388_2"></a>
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>void copyFrom(const faiss::IndexScalarQuantizer* index);</code></strong></td></tr>
@@ -91,7 +91,7 @@ AscendIndexSQ对输入向量执行Scalar Quantization。
 
 ## copyTo接口<a name="ZH-CN_TOPIC_0000001456695084"></a>
 
-<a name="table7235918388"></a>
+<a name="table7235918388_3"></a>
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>void copyTo(faiss::IndexScalarQuantizer* index) const;</code></strong></td></tr>
@@ -115,7 +115,7 @@ AscendIndexSQ对输入向量执行Scalar Quantization。
 
 ## getBase接口<a name="ZH-CN_TOPIC_0000001456694928"></a>
 
-<a name="table7235918388"></a>
+<a name="table7235918388_4"></a>
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>void getBase(int deviceId, char* xb) const;</code></strong></td></tr>
@@ -128,7 +128,7 @@ AscendIndexSQ对输入向量执行Scalar Quantization。
 
 ## getBaseSize接口<a name="ZH-CN_TOPIC_0000001456854788"></a>
 
-<a name="table7235918388"></a>
+<a name="table7235918388_5"></a>
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>size_t getBaseSize(int deviceId) const;</code></strong></td></tr>
@@ -141,7 +141,7 @@ AscendIndexSQ对输入向量执行Scalar Quantization。
 
 ## getIdxMap接口<a name="ZH-CN_TOPIC_0000001456375152"></a>
 
-<a name="table7235918388"></a>
+<a name="table7235918388_6"></a>
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>void getIdxMap(int deviceId, std::vector&lt;idx_t&gt;&amp; idxMap) const;</code></strong></td></tr>
@@ -154,7 +154,7 @@ AscendIndexSQ对输入向量执行Scalar Quantization。
 
 ## operator = 接口<a name="ZH-CN_TOPIC_0000001456375300"></a>
 
-<a name="table7235918388"></a>
+<a name="table7235918388_7"></a>
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>AscendIndexSQ&amp; operator=(const AscendIndexSQ&amp;) = delete;</code></strong></td></tr>
@@ -167,7 +167,7 @@ AscendIndexSQ对输入向量执行Scalar Quantization。
 
 ## search\_with\_filter接口<a name="ZH-CN_TOPIC_0000001810589742"></a>
 
-<a name="table7235918388"></a>
+<a name="table7235918388_8"></a>
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>void search_with_filter(idx_t n, const float *x, idx_t k, float *distances, idx_t *labels, const void *filters) const;</code></strong></td></tr>
@@ -180,7 +180,7 @@ AscendIndexSQ对输入向量执行Scalar Quantization。
 
 ## search\_with\_masks接口<a name="ZH-CN_TOPIC_0000001456694932"></a>
 
-<a name="table7235918388"></a>
+<a name="table7235918388_9"></a>
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>void search_with_masks(idx_t n, const float *x, idx_t k, float *distances, idx_t *labels, const void *mask) const;</code></strong></td></tr>
@@ -193,11 +193,11 @@ AscendIndexSQ对输入向量执行Scalar Quantization。
 
 ## train接口<a name="ZH-CN_TOPIC_0000001506414905"></a>
 
-<a name="table7235918388"></a>
+<a name="table7235918388_10"></a>
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>void train(idx_t n, const float *x) override;</code></strong></td></tr>
-<tr><td width="140" align="center" valign="middle">功能描述</td><td valign="middle">对AscendIndexSQ执行训练量化器，继承AscendFaiss中的接口，并提供具体的实现。<strong><code>注意，执行add之前必须对Index进行train。</code></strong></td></tr>
+<tr><td width="140" align="center" valign="middle">功能描述</td><td valign="middle">对AscendIndexSQ执行训练量化器，继承AscendFaiss中的接口，并提供具体的实现。<strong>注意，执行add之前必须对Index进行train。</strong></td></tr>
 <tr><td width="140" align="center" valign="middle">输入</td><td valign="middle"><strong><code>idx_t n</code></strong>：训练集中特征向量的条数。<br><strong><code>const float *x</code></strong>：特征向量数据。</td></tr>
 <tr><td width="140" align="center" valign="middle">输出</td><td valign="middle">无</td></tr>
 <tr><td width="140" align="center" valign="middle">返回值</td><td valign="middle">无</td></tr>

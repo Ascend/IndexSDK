@@ -149,7 +149,7 @@ faiss::ascend::AscendIndexFlatConfig config(
 
 ## copyFrom接口<a name="ZH-CN_TOPIC_0000001456535180"></a>
 
-<a name="table7235918388"></a>
+<a name="table7235918388_2"></a>
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>void copyFrom(const faiss::IndexFlat *index);</code></strong></td></tr>
@@ -173,7 +173,7 @@ faiss::ascend::AscendIndexFlatConfig config(
 
 ## copyTo接口<a name="ZH-CN_TOPIC_0000001456535148"></a>
 
-<a name="table7235918388"></a>
+<a name="table7235918388_3"></a>
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>void copyTo(faiss::IndexFlat *index) const;</code></strong></td></tr>
@@ -197,7 +197,7 @@ faiss::ascend::AscendIndexFlatConfig config(
 
 ## getBase接口<a name="ZH-CN_TOPIC_0000001456375236"></a>
 
-<a name="table7235918388"></a>
+<a name="table7235918388_4"></a>
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>void getBase(int deviceId, char* xb) const;</code></strong></td></tr>
@@ -210,7 +210,7 @@ faiss::ascend::AscendIndexFlatConfig config(
 
 ## getBaseSize接口<a name="ZH-CN_TOPIC_0000001456854956"></a>
 
-<a name="table7235918388"></a>
+<a name="table7235918388_5"></a>
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>size_t getBaseSize(int deviceId) const;</code></strong></td></tr>
@@ -223,7 +223,7 @@ faiss::ascend::AscendIndexFlatConfig config(
 
 ## getIdxMap接口<a name="ZH-CN_TOPIC_0000001506334785"></a>
 
-<a name="table7235918388"></a>
+<a name="table7235918388_6"></a>
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>void getIdxMap(int deviceId, std::vector&lt;idx_t&gt; &amp;idxMap) const;</code></strong></td></tr>
@@ -236,7 +236,7 @@ faiss::ascend::AscendIndexFlatConfig config(
 
 ## operator = 接口<a name="ZH-CN_TOPIC_0000001506495701"></a>
 
-<a name="table7235918388"></a>
+<a name="table7235918388_7"></a>
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>AscendIndexFlat&amp; operator=(const AscendIndexFlat&amp;) = delete;</code></strong></td></tr>
@@ -249,7 +249,7 @@ faiss::ascend::AscendIndexFlatConfig config(
 
 ## search\_with\_masks接口<a name="ZH-CN_TOPIC_0000001810529650"></a>
 
-<a name="table7235918388"></a>
+<a name="table7235918388_8"></a>
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>void search_with_masks(idx_t n, const float *x, idx_t k, float *distances, idx_t *labels, const void *mask) const;</code></strong></td></tr>

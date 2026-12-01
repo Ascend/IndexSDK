@@ -30,7 +30,7 @@ AscendIndexIVFRaBitQ利用IVF进行加速，是二级近似检索算法。
 
 ## \~AscendIndexIVFRaBitQ接口<a name="ZH-CN_TOPIC_0000002544837623"></a>
 
-<a name="table7235918388"></a>
+<a name="table7235918388_2"></a>
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>~AscendIndexIVFRaBitQ()</code></strong></td></tr>
@@ -43,7 +43,7 @@ AscendIndexIVFRaBitQ利用IVF进行加速，是二级近似检索算法。
 
 ## operate=接口<a name="ZH-CN_TOPIC_0000002513157724"></a>
 
-<a name="table7235918388"></a>
+<a name="table7235918388_3"></a>
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>AscendIndexIVFRaBitQ&amp; operator=(const AscendIndexIVFRaBitQ&amp;) = delete;</code></strong></td></tr>
@@ -56,7 +56,7 @@ AscendIndexIVFRaBitQ利用IVF进行加速，是二级近似检索算法。
 
 ## train接口<a name="ZH-CN_TOPIC_0000002544797639"></a>
 
-<a name="table7235918388"></a>
+<a name="table7235918388_4"></a>
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>void train(idx_t n, const float *x) override;</code></strong></td></tr>
@@ -69,7 +69,7 @@ AscendIndexIVFRaBitQ利用IVF进行加速，是二级近似检索算法。
 
 ## remove\_ids接口<a name="ZH-CN_TOPIC_0000002513157728"></a>
 
-<a name="table7235918388"></a>
+<a name="table7235918388_5"></a>
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>void remove_ids(size_t n, const idx_t* ids);</code></strong></td></tr>
@@ -82,7 +82,7 @@ AscendIndexIVFRaBitQ利用IVF进行加速，是二级近似检索算法。
 
 ## copyFrom接口<a name="ZH-CN_TOPIC_0000002557609263"></a>
 
-<a name="table7235918388"></a>
+<a name="table7235918388_6"></a>
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>void copyFrom(const faiss::IndexIVFRaBitQ *index)</code></strong></td></tr>
@@ -95,7 +95,7 @@ AscendIndexIVFRaBitQ利用IVF进行加速，是二级近似检索算法。
 
 ## copyTo接口<a name="ZH-CN_TOPIC_0000002557689209"></a>
 
-<a name="table7235918388"></a>
+<a name="table7235918388_7"></a>
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>void copyTo(faiss::IndexIVFRaBitQ *index) const</code></strong></td></tr>

@@ -30,7 +30,7 @@ AscendIndexIVFPQ利用IVF进行加速，是二级近似检索算法。当前仅�
 
 ## \~AscendIndexIVFPQ接口<a name="ZH-CN_TOPIC_0000002477935546"></a>
 
-<a name="table7235918388"></a>
+<a name="table7235918388_2"></a>
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>~AscendIndexIVFPQ()</code></strong></td></tr>
@@ -43,7 +43,7 @@ AscendIndexIVFPQ利用IVF进行加速，是二级近似检索算法。当前仅�
 
 ## operate=接口<a name="ZH-CN_TOPIC_0000002484264062"></a>
 
-<a name="table7235918388"></a>
+<a name="table7235918388_3"></a>
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>AscendIndexIVFPQ&amp; operator=(const AscendIndexIVFPQ&amp;) = delete;</code></strong></td></tr>
@@ -56,7 +56,7 @@ AscendIndexIVFPQ利用IVF进行加速，是二级近似检索算法。当前仅�
 
 ## train接口<a name="ZH-CN_TOPIC_0000002478095518"></a>
 
-<a name="table7235918388"></a>
+<a name="table7235918388_4"></a>
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>void train(idx_t n, const float *x) override;</code></strong></td></tr>
@@ -67,9 +67,9 @@ AscendIndexIVFPQ利用IVF进行加速，是二级近似检索算法。当前仅�
 <tr><td width="140" align="center" valign="middle">约束说明</td><td valign="middle">● 训练采用k-means进行聚类，训练集比较小可能会影响查询精度。<br>● 此处“n”的取值范围：0 &lt; n &lt; 1e9；且应满足n ≥ nlist，否则粗聚类无法初始化。<br>● 此处指针“x”需要为非空指针，且长度应该为dims * <strong><code>n</code></strong>，否则可能出现越界读写错误并引起程序崩溃。<br>● “useKmeansPP”参数设置为“true”代表启用NPU聚类，否则采用CPU聚类；nlist=262144/524288时均可使用NPU粗聚类。<br>● 当nlist &gt; 16384时，训练采样默认按min(nlist×40, n, 1000万条样本)截断，以控制Host/Device内存占用。</td></tr>
 </tbody></table>
 
-## remove_ids接口<a name="ZH-CN_TOPIC_0000002478095518"></a>
+## remove_ids接口<a name="ZH-CN_TOPIC_0000002478095518_2"></a>
 
-<a name="table7235918388"></a>
+<a name="table7235918388_5"></a>
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>void remove_ids(size_t n, const idx_t *ids);</code></strong></td></tr>
@@ -80,9 +80,9 @@ AscendIndexIVFPQ利用IVF进行加速，是二级近似检索算法。当前仅�
 <tr><td width="140" align="center" valign="middle">约束说明</td><td valign="middle">● 此处“n”的取值范围：0 &lt; n &lt; 1e9。<br>● 此处指针“ids”需要为非空指针，且长度应该为<strong><code>n</code></strong>，否则可能出现越界读写错误并引起程序崩溃。</td></tr>
 </tbody></table>
 
-## copyFrom接口<a name="ZH-CN_TOPIC_0000002478095518"></a>
+## copyFrom接口<a name="ZH-CN_TOPIC_0000002478095518_3"></a>
 
-<a name="table7235918388"></a>
+<a name="table7235918388_6"></a>
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>void copyFrom(const faiss::IndexIVFPQ *index);</code></strong></td></tr>
@@ -93,9 +93,9 @@ AscendIndexIVFPQ利用IVF进行加速，是二级近似检索算法。当前仅�
 <tr><td width="140" align="center" valign="middle">约束说明</td><td valign="middle">● 调用前确保“index”中数据已有训练完成的聚类中心和倒排列表且参数完整。</td></tr>
 </tbody></table>
 
-## copyTo接口<a name="ZH-CN_TOPIC_0000002478095518"></a>
+## copyTo接口<a name="ZH-CN_TOPIC_0000002478095518_4"></a>
 
-<a name="table7235918388"></a>
+<a name="table7235918388_7"></a>
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>void copyTo(faiss::IndexIVFPQ *index);</code></strong></td></tr>
@@ -106,9 +106,9 @@ AscendIndexIVFPQ利用IVF进行加速，是二级近似检索算法。当前仅�
 <tr><td width="140" align="center" valign="middle">约束说明</td><td valign="middle">● 调用前确保原始向量已完成训练和入库，避免接口读取空聚类中心、码本和倒排列表到“index”时产生错误。</td></tr>
 </tbody></table>
 
-## update接口<a name="ZH-CN_TOPIC_0000002478095518"></a>
+## update接口<a name="ZH-CN_TOPIC_0000002478095518_5"></a>
 
-<a name="table7235918388"></a>
+<a name="table7235918388_8"></a>
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>std::vector&lt;idx_t&gt; update(idx_t n, const float *x, idx_t *ids)</code></strong></td></tr>

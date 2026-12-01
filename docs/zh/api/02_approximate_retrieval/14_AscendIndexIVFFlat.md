@@ -30,7 +30,7 @@ AscendIndexIVFFlat利用IVF进行加速，是二级近似检索算法。当前�
 
 ## \~AscendIndexIVFFlat接口<a name="ZH-CN_TOPIC_0000002477935546"></a>
 
-<a name="table7235918388"></a>
+<a name="table7235918388_2"></a>
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>~AscendIndexIVFFlat()</code></strong></td></tr>
@@ -43,7 +43,7 @@ AscendIndexIVFFlat利用IVF进行加速，是二级近似检索算法。当前�
 
 ## operate=接口<a name="ZH-CN_TOPIC_0000002484264062"></a>
 
-<a name="table7235918388"></a>
+<a name="table7235918388_3"></a>
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>AscendIndexIVFFlat&amp; operator=(const AscendIndexIVFFlat&amp;) = delete;</code></strong></td></tr>
@@ -56,7 +56,7 @@ AscendIndexIVFFlat利用IVF进行加速，是二级近似检索算法。当前�
 
 ## train接口<a name="ZH-CN_TOPIC_0000002478095518"></a>
 
-<a name="table7235918388"></a>
+<a name="table7235918388_4"></a>
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>void train(idx_t n, const float *x) override;</code></strong></td></tr>

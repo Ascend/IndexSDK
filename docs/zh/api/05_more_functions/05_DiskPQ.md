@@ -19,7 +19,7 @@ Index SDK提供PQ（Product Quantization）量化的训练和检索功能。PQ�
 
 ## VectorArrayData接口<a name="ZH-CN_TOPIC_0000002416326913"></a>
 
-<a name="table7235918388"></a>
+<a name="table7235918388_2"></a>
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>VectorArrayData { int length; int maxlen; int dim; size_t itemsize; char *items; }</code></strong></td></tr>
@@ -32,7 +32,7 @@ Index SDK提供PQ（Product Quantization）量化的训练和检索功能。PQ�
 
 ## ComputePQTable接口<a name="ZH-CN_TOPIC_0000002416446741"></a>
 
-<a name="table7235918388"></a>
+<a name="table7235918388_3"></a>
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>int ComputePQTable(VectorArrayData *sample, DiskPQParams *params);</code></strong></td></tr>
@@ -45,7 +45,7 @@ Index SDK提供PQ（Product Quantization）量化的训练和检索功能。PQ�
 
 ## ComputeVectorPQCode接口<a name="ZH-CN_TOPIC_0000002382647584"></a>
 
-<a name="table7235918388"></a>
+<a name="table7235918388_4"></a>
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>int ComputeVectorPQCode(VectorArrayData *baseData, const DiskPQParams *params, uint8_t *pqCode);</code></strong></td></tr>
@@ -58,7 +58,7 @@ Index SDK提供PQ（Product Quantization）量化的训练和检索功能。PQ�
 
 ## GetPQDistanceTable接口<a name="ZH-CN_TOPIC_0000002382807448"></a>
 
-<a name="table7235918388"></a>
+<a name="table7235918388_5"></a>
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>int GetPQDistanceTable(char *vec, const DiskPQParams *params, float *pqDistanceTable);</code></strong></td></tr>
@@ -71,7 +71,7 @@ Index SDK提供PQ（Product Quantization）量化的训练和检索功能。PQ�
 
 ## GetPQDistance接口<a name="ZH-CN_TOPIC_0000002416326917"></a>
 
-<a name="table7235918388"></a>
+<a name="table7235918388_6"></a>
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>int GetPQDistance(const uint8_t *basecode, const DiskPQParams *params, const float *pqDistanceTable, float &amp;pqDistance);</code></strong></td></tr>

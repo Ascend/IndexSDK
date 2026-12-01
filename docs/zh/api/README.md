@@ -22,7 +22,7 @@
 
 <table><tbody>
 <tr><td align="center" valign="middle"><strong>类名/API原型</strong></td><td width="100" align="center" valign="middle"><strong>变更类别</strong></td><td align="center" valign="middle"><strong>变更说明</strong></td><td width="90" align="center" valign="middle"><strong>变更版本</strong></td></tr>
-<tr><td><a href="./01_full_retrieval/08_AscendIndexFlat.md#search-with-selector"><code>AscendIndexFlat::search_with_selector</code></a></td><td>新增</td><td>支持批内共享IDSelector过滤，优化Bitmap接入；支持单设备及多设备完整副本。</td><td>26.2.0</td></tr>
+<tr><td><a href="./01_full_retrieval/08_AscendIndexFlat.md#search-with-selector"><code>AscendIndexFlat::search_with_selector</code></a></td><td>新增</td><td>支持批内共享IDSelector过滤，优化Bitmap接入；支持单设备及多设备完整副本。</td><td>26.3.0</td></tr>
 <tr><td><a href="./01_full_retrieval/09_AscendIndexFlatConfig.md#flat-shard-mode"><code>AscendIndexFlatConfig</code></a></td><td>修改</td><td>构造函数新增默认参数<code>bool isShard = true</code>及成员<code>shard</code>，false启用完整副本；多设备副本依赖已有<code>MX_INDEX_MULTITHREAD=1</code>开关。修改配置结构后需重新编译使用方。</td><td>26.3.0</td></tr>
 <tr><td valign="middle"><code>AscendIndexIVFConfig</code> / <code>AscendIndexIVFPQConfig</code></td><td width="100" align="center" valign="middle">修改</td><td valign="middle">将 large-nlist 训练相关字段（<code>trainSamplesPerList</code>、<code>maxTrainSamples</code>、<code>pqNiter</code>、<code>useDistributedCoarse</code>）从 <code>AscendIndexIVFConfig</code> 下沉到 <code>AscendIndexIVFPQConfig</code> 末尾，恢复派生 IVF config（IVFFlat / IVFSQ / IVFRaBitQ）的公开 POD 布局。Fixes #133。</td><td width="90" align="center" valign="middle">26.2.0</td></tr>
 <tr><td valign="middle">AscendIndexCluster的<a href="./01_full_retrieval/02_AscendIndexCluster.md#init接口">Init</a></td><td width="100" align="center" valign="middle">修改</td><td valign="middle">AscendIndexCluster算法Init接口resourceSize变量使用默认值128MB。</td><td width="90" align="center" valign="middle">6.0.RC2</td></tr>
@@ -113,6 +113,10 @@
 <tr><td valign="middle">AscendIndexGreat.h</td><td valign="middle">${mxIndex_install_path}/mxIndex/include/faiss/ascend/</td><td valign="middle">Great检索的对外接口定义。</td></tr>
 <tr><td valign="middle">AscendIndexVStar.h</td><td valign="middle">${mxIndex_install_path}/mxIndex/include/faiss/ascend/</td><td valign="middle">VStar检索的对外接口定义。</td></tr>
 <tr><td valign="middle">AscendIndexMixSearchParams.h</td><td valign="middle">${mxIndex_install_path}/mxIndex/include/faiss/ascend/</td><td valign="middle">VStar和Great检索所需的参数结构体对外头文件。</td></tr>
+<tr><td valign="middle">AscendIndexIVFFlat.h</td><td valign="middle">${mxIndex_install_path}/mxIndex/include/faiss/ascend/</td><td valign="middle">IVFFlat检索的对外接口，核心接口包括train、add、search和search_with_filter。</td></tr>
+<tr><td valign="middle">AscendIndexIVFPQ.h</td><td valign="middle">${mxIndex_install_path}/mxIndex/include/faiss/ascend/</td><td valign="middle">IVFPQ检索的对外接口，核心接口包括train、add、search和search_with_filter。</td></tr>
+<tr><td valign="middle">AscendIndexIVFRaBitQ.h</td><td valign="middle">${mxIndex_install_path}/mxIndex/include/faiss/ascend/</td><td valign="middle">IVFRaBitQ检索的对外接口，核心接口包括train、add、search和search_with_filter。</td></tr>
+<tr><td valign="middle">AscendIDSelectorRoaring.h</td><td valign="middle">${mxIndex_install_path}/mxIndex/include/faiss/ascend/</td><td valign="middle">基于Roaring Bitmap的IDSelector对外头文件，用于批内共享ID过滤。</td></tr>
 </tbody></table>
 
 > [!NOTE]

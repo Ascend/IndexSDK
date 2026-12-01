@@ -17,7 +17,7 @@
 
 ## Search（AscendIndexInt8）接口<a name="ZH-CN_TOPIC_0000001533044201"></a>
 
-<a name="table7235918388"></a>
+<a name="table7235918388_2"></a>
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>void Search(std::vector&lt;AscendIndexInt8 *&gt; indexes, idx_t n, const int8_t *x, idx_t k, float *distances, idx_t *labels, bool merged);</code></strong></td></tr>
@@ -30,7 +30,7 @@
 
 ## Search（FaissIndex）接口<a name="ZH-CN_TOPIC_0000001506334841"></a>
 
-<a name="table7235918388"></a>
+<a name="table7235918388_3"></a>
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>void Search(std::vector&lt;Index *&gt; indexes, idx_t n, const float *x, idx_t k,float *distances, idx_t *labels, bool merged);</code></strong></td></tr>
@@ -43,7 +43,7 @@
 
 ## SearchWithFilter（FaissIndex单filter）接口<a name="ZH-CN_TOPIC_0000001521615937"></a>
 
-<a name="table7235918388"></a>
+<a name="table7235918388_4"></a>
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>void SearchWithFilter(std::vector&lt;Index *&gt; indexes, idx_t n, const float *x, idx_t k, float *distances, idx_t *labels, const void *filters, bool merged);</code></strong></td></tr>
@@ -56,7 +56,7 @@
 
 ## SearchWithFilter（AscendIndex单filter）接口<a name="ZH-CN_TOPIC_0000001521894949"></a>
 
-<a name="table7235918388"></a>
+<a name="table7235918388_5"></a>
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>void SearchWithFilter(std::vector&lt;AscendIndex *&gt; indexes, idx_t n, const float *x, idx_t k, float *distances, idx_t *labels, const void *filters, bool merged);</code></strong></td></tr>
@@ -69,7 +69,7 @@
 
 ## SearchWithFilter（FaissIndex多filter）接口<a name="ZH-CN_TOPIC_0000001635576093"></a>
 
-<a name="table7235918388"></a>
+<a name="table7235918388_6"></a>
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>void SearchWithFilter(std::vector&lt;Index *&gt; indexes, idx_t n, const float *x, idx_t k, float *distances, idx_t *labels, void *filters[], bool merged);</code></strong></td></tr>

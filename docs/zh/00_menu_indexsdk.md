@@ -4,7 +4,7 @@
 - [简介](./01_introduction.md)
 - [软件安装](./04_installation_guide.md)
 - [快速入门](./03_quick_start.md)
-- [生成算子](./05_user_guide.md)
+- [使用指导](./05_user_guide.md)
 - [API参考](./api/README.md)
   - [接口变更说明](./api/README.md)
   - [全量检索](./api/01_full_retrieval)

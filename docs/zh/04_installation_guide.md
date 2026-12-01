@@ -18,7 +18,7 @@ Index SDK支持[离线安装](#离线安装)、[镜像安装](#镜像安装)、[
 
 ### 安装 NPU 驱动固件和 CANN
 
-请参考《[CANN 快速安装](https://www.hiascend.com/cann/download)》，选择CANN 9.1.0及对应驱动版本安装昇腾NPU驱动固件和CANN软件（包含Toolkit和ops包），并配置环境变量。
+请参考《[CANN 快速安装](https://www.hiascend.com/cann/download)》，选择CANN 9.2.0及对应驱动版本安装昇腾NPU驱动固件和CANN软件（包含Toolkit和ops包），并配置环境变量。
 
 > [!NOTE]
 > 安装 CANN 和安装 Index SDK 的用户需为同一用户，建议为普通用户。
@@ -244,7 +244,7 @@ Python 安装好后，pip 所需依赖名称、对应版本及获取建议请参
 除了前述依赖外，还需要根据是否需要使用 ILFlat 算法选择安装**开放态场景包**。
 
 - 如不需要，跳过此步骤。
-- 如需要，请先下载 [Ascend-cann-device-sdk 安装包](https://www.hiascend.com/developer/download/community/result?module=cann&cann=9.1.0)。
+- 如需要，请先下载 [Ascend-cann-device-sdk 安装包](https://www.hiascend.com/developer/download/community/result?module=cann&cann=9.2.0)。
 
 ```bash
 unzip Ascend-cann-device-sdk_{version}_linux-{arch}.zip
