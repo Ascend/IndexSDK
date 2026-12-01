@@ -72,7 +72,7 @@ CANN 9.1.0 工具包，并安装 IndexSDK 26.1.0 aarch64 软件包。Dockerfile
 
 - 驱动与工具链挂载 ：将宿主机上的驱动文件和工具链目录（如 /usr/local/Ascend/driver 和 /usr/local/bin/npu-smi）以只读方式挂载到容器中，保证容器内的运行环境与宿主机一致。 以下样例代码中，/dev/davinci1 表示挂载 1 号设备。
 
-- -ti后接对应的镜像标签，例如：-it swr.cn-south-1.myhuaweicloud.com/ascendhub/indexsdk:26.2.0-cann9.2.0-910b-ubuntu22.04-py3.12
+- -it 后接对应的镜像标签，例如：-it swr.cn-south-1.myhuaweicloud.com/ascendhub/indexsdk:26.2.0-cann9.2.0-910b-ubuntu22.04-py3.12
 
 ```bash
 docker run \
