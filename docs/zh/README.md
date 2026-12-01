@@ -2,7 +2,7 @@
 
 <div style="text-align: center; margin: 0.5rem 0 0.3rem 0; font-family: 'Avenir Next', 'Avenir', 'Century Gothic', 'Segoe UI', sans-serif;">
   <span style="font-size: 4.5rem; font-weight: 300; letter-spacing: 0.02em;">Index SDK</span>
-</div> Index SDK 是基于 Faiss 开发的昇腾 NPU 异构检索加速框架，针对高维空间中的海量数据，提供高性能的检索。本 docs 仓提供 Index SDK 的相关指导文档。
+</div> Index SDK是基于Faiss开发的昇腾NPU异构检索加速框架，针对高维空间中的海量数据，提供高性能的检索。本docs文件夹提供Index SDK的相关指导文档。
 
 ## 文档介绍
 
@@ -19,7 +19,7 @@
 |-|FAQ|07_faq.md|介绍Index SDK的常见问题。|[FAQ](./07_faq.md)|
 |-|常用操作|08_common_operations.md|介绍Index SDK使用涉及的常用操作。|[常用操作](./08_common_operations.md)|
 |-|附录|09_appendix.md|介绍Index SDK的参考代码等信息。|[附录](./09_appendix.md)|
-|-|版本说明书|release_notes.md|对该版本的更新点做简要说明。|[版本说明书](./release_notes_index.md)|
+|-|版本说明书|release_notes_index.md|对该版本的更新点做简要说明。|[版本说明书](./release_notes_index.md)|
 |-|免责声明|disclaimer.md|提供免责声明。|[免责声明](./disclaimer.md)|
 |资源（resource）|-|-|提供Index SDK公网地址等资源。|[resource](./resource/)|
 |图片（figures）|-|-|提供docs内各文档使用到的图片文件。|[figures](./figures/)|

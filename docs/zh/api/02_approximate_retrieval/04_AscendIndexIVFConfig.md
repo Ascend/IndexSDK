@@ -15,7 +15,7 @@ AscendIndexIVF需要使用对应的AscendIndexIVFConfig执行对应资源的初�
 
 > [!NOTE]
 >
-> AscendIndexIVFSQConfig继承于[AscendIndexConfig](../01_full_retrieval/03_AscendIndexConfig.md#ascendindexconfig)。
+> AscendIndexIVFConfig继承于[AscendIndexConfig](../01_full_retrieval/03_AscendIndexConfig.md#ascendindexconfig)。
 
 ## AscendIndexIVFConfig接口<a name="ZH-CN_TOPIC_0000001506334629"></a>
 
@@ -38,7 +38,7 @@ AscendIndexIVF需要使用对应的AscendIndexIVFConfig执行对应资源的初�
 <tr><td width="140" align="center" valign="middle">输入</td><td valign="middle"><strong><code>std::initializer_list&lt;int&gt; devices</code></strong>：Device侧设备ID。<br><strong><code>int64_t resourceSize</code></strong>：设备侧预置的内存池大小，单位为Byte，计算过程中存储中间结果的内存空间，用于避免计算过程中动态申请内存造成性能波动。默认参数为头文件中的“IVF_DEFAULT_MEM”。该参数通过底库大小和search的batch数共同确定，在底库大于或等于1000万且batch数大于或等于16时建议设置1024MB。</td></tr>
 <tr><td width="140" align="center" valign="middle">输出</td><td valign="middle">无</td></tr>
 <tr><td width="140" align="center" valign="middle">返回值</td><td valign="middle">无</td></tr>
-<tr><td width="140" align="center" valign="middle">约束说明</td><td valign="middle">● “devices”需要为合法有效不重复的设备ID，最大数量为64。<br>● “resourceSize”配置的值不超过10 * 1024MB（10 * 1024 * 1024 * 1024字节），当设置为“-1”时，Device侧昇腾AI处理器资源配置为默认值128MB。</td></tr>
+<tr><td width="140" align="center" valign="middle">约束说明</td><td valign="middle">● “devices”需要为合法有效不重复的设备ID，最大数量为64。<br>● “resourceSize”配置的值不超过10 * 1024MB（10 * 1024 * 1024 * 1024 Byte），当设置为“-1”时，Device侧昇腾AI处理器资源配置为默认值128MB。</td></tr>
 </tbody></table>
 
 <a name="table745471811619"></a>
@@ -49,7 +49,7 @@ AscendIndexIVF需要使用对应的AscendIndexIVFConfig执行对应资源的初�
 <tr><td width="140" align="center" valign="middle">输入</td><td valign="middle"><strong><code>std::vector&lt;int&gt; devices</code></strong>：Device侧设备ID。<br><strong><code>int resourceSize</code></strong>：设备侧预置的内存池大小，单位为Byte，计算过程中存储中间结果的内存空间，用于避免计算过程中动态申请内存造成性能波动。默认参数为头文件中的“IVF_DEFAULT_MEM”。该参数通过底库大小和search的batch数共同确定，在底库大于或等于1000万且batch数大于或等于16时建议设置1024MB。</td></tr>
 <tr><td width="140" align="center" valign="middle">输出</td><td valign="middle">无</td></tr>
 <tr><td width="140" align="center" valign="middle">返回值</td><td valign="middle">无</td></tr>
-<tr><td width="140" align="center" valign="middle">约束说明</td><td valign="middle">● “devices”需要为合法有效不重复的设备ID，最大数量为64。<br>● “resourceSize”配置的值不超过10 * 1024MB（10 * 1024 * 1024 * 1024字节），当设置为“-1”时，Device侧昇腾AI处理器资源配置为默认值128MB。</td></tr>
+<tr><td width="140" align="center" valign="middle">约束说明</td><td valign="middle">● “devices”需要为合法有效不重复的设备ID，最大数量为64。<br>● “resourceSize”配置的值不超过10 * 1024MB（10 * 1024 * 1024 * 1024 Byte），当设置为“-1”时，Device侧昇腾AI处理器资源配置为默认值128MB。</td></tr>
 </tbody></table>
 
 ## SetDefaultClusteringConfig接口<a name="ZH-CN_TOPIC_0000001506495669"></a>
@@ -58,7 +58,7 @@ AscendIndexIVF需要使用对应的AscendIndexIVFConfig执行对应资源的初�
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>inline void SetDefaultClusteringConfig();</code></strong></td></tr>
-<tr><td width="140" align="center" valign="middle">功能描述</td><td valign="middle">设置此时的AscendIndexIVF的迭代次数为默认值“10”。</td></tr>
+<tr><td width="140" align="center" valign="middle">功能描述</td><td valign="middle">设置此时的AscendIndexIVF的迭代次数为默认值“16”。</td></tr>
 <tr><td width="140" align="center" valign="middle">输入</td><td valign="middle">无</td></tr>
 <tr><td width="140" align="center" valign="middle">输出</td><td valign="middle">无</td></tr>
 <tr><td width="140" align="center" valign="middle">返回值</td><td valign="middle">无</td></tr>

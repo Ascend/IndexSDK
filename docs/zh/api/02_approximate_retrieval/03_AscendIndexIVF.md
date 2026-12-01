@@ -7,7 +7,8 @@ AscendIndexIVF作为特征检索组件中的采用IVF的Index的基类，为特�
 对于IVF系列算法，在Atlas 300I Duo推理卡上的线性增长取决于距离计算的运算量在整个search过程的占比。相较于其他计算类型，只有距离计算的运算量可以均分到多个运算单元，所以在大batch和nprobe较大的场景下，线性增长度更好，而小batch和nprobe较小的场景下线性增长度则较差。
 
 > [!NOTE]
-> IVF系列算法，应遵循nlist \* 2MB +  **resourceSize**  < NPU侧内存的规则，避免程序运行时申请内存失败，例如：npu卡上内存为64GB，则nlist应小于32768，32768 \* 2MB = 64GB，程序运行可能超出NPU内存大小。造成该限制的原因是目前检索业务申请内存的规则为大页内存优先，大页内存申请粒度为2MB。当nlist个桶内都有数据时，向硬件申请内存时，硬件分配的内存按照2MB的粒度对齐。（其中**resourceSize**是AscendIndexIVFConfig中用户指定的共享内存大小，默认128MB）
+> IVF系列算法，应遵循nlist \* 2MB + **resourceSize** < NPU侧内存的规则，避免程序运行时申请内存失败，例如：NPU卡上内存为64GB，则nlist应小于32768，32768 \* 2MB = 64GB，程序运行可能超出NPU内存大小。
+> 造成该限制的原因是目前检索业务申请内存的规则为大页内存优先，大页内存申请粒度为2MB。当nlist个桶内都有数据时，向硬件申请内存时，硬件分配的内存按照2MB的粒度对齐。（其中**resourceSize**是AscendIndexIVFConfig中用户指定的共享内存大小，默认128MB。）
 
 ## AscendIndexIVF接口<a name="ZH-CN_TOPIC_0000001506414821"></a>
 
@@ -108,7 +109,7 @@ AscendIndexIVF作为特征检索组件中的采用IVF的Index的基类，为特�
 <tr><td width="140" align="center" valign="middle">输入</td><td valign="middle"><strong><code>int listId</code></strong>：AscendIndexIVF的nlist中的特定nlistId。</td></tr>
 <tr><td width="140" align="center" valign="middle">输出</td><td valign="middle"><strong><code>std::vector&lt;uint8_t&gt;&amp; codes</code></strong>：AscendIndexIVF的nlist中的特定nlistId上的特征向量。<br><strong><code>std::vector&lt;ascend_idx_t&gt;&amp; ids</code></strong>：AscendIndexIVF的nlist中的特定nlistId上的特征向量ID。</td></tr>
 <tr><td width="140" align="center" valign="middle">返回值</td><td valign="middle">无</td></tr>
-<tr><td width="140" align="center" valign="middle">约束说明</td><td valign="middle">0 ≤ listId＜nlist</td></tr>
+<tr><td width="140" align="center" valign="middle">约束说明</td><td valign="middle">0 ≤ listId &lt; nlist</td></tr>
 </tbody></table>
 
 ## getListLength接口<a name="ZH-CN_TOPIC_0000001506614973"></a>
@@ -121,7 +122,7 @@ AscendIndexIVF作为特征检索组件中的采用IVF的Index的基类，为特�
 <tr><td width="140" align="center" valign="middle">输入</td><td valign="middle"><strong><code>int listId</code></strong>：AscendIndexIVF的nlist中的特定nlistId。</td></tr>
 <tr><td width="140" align="center" valign="middle">输出</td><td valign="middle">无</td></tr>
 <tr><td width="140" align="center" valign="middle">返回值</td><td valign="middle">AscendIndexIVF的nlist中的特定nlistId上的长度。</td></tr>
-<tr><td width="140" align="center" valign="middle">约束说明</td><td valign="middle">0 ≤ listId＜nlist</td></tr>
+<tr><td width="140" align="center" valign="middle">约束说明</td><td valign="middle">0 ≤ listId &lt; nlist</td></tr>
 </tbody></table>
 
 ## operator = 接口<a name="ZH-CN_TOPIC_0000001506495837"></a>
@@ -130,7 +131,7 @@ AscendIndexIVF作为特征检索组件中的采用IVF的Index的基类，为特�
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>AscendIndexIVF&amp; operator=(const AscendIndexIVF&amp;) = delete;</code></strong></td></tr>
-<tr><td width="140" align="center" valign="middle">功能描述</td><td valign="middle">声明此index赋值构造函数为空，即不可拷贝类型。</td></tr>
+<tr><td width="140" align="center" valign="middle">功能描述</td><td valign="middle">声明此Index赋值构造函数为空，即不可拷贝类型。</td></tr>
 <tr><td width="140" align="center" valign="middle">输入</td><td valign="middle"><strong><code>const AscendIndexIVF&amp;</code></strong>：常量AscendIndexIVF。</td></tr>
 <tr><td width="140" align="center" valign="middle">输出</td><td valign="middle">无</td></tr>
 <tr><td width="140" align="center" valign="middle">返回值</td><td valign="middle">无</td></tr>
@@ -156,11 +157,11 @@ AscendIndexIVF作为特征检索组件中的采用IVF的Index的基类，为特�
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>void reserveMemory(size_t numVecs) override;</code></strong></td></tr>
-<tr><td width="140" align="center" valign="middle">功能描述</td><td valign="middle">在建立底库前为底库申请预留内存的抽象接口，继承AscendIndex中的接口并提供具体实现。</td></tr>
+<tr><td width="140" align="center" valign="middle">功能描述</td><td valign="middle">在建立底库前为底库申请预留内存的接口，继承AscendIndex中的接口并提供具体实现。</td></tr>
 <tr><td width="140" align="center" valign="middle">输入</td><td valign="middle"><strong><code>size_t numVecs</code></strong>：申请预留内存的底库数量。</td></tr>
 <tr><td width="140" align="center" valign="middle">输出</td><td valign="middle">无</td></tr>
 <tr><td width="140" align="center" valign="middle">返回值</td><td valign="middle">无</td></tr>
-<tr><td width="140" align="center" valign="middle">约束说明</td><td valign="middle">单卡环境时：0&lt;“numVecs”≤ “2e8”；多卡环境时：0 &lt; “numVecs”≤ “1e9”(“numVecs” ÷ 卡的数量需小于“2e8”)；超出限制会抛出异常，停止运行。</td></tr>
+<tr><td width="140" align="center" valign="middle">约束说明</td><td valign="middle">单卡环境时：0 &lt; numVecs ≤ 2e8；多卡环境时：0 &lt; numVecs ≤ 1e9（numVecs ÷ 卡的数量需小于2e8）；超出限制会抛出异常，停止运行。</td></tr>
 </tbody></table>
 
 ## reset接口<a name="ZH-CN_TOPIC_0000001506414685"></a>

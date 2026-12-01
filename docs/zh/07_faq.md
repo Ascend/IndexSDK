@@ -1,8 +1,8 @@
 # FAQ<a name="ZH-CN_TOPIC_0000001506414777"></a>
 
-本文档收录了IndexSDK的常见问题及解答。您也可以查阅 [GitCode Issues](https://gitcode.com/Ascend/IndexSDK/issues) 获取更多问题解决方案。若仍未找到答案，欢迎[新建 Issue](https://gitcode.com/Ascend/IndexSDK/issues/create/choose) 提问。
+本文档收录了Index SDK的常见问题及解答。您也可以查阅 [GitCode Issues](https://gitcode.com/Ascend/IndexSDK/issues) 获取更多问题解决方案。若仍未找到答案，欢迎[新建 Issue](https://gitcode.com/Ascend/IndexSDK/issues/create/choose) 提问。
 
-## 升级Faiss1.10.0常见问题<a name="ZH-CN_TOPIC_0000002248120594"></a>
+## 升级Faiss 1.10.0常见问题<a name="ZH-CN_TOPIC_0000002248120594"></a>
 
 ### 编译Faiss 1.10.0时，CMake出现报错信息<a name="ZH-CN_TOPIC_0000002287047945"></a>
 
@@ -31,7 +31,7 @@
         bash ./cmake-3.24.0-linux-x86_64.sh --skip-license --prefix=/usr
         ```
 
-        ```bash
+        ```output
         # 安装过程中遇到：
         # 选择1
         Do you accept the license? [y/n]:
@@ -69,7 +69,7 @@
         bash ./cmake-3.24.0-linux-aarch64.sh --skip-license --prefix=/usr
         ```
 
-        ```bash
+        ```output
         # 安装过程中遇到：
         # 选择1
         Do you accept the license? [y/n]:
@@ -134,7 +134,7 @@ Failed to import Python module [AttributeError: \`np.float_\` was removed in the
 
 **问题原因<a name="section243812295615"></a>**
 
-Python3.9及以上版本默认安装NumPy 2.0版本，但CANN9.0.0以下版本（不包括9.0.0）目前未适配NumPy 2.0。
+Python3.9及以上版本默认安装NumPy 2.0版本，但CANN 9.0.0以下版本（不包括9.0.0）目前未适配NumPy 2.0。
 
 **解决方案<a name="section18586112214564"></a>**
 
@@ -188,7 +188,7 @@ export LD_PRELOAD=/path/to/libgomp.so  # 请将/path/to替换为libgomp.so文件
 
 执行生成算子脚本，ATC编译Flat算子时报错：liboptiling.so: undefined symbol: CheckLogLevel，导致tiling解析失败、单算子编译失败。
 
-**原因分析<a name="section1275154417319"></a>**
+**问题原因<a name="section1275154417319"></a>**
 
 目前已确认：检查到的`libunified_dlog.so`导出了`CheckLogLevel`，而`liboptiling.so`的动态依赖项（`NEEDED`）中没有`libunified_dlog.so`。这说明`liboptiling.so`没有显式声明对该库的依赖。初步判断，加载`liboptiling.so`时，动态链接器无法从当时可见的符号查找范围中找到`CheckLogLevel`，因而报错。
 
@@ -263,15 +263,15 @@ Host侧CPU并发处理时，调度到非亲和性的CPU核上，导致耗时增�
 
 需对检索应用进行绑核操作，具体过程参考如下。
 
-1. 获取对应的NUMA node信息。如[图1](#fig7992105655611)可以看到当前查询的NPU属于“NUMA node 0”。
+1. 获取对应的NUMA node信息。如[图1](#fig7992105655611)所示，当前查询的NPU属于“NUMA node 0”。
 
     **图 1**  获取NUMA node信息<a id="fig7992105655611"></a>
-    ![](figures/获取NUMA-node信息.png "获取NUMA-node信息")
+    ![查询NUMA node信息的命令回显，显示当前查询的NPU归属于NUMA node 0](figures/获取NUMA-node信息.png "获取NUMA-node信息")
 
 2. 使用**lscpu**查看NUMA node 0上包含的CPU核信息，如[图2](#fig1614971412517)所示，可以看到“NUMA node 0”所拥有的CPU核为“0-13,28-41”。
 
     **图 2**  使用命令确认CPU核信息<a id="fig1614971412517"></a>
-    ![](figures/使用命令确认CPU核信息.png "使用命令确认CPU核信息")
+    ![使用lscpu命令查看NUMA node 0所含CPU核的回显，显示CPU核为0-13,28-41](figures/使用命令确认CPU核信息.png "使用命令确认CPU核信息")
 
 3. 对当前的检索应用与确认完成的CPU进行绑核，命令参考如下。
 
@@ -299,15 +299,17 @@ Host侧CPU并发处理时，调度到非亲和性的CPU核上，导致耗时增�
 
 ### 链接libfaiss.so时，返回**undefined reference**错误<a name="ZH-CN_TOPIC_0000002287001049"></a>
 
-在openEuler release 22.03 (LTS)系统中，通过系统默认的Cmake和gcc编译安装Faiss后，在链接“libfaiss.so”时，返回**undefined reference**错误。
+**问题现象**
+
+在openEuler release 22.03 (LTS)系统中，通过系统默认的CMake和gcc编译安装Faiss后，在链接“libfaiss.so”时，返回**undefined reference**错误。
 
 **问题原因<a name="section5819920577"></a>**
 
-openEuler release 22.03 (LTS)系统默认安装或使用yum工具安装的Cmake存在兼容性问题。
+openEuler release 22.03 (LTS)系统默认安装或使用yum工具安装的CMake存在兼容性问题。
 
 **解决方案<a name="section1165542813712"></a>**
 
-请访问组件官网，获取对应版本的Cmake源码，重新编译安装。
+请访问组件官网，获取对应版本的CMake源码，重新编译安装。
 
 ## IVFRaBitQ 检索精度问题<a name="ivfrabitq-recall-low-nlist-10048"></a>
 
@@ -315,15 +317,15 @@ openEuler release 22.03 (LTS)系统默认安装或使用yum工具安装的Cmake�
 
 **问题现象<a name="ivfrabitq-recall-low-symptom-section"></a>**
 
-使用 AscendIndexIVFRaBitQ，`coarse_centroid_num`（nlist）设为 10048 或其他大于 2512 的值时，`copyFrom` 后 NPU search 的 recall@K 明显低于 CPU baseline；nlist ≤ 8192 的控制组可能正常。
+使用AscendIndexIVFRaBitQ，`coarse_centroid_num`（nlist）设为10048或其他大于2512的值时，`copyFrom` 后NPU search的recall@K明显低于CPU baseline；nlist ≤ 8192的控制组可能正常。
 
 **问题原因<a name="ivfrabitq-recall-low-cause"></a>**
 
 常见根因包括：
 
-1. **RotateAndL2AtFP32 算子 GEMM tiling 与多核分核不一致**：coarse centroid 仅前约 2512 行（单 AIC core batch）被正确旋转写入 device，row ≥ 2512 为零，导致 IVF 粗排 probe 选择失效。
-2. **L1 距离算子 8192 codes tile 边界问题**：第二个及后续 tile 距离缺失 query norm 项。
-3. **custom opp 未重新编译部署**：修改 host tiling 或 kernel 后仍运行旧版算子。
+1. **RotateAndL2AtFP32 算子 GEMM tiling 与多核分核不一致**：coarse centroid仅前约2512行（单 AIC core batch）被正确旋转写入device，row ≥ 2512为零，导致IVF粗排probe选择失效。
+2. **L1 距离算子 8192 codes tile 边界问题**：第二个及后续tile距离缺失query norm项。
+3. **custom opp 未重新编译部署**：修改host tiling或kernel后仍运行旧版算子。
 
 **解决方案<a name="ivfrabitq-recall-low-fix"></a>**
 
@@ -349,4 +351,4 @@ openEuler release 22.03 (LTS)系统默认安装或使用yum工具安装的Cmake�
 
 ### 使用NPU聚类时结果与CPU聚类结果不完全一致
 
-聚类时，有些点到两个聚类中心的距离几乎相等，由于浮点数计算存在百万分之一的误差（Faiss CPU版本详见：[https://github.com/facebookresearch/faiss/issues/297](https://github.com/facebookresearch/faiss/issues/297)），会导致这些向量归属的聚类簇不确定，这种误差在多次迭代后得到放大，所以NPU聚类与CPU聚类的结果不完全一致，在与CPU对比一致性的时候，应统一使用cpu聚类。
+聚类时，有些点到两个聚类中心的距离几乎相等，由于浮点数计算存在百万分之一的误差（Faiss CPU版本详见：[Faiss Issues #297](https://github.com/facebookresearch/faiss/issues/297)），会导致这些向量归属的聚类簇不确定，这种误差在多次迭代后得到放大，所以NPU聚类与CPU聚类的结果不完全一致，在与CPU对比一致性的时候，应统一使用CPU聚类。

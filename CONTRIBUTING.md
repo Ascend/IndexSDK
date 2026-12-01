@@ -1,36 +1,38 @@
 # 为Ascend Index SDK贡献
 
-感谢您考虑为 Ascend Index SDK 做出贡献！我们欢迎任何形式的贡献，包括错误修复、功能增强、文档改进等，甚至只是反馈。无论您是经验丰富的开发者还是第一次参与开源项目，您的帮助都是非常宝贵的。
+本文档介绍为Ascend Index SDK贡献的完整流程，涵盖贡献方式、PR最佳实践以及分支与Tag命名规则，适用于计划参与Index SDK社区建设的贡献者。
+
+感谢您考虑为Ascend Index SDK做出贡献！我们欢迎任何形式的贡献，包括错误修复、功能增强、文档改进等，甚至只是反馈。无论您是经验丰富的开发者还是第一次参与开源项目，您的帮助都是非常宝贵的。
 
 您可以通过多种方式支持本项目：
 
-- 通过[IndexSDK新手任务池](https://gitcode.com/Ascend/IndexSDK/issues/14)参与贡献。
-- 完成社区任务，领取奖励：[昇腾开源软件社区任务](https://www.hiascend.com/developer/activities/details/5dbf59b2dce14f91afb157f5a52f332d#tab0)
+- 通过[Index SDK新手任务池](https://gitcode.com/Ascend/IndexSDK/issues/14)参与贡献。
+- 完成社区任务，领取奖励：[昇腾开源软件社区任务](https://www.hiascend.com/developer/activities/details/5dbf59b2dce14f91afb157f5a52f332d#tab0)。
 - 审查Pull Request并协助其他贡献者。
 - 传播项目：在博客文章、社交媒体上分享Index SDK，或给仓库点个⭐。
-参与贡献前，请先签署开放项目贡献者许可协议（[CLA](https://clasign.osinfra.cn/sign/gitee_ascend-1611222220829317930)），提前了解[《社区行为规范》](https://gitcode.com/Ascend/community/blob/master/docs/contributor/code-of-conduct.md)。
+参与贡献前，请先签署开放项目贡献者许可协议（[CLA](https://clasign.osinfra.cn/sign/gitee_ascend-1611222220829317930)），提前了解《[社区行为规范](https://gitcode.com/Ascend/community/blob/master/docs/contributor/code-of-conduct.md)》。
 
 ## 贡献方式
 
 ### Pull Request
 
-提交PR前，请先了解[《Pull Request (PR) 提交流程指南》](https://gitcode.com/Ascend/community/blob/master/docs/contributor/pr-guide.md) 和[PR最佳实践](#pr最佳实践)，掌握从Fork到提交、从代码审查到合并的完整PR流程，包括CI检查、标签要求和合并规范。
+提交PR前，请先了解《[Pull Request (PR) 提交流程指南](https://gitcode.com/Ascend/community/blob/master/docs/contributor/pr-guide.md)》 和[PR最佳实践](#pr最佳实践)，掌握从Fork到提交、从代码审查到合并的完整PR流程，包括CI检查、标签要求和合并规范。
 
 ### Issue
 
-提交Issue前，请先了解[《Issue 创建与处理指南》](https://gitcode.com/Ascend/community/blob/master/docs/contributor/issue-guide.md) ，学习如何有效创建、分类和管理Issue，包括问题报告、功能请求的规范格式。
+提交Issue前，请先了解《[Issue 创建与处理指南](https://gitcode.com/Ascend/community/blob/master/docs/contributor/issue-guide.md)》，学习如何有效创建、分类和管理Issue，包括问题报告、功能请求的规范格式。
 
 ### SIG会议
 
-   如果涉及patch、头文件宏、API接口等更新，需提交社区在SIG例会进行评审，社区定期例会与活动参见[会议日历](https://meeting.ascend.osinfra.cn/?sig=sig-MindSeriesSDK)。
+   如果涉及patch、头文件宏、API接口等更新，需提交社区在SIG例会上进行评审，社区定期例会与活动参见[会议日历](https://meeting.ascend.osinfra.cn/?sig=sig-MindSeriesSDK)。
 
 ## PR最佳实践
 
-1. **Fork仓库**：在GitCode平台代码仓库右上角点击"Fork"按钮，Fork一份源代码到个人仓
+1. **Fork仓库**：在GitCode平台代码仓库右上角点击"Fork"按钮，Fork一份源代码到个人仓。
 
 2. **克隆到本地**：
 
-   将Fork到个人仓的代码克隆到本地进行代码开发
+   将Fork到个人仓的代码克隆到本地进行代码开发。
 
    ```bash
    git clone https://gitcode.com/<your-username>/IndexSDK.git
@@ -84,7 +86,7 @@
 
 8. **社区评审**
 
-   如果涉及patch、头文件宏、API接口等更新，需提交社区在SIG例会进行评审，社区定期例会与活动参见[会议日历](https://meeting.ascend.osinfra.cn/?sig=sig-MindSeriesSDK)。
+   如果涉及patch、头文件宏、API接口等更新，需提交社区在SIG例会上进行评审，社区定期例会与活动参见[会议日历](https://meeting.ascend.osinfra.cn/?sig=sig-MindSeriesSDK)。
 
 ## 分支/Tag命名规则
 
@@ -99,13 +101,13 @@
 ## 参考
 
 - 开发规范<a id="dev-rule"></a>
-  - [《Ascend C++ 编码风格指南》](https://gitcode.com/Ascend/community/blob/master/docs/contributor/Ascend-cpp-coding-style-guide.md)
-  - [《Ascend Python 编码风格指南》](https://gitcode.com/Ascend/community/blob/master/docs/contributor/Ascend-python-coding-style-guide.md)
-  - [《Ascend Go 编码风格指南》](https://gitcode.com/Ascend/community/blob/master/docs/contributor/Ascend-go-coding-style-guide.md)
+  - 《[Ascend C++ 编码风格指南](https://gitcode.com/Ascend/community/blob/master/docs/contributor/Ascend-cpp-coding-style-guide.md)》
+  - 《[Ascend Python 编码风格指南](https://gitcode.com/Ascend/community/blob/master/docs/contributor/Ascend-python-coding-style-guide.md)》
+  - 《[Ascend Go 编码风格指南](https://gitcode.com/Ascend/community/blob/master/docs/contributor/Ascend-go-coding-style-guide.md)》
 - 安全编程指导<a id="sec-guide"></a>
-  - [《Ascend C++ 安全编程指南》](https://gitcode.com/Ascend/community/blob/master/docs/contributor/Ascend-cpp-secure-coding-guide.md)
-  - [《Ascend Python 安全编程指南》](https://gitcode.com/Ascend/community/blob/master/docs/contributor/Ascend-python-secure-coding-guide.md)
-  - [《Ascend Go 安全编程指南》](https://gitcode.com/Ascend/community/blob/master/docs/contributor/Ascend-go-secure-coding-guide.md)
-- [《Ascend安全编译选项指南(C&C++)》](https://gitcode.com/Ascend/community/blob/master/docs/contributor/Ascend-secure-compile-guide.md)
+  - 《[Ascend C++ 安全编程指南](https://gitcode.com/Ascend/community/blob/master/docs/contributor/Ascend-cpp-secure-coding-guide.md)》
+  - 《[Ascend Python 安全编程指南](https://gitcode.com/Ascend/community/blob/master/docs/contributor/Ascend-python-secure-coding-guide.md)》
+  - 《[Ascend Go 安全编程指南](https://gitcode.com/Ascend/community/blob/master/docs/contributor/Ascend-go-secure-coding-guide.md)》
+- 《[Ascend安全编译选项指南(C&C++)](https://gitcode.com/Ascend/community/blob/master/docs/contributor/Ascend-secure-compile-guide.md)》
 
 - 更多社区相关规范，请访问[Ascend社区community](https://gitcode.com/Ascend/community)

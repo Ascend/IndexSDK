@@ -9,7 +9,7 @@
 
 <table><tbody>
 <tr><td width="210" align="center" valign="middle">Member</td><td valign="middle">Type</td><td valign="middle">Description</td></tr>
-<tr><td width="210" align="center" valign="middle">deviceList</td><td valign="middle">std::vector\&lt;int&gt;</td><td valign="middle">Device-side device IDs. The <code>AscendIndexBinaryFlat</code> class supports only a single accelerator card of the Atlas inference products.</td></tr>
+<tr><td width="210" align="center" valign="middle">deviceList</td><td valign="middle">std::vector&lt;int&gt;</td><td valign="middle">Device-side device IDs. The <code>AscendIndexBinaryFlat</code> class supports only a single accelerator card of the Atlas inference products.</td></tr>
 <tr><td width="210" align="center" valign="middle">resourceSize</td><td valign="middle">int64_t</td><td valign="middle">Size of the device-side memory pool, in bytes. The default value is 1024 MB. The valid range is [1024*1024*1024, 32*1024*1024*1024]. For a base library with 10 million vectors, 5 GB is recommended.</td></tr>
 </tbody></table>
 

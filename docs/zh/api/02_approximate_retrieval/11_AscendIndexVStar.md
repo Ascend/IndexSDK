@@ -33,7 +33,7 @@
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>AscendIndexVStar(const std::vector&lt;int&gt;&amp; deviceList, bool verbose = false);</code></strong></td></tr>
 <tr><td width="140" align="center" valign="middle">功能描述</td><td valign="middle">AscendIndexVStar的构造函数，根据deviceList构造未知输入数据维度和超参的Index。</td></tr>
-<tr><td width="140" align="center" valign="middle">输入</td><td valign="middle"><strong><code>const std::vector&lt;int&gt;&amp; deviceList</code></strong>：device侧设备ID。<br><strong><code>bool verbose</code></strong>：是否开启“verbose”选项，开启后部分操作提供额外的打印提示。默认值为“false”。</td></tr>
+<tr><td width="140" align="center" valign="middle">输入</td><td valign="middle"><strong><code>const std::vector&lt;int&gt;&amp; deviceList</code></strong>：Device侧设备ID。<br><strong><code>bool verbose</code></strong>：是否开启“verbose”选项，开启后部分操作提供额外的打印提示。默认值为“false”。</td></tr>
 <tr><td width="140" align="center" valign="middle">输出</td><td valign="middle">无</td></tr>
 <tr><td width="140" align="center" valign="middle">返回值</td><td valign="middle">无</td></tr>
 <tr><td width="140" align="center" valign="middle">约束说明</td><td valign="middle">● “deviceList”需要为合法有效的设备ID，当前仅支持一个device设备。<br>● 使用此构造函数创建Index实例后，需要先调用“LoadIndex”加载事先落盘后的Index实例，然后再进行其他操作。</td></tr>
@@ -60,7 +60,7 @@
 <tr><td width="140" align="center" valign="middle">输入</td><td valign="middle"><strong><code>const std::string&amp; indexPath</code></strong>：数据文件路径；<br><strong><code>AscendIndexVStar* indexVStar</code></strong>：仅在调用“MultiSearch”接口场景使用，使所有Index共用第一个Index的码本。</td></tr>
 <tr><td width="140" align="center" valign="middle">输出</td><td valign="middle">无</td></tr>
 <tr><td width="140" align="center" valign="middle">返回值</td><td valign="middle"><strong><code>APP_ERROR</code></strong>：调用返回状态，具体请参见接口调用返回值参考。</td></tr>
-<tr><td width="140" align="center" valign="middle">约束说明</td><td valign="middle">● 用户应保证“indexPath”文件路径所在的目录存在，且执行用户对目录具有读权限；出于安全加固考虑，目录层级中不能含有软链接。<br>● indexVStar在“MultiSearch”场景下不能为空指针；在单Index场景下必须为空指针，若单Index场景下使用合法Index指针，则原Index码本将被参数Index实例码本替代。</td></tr>
+<tr><td width="140" align="center" valign="middle">约束说明</td><td valign="middle">● 用户应保证“indexPath”文件路径所在的目录存在，且执行用户对目录具有读权限；出于安全加固考虑，目录层级中不能含有软链接。<br>● indexVStar在“MultiSearch”场景下不能为空指针；在单Index场景下必须为空指针。（注意：若在单Index场景下传入非空指针，原Index码本将被参数Index实例码本替代，请务必遵守空指针要求。）</td></tr>
 </tbody></table>
 
 ## WriteIndex接口<a name="ZH-CN_TOPIC_0000002044351681"></a>
@@ -130,7 +130,7 @@
 <tr><td width="140" align="center" valign="middle">输入</td><td valign="middle"><strong><code>const std::vector&lt;float&gt;&amp; baseData</code></strong>：待添加进底库的特征向量。<br><strong><code>const std::vector&lt;int64_t&gt;&amp; ids</code></strong>：待添加底库映射ID的数组。</td></tr>
 <tr><td width="140" align="center" valign="middle">输出</td><td valign="middle">无</td></tr>
 <tr><td width="140" align="center" valign="middle">返回值</td><td valign="middle"><strong><code>APP_ERROR</code></strong>：调用返回状态，具体请参见接口调用返回值参考。</td></tr>
-<tr><td width="140" align="center" valign="middle">约束说明</td><td valign="middle">● “baseData”长度应该为n * dim，n为待添加进底库的向量数量，dim为向量维度。<br>● “ids”长度必须为n，用户需要根据自己的业务场景，保证“ids”的合法性，如底库中存在重复的ID，检索结果中的&quot;label&quot;将无法对应具体的底库向量。<br>● n∈[10000，1e8]。</td></tr>
+<tr><td width="140" align="center" valign="middle">约束说明</td><td valign="middle">● “baseData”长度应该为n * dim，n为待添加进底库的向量数量，dim为向量维度。<br>● “ids”长度必须为n，用户需要根据自己的业务场景，保证“ids”的合法性，如底库中存在重复的ID，检索结果中的“label”将无法对应具体的底库向量。<br>● n∈[10000，1e8]。</td></tr>
 </tbody></table>
 
 ## DeleteByIds接口<a name="ZH-CN_TOPIC_0000002044510701"></a>

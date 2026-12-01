@@ -13,7 +13,7 @@ AscendCloner接口的配置参数。
 <tr><td width="140" align="center" valign="middle">resourceSize</td><td valign="middle">int64_t</td><td valign="middle">资源池大小。</td></tr>
 <tr><td width="140" align="center" valign="middle">slim</td><td valign="middle">bool</td><td valign="middle">AscendClonerOptions成员变量，是否动态增加内存。默认为false。</td></tr>
 <tr><td width="140" align="center" valign="middle">filterable</td><td valign="middle">bool</td><td valign="middle">AscendClonerOptions成员变量，是否按照id进行过滤。默认为false。</td></tr>
-<tr><td width="140" align="center" valign="middle">indexMode</td><td valign="middle">uint32_t</td><td valign="middle">Index int8检索模式，默认值为0 （DEFAULT_MODE）。</td></tr>
+<tr><td width="140" align="center" valign="middle">indexMode</td><td valign="middle">uint32_t</td><td valign="middle">Index int8检索模式，默认值为0（DEFAULT_MODE）。</td></tr>
 <tr><td width="140" align="center" valign="middle">blockSize</td><td valign="middle">uint32_t</td><td valign="middle">配置Device侧的blockSize，默认值“BLOCK_SIZE”为16384 * 16 = 262144。</td></tr>
 </tbody></table>
 

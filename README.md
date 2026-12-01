@@ -13,16 +13,16 @@
 
 <span style="font-size:14px;">
 
-🔹 **[2026.09.30]**：🚀 [Index SDK 26.2.0 Release 版本发布](https://gitcode.com/Ascend/IndexSDK/releases/v26.2.0)<br>
-🔹 **[2026.07.31]**：🚀 [Index SDK 26.1.0 Release 版本发布](https://gitcode.com/Ascend/IndexSDK/releases/v26.1.0)<br>
-🔹 **[2026.04.25]**：🚀 [Index SDK 26.0.0 Release 版本发布](https://gitcode.com/Ascend/IndexSDK/releases/v26.0.0)<br>
-🔹 **[2025.12.30]**：🚀 Index SDK 开源发布<br>
+🔹 **[2026-09-30]**：🚀 [Index SDK 26.2.0 Release版本发布](https://gitcode.com/Ascend/IndexSDK/releases/v26.2.0)<br>
+🔹 **[2026-07-31]**：🚀 [Index SDK 26.1.0 Release版本发布](https://gitcode.com/Ascend/IndexSDK/releases/v26.1.0)<br>
+🔹 **[2026-04-25]**：🚀 [Index SDK 26.0.0 Release版本发布](https://gitcode.com/Ascend/IndexSDK/releases/v26.0.0)<br>
+🔹 **[2025-12-30]**：🚀 Index SDK开源发布<br>
 
 </span>
 
 ## ℹ️ 简介
 
-Index SDK是基于Faiss开发的昇腾NPU异构检索加速框架，针对高维空间中的海量数据，提供高性能的检索，采用与Faiss风格一致的C++语言，结合TBE，Ascendc算子开发，支持ARM和x86_64平台。用户可以在此框架上实现面向应用场景的检索系统。
+Index SDK是基于Faiss开发的昇腾NPU异构检索加速框架，针对高维空间中的海量数据，提供高性能的检索，采用与Faiss风格一致的C++语言，结合TBE，AscendC算子开发，支持ARM和x86_64平台。用户可以在此框架上实现面向应用场景的检索系统。
 
 <img src="./docs/zh/figures/full_view.svg" width="1200"/>
 
@@ -30,13 +30,13 @@ Index SDK是基于Faiss开发的昇腾NPU异构检索加速框架，针对高维
 
 | 功能 | 描述 | 接口 |
 | --- | --- | --- |
-| [全量检索](./docs/zh/05_user_guide.md#全量检索) | 支持Flat、Int8Flat等索引类型，对大规模数据集进行精确检索 | [链接](./docs/zh/api/01_full_retrieval/01_AscendIndex.md#ascendindex) |
-| [近似检索](./docs/zh/05_user_guide.md#近似检索) | 支持IVF、二值化检索等索引类型，提供高效的近似检索能力 | [链接](./docs/zh/api/02_approximate_retrieval/01_AscendIndexBinaryFlat.md#ascendindexbinaryflat) |
-| [属性过滤](./docs/zh/05_user_guide.md#属性过滤检索) | 支持时空库检索，通过属性过滤器对底库进行筛选，提高检索精度 | [链接](./docs/zh/api/03_attribute_filtering-based_retrieval/01_AscendIndexTS.md#ascendindexts) |
-| [批量检索](./docs/zh/05_user_guide.md#多Index批量检索) | 支持从多个Index库同时执行检索，合并返回TopK结果 | [链接](./docs/zh/api/04_multi-index_batch_retrieval/01_multi-index_batch_retrieval.md#多index批量检索) |
-| [其他功能](./docs/zh/05_user_guide.md#其他功能) | 创建降维对象、提供NPU与CPU之间的索引数据拷贝等功能 | [链接](./docs/zh/api/05_more_functions/01_IReduction.md#ireduction) |
-| [未使用接口](./docs/zh/api/06_unused_apis/01_unused_apis.md#未使用接口) | 列出当前仅供内部调用、后续将废弃且不建议用户使用的接口 | [链接](./docs/zh/api/06_unused_apis/01_unused_apis.md)|
-| [接口调用返回值参考](./docs/zh/api/07_return_code_reference/01_return_code_reference.md#接口调用返回值参考) | 提供 Device 侧接口调用返回码及含义说明，便于定位 ACL、参数、索引初始化、超时等错误 | [链接](./docs/zh/api/07_return_code_reference/01_return_code_reference.md)|
+| [全量检索](./docs/zh/05_user_guide.md#全量检索) | 支持Flat、Int8Flat等索引类型，对大规模数据集进行精确检索 | [API参考-全量检索](./docs/zh/api/01_full_retrieval/01_AscendIndex.md#ascendindex) |
+| [近似检索](./docs/zh/05_user_guide.md#近似检索) | 支持IVF、二值化检索等索引类型，提供高效的近似检索能力 | [API参考-近似检索](./docs/zh/api/02_approximate_retrieval/01_AscendIndexBinaryFlat.md#ascendindexbinaryflat) |
+| [属性过滤](./docs/zh/05_user_guide.md#属性过滤检索) | 支持时空库检索，通过属性过滤器对底库进行筛选，提高检索精度 | [API参考-属性过滤](./docs/zh/api/03_attribute_filtering-based_retrieval/01_AscendIndexTS.md#ascendindexts) |
+| [批量检索](./docs/zh/05_user_guide.md#多Index批量检索) | 支持从多个Index库同时执行检索，合并返回TopK结果 | [API参考-批量检索](./docs/zh/api/04_multi-index_batch_retrieval/01_multi-index_batch_retrieval.md#多index批量检索) |
+| [其他功能](./docs/zh/05_user_guide.md#其他功能) | 创建降维对象、提供NPU与CPU之间的索引数据拷贝等功能 | [API参考-其他功能](./docs/zh/api/05_more_functions/01_IReduction.md#ireduction) |
+| [未使用接口](./docs/zh/api/06_unused_apis/01_unused_apis.md#未使用接口) | 列出当前仅供内部调用、后续将废弃且不建议用户使用的接口 | [API参考-未使用接口](./docs/zh/api/06_unused_apis/01_unused_apis.md)|
+| [接口调用返回值参考](./docs/zh/api/07_return_code_reference/01_return_code_reference.md#接口调用返回值参考) | 提供 Device 侧接口调用返回码及含义说明，便于定位 ACL、参数、索引初始化、超时等错误 | [API参考-接口调用返回值参考](./docs/zh/api/07_return_code_reference/01_return_code_reference.md)|
 
 ## 🚀 快速入门
 
@@ -44,7 +44,7 @@ Index SDK提供了一个简单的样例，帮助用户快速体验Index SDK检�
 
 ## 📦 安装指南
 
-Index SDK 支持离线安装、镜像安装、源码安装三种方式，详情可查看《[安装指南](./docs/zh/04_installation_guide.md)》。
+Index SDK支持离线安装、镜像安装、源码安装三种方式，详情可查看《[安装指南](./docs/zh/04_installation_guide.md)》。
 
 ## 📘 使用指南
 
@@ -83,6 +83,6 @@ Index SDK是基于Faiss开发的昇腾NPU异构检索加速框架，面向高维
 | 资源 | 说明 |
 |:--|:--|
 | [FAQ](./docs/zh/07_faq.md) | 常见问题解答与使用答疑 |
-| [创建Issue](https://gitcode.com/Ascend/IndexSDK/issues/create/choose) | 提交 Bug、需求或建议 |
+| [创建Issue](https://gitcode.com/Ascend/IndexSDK/issues/create/choose) | 提交Bug、需求或建议 |
 | [社区任务](https://gitcode.com/Ascend/IndexSDK/issues/14) | 查看和认领社区任务 |
 | [会议日历](https://meeting.ascend.osinfra.cn/?sig=sig-MindSeriesSDK) | 社区定期例会与活动日程 |

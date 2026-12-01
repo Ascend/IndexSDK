@@ -1,8 +1,10 @@
 # 安装部署
 
+本文档介绍Index SDK的安装部署，涵盖离线安装、镜像安装、源码安装三种安装方式及依赖安装、升级与卸载操作，适用于需要完成Index SDK部署与使用的开发者。
+
 ## 安装说明
 
-Index SDK 支持[离线安装](#离线安装)、[镜像安装](#镜像安装)、[源码安装](#源码安装)三种方式。
+Index SDK支持[离线安装](#离线安装)、[镜像安装](#镜像安装)、[源码安装](#源码安装)三种方式。
 
 若采用离线安装或源码安装，请首先[安装相关依赖](#安装依赖说明)，若采用镜像安装请跳过该步骤。
 
@@ -16,7 +18,7 @@ Index SDK 支持[离线安装](#离线安装)、[镜像安装](#镜像安装)、
 
 ### 安装 NPU 驱动固件和 CANN
 
-请参考《[CANN 快速安装](https://www.hiascend.com/cann/download)》，选择 CANN 9.1.0 及对应驱动版本安装昇腾 NPU 驱动固件 和 CANN 软件（包含Toolkit和ops包），并配置环境变量。
+请参考《[CANN 快速安装](https://www.hiascend.com/cann/download)》，选择CANN 9.1.0及对应驱动版本安装昇腾NPU驱动固件和CANN软件（包含Toolkit和ops包），并配置环境变量。
 
 > [!NOTE]
 > 安装 CANN 和安装 Index SDK 的用户需为同一用户，建议为普通用户。
@@ -43,7 +45,7 @@ python3 --version
 
 若分别返回如下信息，说明相应软件已安装（以下回显仅为示例，请以实际情况为准）。
 
-```bash
+```output
 gcc 7.5.0
 gfortran 7.5.0
 cmake version 3.24.0
@@ -121,7 +123,9 @@ Python 安装好后，pip 所需依赖名称、对应版本及获取建议请参
 **安装须知**
 
 - 请在安装 Faiss 之前，先完成上一节 OpenBLAS 的安装。
-- Index SDK 构建脚本默认构建基于 Faiss 1.10.x 的单版本业务动态库。如果需要使用 IVFRaBitQ/RaBitQ 等依赖 Faiss 1.14 的特性，可指定构建基于 Faiss 1.14.1 的单版本业务动态库（使用时需对应链接 Faiss 1.14.1 的业务动态库、头文件和 libfaiss.so）；如果需要同时兼容 Faiss 1.10.x 和 Faiss 1.14.1，可在构建时开启多版本业务动态库共存。使用非 IVFRaBitQ/RaBitQ 特性且需要兼容老环境时，可选择 Faiss 1.10.x 版本业务动态库。
+- Index SDK 构建脚本默认构建基于 Faiss 1.10.x 的单版本业务动态库。
+    - 如果需要使用 IVFRaBitQ/RaBitQ 等依赖 Faiss 1.14 的特性，可指定构建基于 Faiss 1.14.1 的单版本业务动态库（使用时需对应链接 Faiss 1.14.1 的业务动态库、头文件和 libfaiss.so）。
+    - 如果需要同时兼容 Faiss 1.10.x 和 Faiss 1.14.1，可在构建时开启多版本业务动态库共存。使用非 IVFRaBitQ/RaBitQ 特性且需要兼容老环境时，可选择 Faiss 1.10.x 版本业务动态库。
 - 推荐将不同 Faiss 版本安装到相互独立的目录，例如 `/usr/local/faiss1.10.0` 和 `/usr/local/faiss1.14.1`。不建议通过覆盖 `/usr/local/lib/libfaiss.so` 切换版本，用户编译和运行程序时应通过 `-I`、`-L` 和 `LD_LIBRARY_PATH` 显式选择需要的 Faiss 版本。
 - Faiss 安装路径采用平级结构（如 `/usr/local/faiss1.10.0`、`/usr/local/faiss1.14.1`），并通过软链接 `/usr/local/faiss` 指向当前使用的版本。安装完成后执行 `ln -sf /usr/local/faiss1.10.0 /usr/local/faiss` 创建默认软链接（默认指向 Faiss 1.10.0）；需要切换到 Faiss 1.14.1 时执行 `ln -sf /usr/local/faiss1.14.1 /usr/local/faiss`。后续文档中引用 Faiss 路径时统一使用 `/usr/local/faiss`（如 `/usr/local/faiss/include`、`/usr/local/faiss/lib`），不再写死版本号。
 - 此处仅提供 Faiss v1.10.0 的安装参考，具体安装步骤请以实际 Faiss 版本和环境为准。
@@ -213,7 +217,7 @@ Python 安装好后，pip 所需依赖名称、对应版本及获取建议请参
 
 6. 配置系统库查找路径的环境变量。
 
-    动态链接依赖 Faiss 的程序在运行时需要知道 Faiss 动态库所在路径，需要在 Faiss 的库目录加入 `LD_LIBRARY_PATH` 环境变量。
+    动态链接依赖 Faiss 的程序在运行时需要知道 Faiss 动态库所在路径，需要在 Faiss 的库目录中加入 `LD_LIBRARY_PATH` 环境变量。
 
     ```bash
     # 配置/etc/profile
@@ -235,7 +239,7 @@ Python 安装好后，pip 所需依赖名称、对应版本及获取建议请参
 > [!NOTE]
 > 如果在 openEuler 系统中编译 Faiss 后报错，请参见[链接 libfaiss.so 时，返回 undefined reference 错误](./07_faq.md#链接libfaissso时返回undefined-reference错误)解决。
 
-#### 安装 AscendMiniOs（可选）
+#### 安装 AscendMiniOS（可选）
 
 除了前述依赖外，还需要根据是否需要使用 ILFlat 算法选择安装**开放态场景包**。
 
@@ -291,7 +295,7 @@ unzip Ascend-cann-device-sdk_{version}_linux-{arch}.zip
     - **若用户未指定安装路径**，软件会默认安装到以下路径：
         - 若使用 root 用户安装，默认安装路径为：`/usr/local/Ascend`。
         - 若使用非 root 用户安装，则默认安装路径为：`${HOME}/Ascend`，${HOME} 指用户目录。
-    - **若用户指定安装路径**，则通过配置--install-path 指定。
+    - **若用户指定安装路径**，则通过配置--install-path 参数指定。
 
 6. 执行安装命令。
 
@@ -307,7 +311,7 @@ unzip Ascend-cann-device-sdk_{version}_linux-{arch}.zip
 <tr><td width="270" valign="middle">--info</td><td valign="middle">查询包构建信息。</td></tr>
 <tr><td width="270" valign="middle">--list</td><td valign="middle">查询文件列表。</td></tr>
 <tr><td width="270" valign="middle">--check</td><td valign="middle">查询包完整性。</td></tr>
-<tr><td width="270" valign="middle">--quiet | -q</td><td valign="middle">可选参数，表示静默安装。使用该参数，减少人机交互的信息的打印。</td></tr>
+<tr><td width="270" valign="middle">--quiet | -q</td><td valign="middle">可选参数，表示静默安装。使用该参数，减少人机交互信息的打印。</td></tr>
 <tr><td width="270" valign="middle">--nox11</td><td valign="middle">废弃接口，无实际作用。</td></tr>
 <tr><td width="270" valign="middle">--noexec</td><td valign="middle">解压软件包到当前目录，但不执行安装脚本。配套--extract=&lt;path&gt;使用，格式为：--noexec --extract=&lt;path&gt;。</td></tr>
 <tr><td width="270" valign="middle">--extract=&lt;path&gt;</td><td valign="middle">解压软件包中文件到指定目录。可配套--noexec、--install、--upgrade之一参数使用。</td></tr>
@@ -340,13 +344,13 @@ Index SDK 多版本 run 包在安装时支持选择激活不同 Faiss ABI 版本
 
 命令执行后返回如下信息，则表示特征检索包安装成功。
 
-```bash
+```output
 Install package successfully.
 ```
 
 多版本 run 包安装完成后，软件包会根据 `--faiss-version` 配置以下软链接：
 
-```bash
+```output
 mxIndex/host/lib/libascendfaiss.so -> faiss1.1x/libascendfaiss.so
 mxIndex/host/lib/libascendsearch.so -> faiss1.1x/libascendsearch.so
 mxIndex/include/faiss -> faiss1.1x/faiss
@@ -377,7 +381,7 @@ export LD_LIBRARY_PATH=/usr/local/Ascend/mxIndex/host/lib:/usr/local/faiss/lib:$
 
 在进行源码编译安装时，除了前述依赖外，还需要根据是否需要使用 ILFlat 算法选择安装**开放态场景包**。
 
-- 如不需要，请在编译前将 `feature_retrieval/src/ascendfaiss/CMakeLists.txt` 中 `BUILD_ASCENDDEVICE` 选项设为 `OFF`，并注释 38 行 `# ASCEND_MINIOS_HOME`；
+- 如不需要，请在编译前将 `feature_retrieval/src/ascendfaiss/CMakeLists.txt` 中 `BUILD_ASCENDDEVICE` 选项设为 `OFF`，并注释 38 行 `# ASCEND_MINIOS_HOME`。
 
 ```bash
 # 将 BUILD_ASCENDDEVICE 默认值改为 OFF
@@ -416,7 +420,7 @@ bash build/build.sh
 ```
 
 <table><tbody>
-<tr><td width="270" align="center" valign="middle"><strong>参数名</strong></td><td align="center" valign="middle"><strong>参数说明</strong></td></tr>
+<tr><td width="270" align="center" valign="middle"><strong>参数名称</strong></td><td align="center" valign="middle"><strong>说明</strong></td></tr>
 <tr><td width="270" valign="middle">--upgrade</td><td valign="middle">特征检索软件包升级操作命令，将特征检索升级到安装包所包含的 Index SDK 版本。</td></tr>
 <tr><td width="270" valign="middle">--platform=*&lt;npu_type&gt;*</td><td valign="middle">对应昇腾 AI 处理器类型。<br>● 使用 Atlas推理系列产品请输入 <code>310P</code>。<br>● 使用 Atlas 800I A3超节点服务器请输入 <code>A3</code>。<br>● 使用 Atlas A2推理系列产品，请在安装昇腾 AI 处理器的服务器执行 <code>npu-smi info</code> 命令进行查询，将查询到的 <code>Name</code> 最后一位数字删掉，即是 --platform 的取值。<br>● 使用 Ascend 950PR系列产品请输入 <code>Ascend950PR</code>。</td></tr>
 <tr><td width="270" valign="middle">--install-path=*&lt;path&gt;*</td><td valign="middle">（可选）自定义特征检索软件包安装根目录。如未设置，默认为 <code>/usr/local/Ascend</code>。如使用自定义目录安装，建议在升级操作时使用该参数。</td></tr>
@@ -425,7 +429,7 @@ bash build/build.sh
 
 命令执行后返回如下信息，则表示特征检索包升级成功，注意参考[离线安装](#离线安装)设置环境变量LD_LIBRARY_PATH。
 
-```bash
+```output
 Upgrade package successfully.
 ```
 

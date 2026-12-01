@@ -1,5 +1,7 @@
 # 使用指导
 
+本文档介绍Index SDK算子生成，指导用户设置算子相关的环境变量并生成算法所需要的算子。
+
 ## 生成算子<a name="ZH-CN_TOPIC_0000001985832236"></a>
 
 安装Index SDK后，需要依照本章节的指导，设置算子相关的环境变量，并生成算法所需要的算子。
@@ -29,10 +31,10 @@
     |modelpath|算子om文件存放目录。编译好算子之后，可将om文件放置于此文件夹。（可选）|
     |ops|包含custom_opp_\<arch>.run脚本，用于检索算法算子安装。|
     |script|包含卸载脚本uninstall.sh，用于卸载Index SDK安装包。|
-    |tools|包含用于算子生成python脚本。|
+    |tools|包含用于算子生成的Python脚本。|
     |version.info|包含版本相关信息。|
 
-2. 进入“ops”目录，编译算子前需要设置“ASCEND\_HOME”、“ASCEND\_VERSION”和“ASCEND\_OPP\_PATH”环境变量，默认分别为\~/Ascend、\~/ascend-toolkit/latest和\~/Ascend/ascend-toolkit/latest/opp。
+2. 进入“ops”目录，编译算子前需要设置“ASCEND\_HOME”、“ASCEND\_VERSION”和“ASCEND\_OPP\_PATH”环境变量，默认分别为\~/Ascend、\~/Ascend/ascend-toolkit/latest和\~/Ascend/ascend-toolkit/latest/opp。
 
     ```bash
     export ASCEND_HOME=~/Ascend
@@ -63,7 +65,7 @@
 
     执行脚本命令时，支持同时输入可选参数，如[表 custom\_opp\__\{arch\}_.run参数说明](#table38211859291)所示。
 
-    **表 2**  custom\_opp\__\{arch\}_.run参数说明<a id="table38211859291"></a>
+    **表 2**  custom\_opp\_\{arch\}_.run参数说明<a id="table38211859291"></a>
 
     |参数名称|说明|
     |--|--|
@@ -84,13 +86,13 @@
 
 4. 进入“tools”目录，生成所需算子。生成算子之前，需要先确认已经安装CANN的相关依赖。
     - 只生成使用的算法所需要的算子：先参考[算法介绍](#算法介绍)章节，确认算法所需要生成的算子后，再参考[自定义算子介绍](#自定义算子介绍)章节，生成对应的算子。
-    - 批量生成所有算法的算子，方法如[表 批量生成算子](#table03891576018)所示。
+    - 批量生成所有算法的算子，方法如[表3 批量生成算子](#table03891576018)所示。
 
         **表 3**  批量生成算子<a id="table03891576018"></a>
 
         <table><tbody>
         <tr><td width="140" align="center" valign="middle">用法</td><td valign="middle"><strong>python3 run_generate_model.py</strong> -m &lt;mode&gt; -t &lt;npu_type&gt; -p &lt;pipeline&gt; -pool &lt;pool_size&gt;</td></tr>
-        <tr><td width="140" align="center" valign="middle">参数名称</td><td valign="middle">&lt;mode&gt;：算法模式，&lt;mode&gt;支持ALL以及Flat，SQ8，IVFSQ8，INT8中的一种或多种，多种之间用逗号隔开，如：<strong>python3 run_generate_model.py</strong> <strong>-m Flat,IVFSQ8</strong>。默认全选，可以直接执行<strong>python3 run_generate_model.py</strong>。<br>&lt;npu_type&gt;：*npu_type*表示芯片名称。<br>● 对于Atlas推理系列产品，可在安装昇腾AI处理器的服务器执行<strong>npu-smi info</strong>命令进行查询，将查询到的“Name”最后一位数字删除，即是npu_type的取值。<br>● 对于Atlas 800I A2推理服务器，可在安装昇腾AI处理器的服务器执行<strong>npu-smi info</strong>命令进行查询，查询到的“Name”即是npu_type的取值。<br>● 对于Atlas 800I A3超节点服务器，可以通过<strong>npu-smi info -t board -i 0 -c 0</strong>命令进行查询，获取<strong>NPU Name</strong>信息，910_<strong>NPU Name</strong>即是npu_type的取值。<br>&lt;pipeline&gt;：是否使用多线程并行流水生成算子模型，默认为true。设置为true时，使用默认的pool_size的值为32。<br>&lt;pool_size&gt;：批量生成算子多进程调度的进程池大小。<br>--help | -h：查询帮助信息。</td></tr>
+        <tr><td width="140" align="center" valign="middle">参数名称</td><td valign="middle">&lt;mode&gt;：算法模式，&lt;mode&gt;支持ALL以及Flat，SQ8，IVFSQ8，INT8中的一种或多种，多种之间用逗号隔开，如：<strong>python3 run_generate_model.py</strong> <strong>-m Flat,IVFSQ8</strong>。默认全选，可以直接执行<strong>python3 run_generate_model.py</strong>。<br>&lt;npu_type&gt;：*npu_type*表示芯片名称。<br>● 对于Atlas推理系列产品，可在安装昇腾AI处理器的服务器执行<strong>npu-smi info</strong>命令进行查询，将查询到的“Name”最后一位数字删除，即是npu_type的取值。<br>● 对于Atlas 800I A2推理服务器，可在安装昇腾AI处理器的服务器执行<strong>npu-smi info</strong>命令进行查询，查询到的“Name”即是npu_type的取值。<br>● 对于Atlas 800I A3超节点服务器，可以通过<strong>npu-smi info -t board -i 0 -c 0</strong>命令进行查询，获取<strong>NPU Name</strong>信息，910_<strong>NPU Name</strong>即是npu_type的取值。<br>&lt;pipeline&gt;：是否使用多线程并行流水生成算子模型，默认为true。设置为true时，使用默认的pool_size值为32。<br>&lt;pool_size&gt;：批量生成算子多进程调度的进程池大小。<br>--help | -h：查询帮助信息。</td></tr>
         <tr><td width="140" align="center" valign="middle">说明</td><td valign="middle">● 执行此命令，用户可以得到多组算子模型文件。执行命令前，用户需要更改当前目录下的para_table.xml文件，将所需的参数填入表中。<br>● 1 ≤ pool_size ≤ 32</td></tr>
         </tbody></table>
 
@@ -151,10 +153,10 @@
 <tr><td valign="middle"><a href="./api/02_approximate_retrieval/01_AscendIndexBinaryFlat.md#ascendindexbinaryflat">AscendIndexBinaryFlat</a></td><td valign="middle">● 特征类型：uint8二值化特征<br>● 特征维度：256, 512, 1024<br>● 距离类型：Hamming和IP<br>● 计算精度：高<br>● Device内存占用：低<br>● 适应场景：AscendIndexBinaryFlat类继承自Faiss的IndexBinary类，用于二值化特征检索。对内存占用要求较低，性能要求较高的场景。<br>● 仅支持Atlas推理系列产品</td><td valign="middle">● <a href="#binaryflat">BinaryFlat</a><br>● <a href="#aicpu">AICPU</a></td><td width="100" align="center" valign="middle"><a href="https://gitcode.com/Ascend/mindsdk-referenceapps/blob/master/IndexSDK/TestAscendIndexBinaryFlat.cpp">链接</a></td></tr>
 <tr><td valign="middle"><a href="./api/02_approximate_retrieval/11_AscendIndexVStar.md#ascendindexvstar">AscendIndexVStar</a></td><td valign="middle">● 特征类型：FP32<br>● 特征维度：128, 256, 512, 1024<br>● 距离类型：L2<br>● 计算精度：中<br>● Device内存占用：低（压缩特征）<br>● 适应场景：适用于千万级底库（大库容），对性能要求较高，对精度损失有容忍的近似检索场景。<br>● 仅支持Atlas推理系列产品</td><td valign="middle">● VStar业务算子<br>● VStar AICPU算子<br>● VStar训练算子（仅在需要通过训练生成码本文件时才使用到）<br>请参见<a href="#vstar">VSTAR</a>。</td><td width="100" align="center" valign="middle"><a href="https://gitcode.com/Ascend/mindsdk-referenceapps/blob/master/IndexSDK/TestAscendIndexVStar.cpp">链接</a></td></tr>
 <tr><td valign="middle"><a href="./api/02_approximate_retrieval/12_AscendIndexGreat.md#ascendindexgreat">AscendIndexGreat</a></td><td valign="middle">● 特征类型：FP32<br>● 特征维度：128, 256, 512, 1024<br>● 距离类型：L2<br>● 计算精度：中<br>● Device内存占用：低（压缩特征）<br>● 适应场景：适用于千万级底库（大库容），对性能要求较高，对精度损失有容忍的近似检索场景。<br>● 仅支持Atlas推理系列产品。（当mode为AKMode时，才需要生成算子）</td><td valign="middle">● VStar业务算子<br>● VStar AICPU算子<br>● VStar训练算子（仅在需要通过训练生成码本文件时才使用到）<br>请参见<a href="#vstar">VSTAR</a>。</td><td width="100" align="center" valign="middle"><a href="https://gitcode.com/Ascend/mindsdk-referenceapps/blob/master/IndexSDK/TestAscendIndexGreat.cpp">链接</a></td></tr>
-<tr><td valign="middle"><a href="./api/02_approximate_retrieval/14_AscendIndexIVFFlat.md#ascendindexivfflat">AscendIndexIVFFlat</a></td><td valign="middle">● 特征类型：FP32<br>● 特征维度：128<br>● 距离类型：IP<br>● 计算精度：中<br>● Device内存占用：中<br>● 适应场景：适用于亿级底库（大库容），对性能要求较高，对精度损失有容忍的近似检索场景。<br>● 仅支持Atlas A2推理系列产品, Atlas A3推理系列产品和Ascend 950PR系列产品</td><td valign="middle">● <a href="#aicpu">AICPU</a><br>● <a href="#ivfflat">IVFFLAT</a></td><td width="100" align="center" valign="middle"><a href="https://gitcode.com/Ascend/mindsdk-referenceapps/blob/master/IndexSDK/TestAscendIndexIVFFlat.cpp">链接</a></td></tr>
+<tr><td valign="middle"><a href="./api/02_approximate_retrieval/14_AscendIndexIVFFlat.md#ascendindexivfflat">AscendIndexIVFFlat</a></td><td valign="middle">● 特征类型：FP32<br>● 特征维度：128<br>● 距离类型：IP<br>● 计算精度：中<br>● Device内存占用：中<br>● 适应场景：适用于亿级底库（大库容），对性能要求较高，对精度损失有容忍的近似检索场景。<br>● 仅支持Atlas A2推理系列产品、Atlas A3推理系列产品和Ascend 950PR系列产品</td><td valign="middle">● <a href="#aicpu">AICPU</a><br>● <a href="#ivfflat">IVFFLAT</a></td><td width="100" align="center" valign="middle"><a href="https://gitcode.com/Ascend/mindsdk-referenceapps/blob/master/IndexSDK/TestAscendIndexIVFFlat.cpp">链接</a></td></tr>
 <tr><td valign="middle"><a href="./api/02_approximate_retrieval/15_AscendIndexIVFPQ.md#ascendindexivfpq">AscendIndexIVFPQ</a></td><td valign="middle">● 特征类型：FP32<br>● 特征维度：128<br>● 距离类型：L2<br>● 计算精度：中（近似检索）<br>● Device内存占用：低（基于PQ编码压缩向量）<br>● 适应场景：适用于亿级底库（大库容），对吞吐和时延要求较高，可接受一定精度损失的近似检索场景。<br>● 仅支持Ascend 950PR系列产品</td><td valign="middle">● <a href="#aicpu">AICPU</a><br>● <a href="#ivfpq">IVFPQ</a></td><td width="100" align="center" valign="middle"><a href="https://gitcode.com/Ascend/mindsdk-referenceapps/blob/master/IndexSDK/TestAscendIndexIVFPQ.cpp">链接</a></td></tr>
-<tr><td valign="middle"><a href="./api/02_approximate_retrieval/16_AscendIndexIVFRaBitQ.md#ascendindexivfrabitq">AscendIndexIVFRaBitQ</a></td><td valign="middle">● 特征类型：FP32<br>● 特征维度：128<br>● 距离类型：L2 &amp; IP<br>● 计算精度：中<br>● Device内存占用：低（压缩特征）<br>● 适应场景：适用于亿级底库（大库容），对性能要求较高，对精度损失有容忍的近似检索场景。<br>● 仅支持Atlas A2推理系列产品, Atlas A3推理系列产品 和Ascend 950PR系列产品</td><td valign="middle">● <a href="#aicpu">AICPU</a><br>● <a href="#ivfrabitq">IVFRaBitQ</a></td><td width="100" align="center" valign="middle"><a href="https://gitcode.com/Ascend/mindsdk-referenceapps/blob/master/IndexSDK/TestAscendIndexIVFRabitQ.cpp">链接</a></td></tr>
-<tr><td valign="middle"><a href="./api/02_approximate_retrieval/18_AscendIndexCagra.md#ascendindexcagra">AscendIndexCagra</a></td><td valign="middle">● 特征类型：FP32<br>● 特征维度：64, 128, 256, 512<br>● 距离类型：L2<br>● 计算精度：中<br>● Device内存占用：低（RabitQ量化压缩）<br>● 适应场景：基于图检索的近似最近邻搜索，适用于亿级底库（大库容），对性能要求较高，对精度损失有容忍的近似检索场景。<br>● 仅支持Ascend 950 PR系列产品</td><td valign="middle">● <a href="#cagra">Cagra</a></td><td width="100" align="center" valign="middle"><a href="../../examples/TestAscendIndexCagra.cpp">链接</a></td></tr>
+<tr><td valign="middle"><a href="./api/02_approximate_retrieval/16_AscendIndexIVFRaBitQ.md#ascendindexivfrabitq">AscendIndexIVFRaBitQ</a></td><td valign="middle">● 特征类型：FP32<br>● 特征维度：128<br>● 距离类型：L2 &amp; IP<br>● 计算精度：中<br>● Device内存占用：低（压缩特征）<br>● 适应场景：适用于亿级底库（大库容），对性能要求较高，对精度损失有容忍的近似检索场景。<br>● 仅支持Atlas A2推理系列产品、Atlas A3推理系列产品 和Ascend 950PR系列产品</td><td valign="middle">● <a href="#aicpu">AICPU</a><br>● <a href="#ivfrabitq">IVFRaBitQ</a></td><td width="100" align="center" valign="middle"><a href="https://gitcode.com/Ascend/mindsdk-referenceapps/blob/master/IndexSDK/TestAscendIndexIVFRabitQ.cpp">链接</a></td></tr>
+<tr><td valign="middle"><a href="./api/02_approximate_retrieval/18_AscendIndexCagra.md#ascendindexcagra">AscendIndexCagra</a></td><td valign="middle">● 特征类型：FP32<br>● 特征维度：64, 128, 256, 512<br>● 距离类型：L2<br>● 计算精度：中<br>● Device内存占用：低（RabitQ量化压缩）<br>● 适应场景：基于图检索的近似最近邻搜索，适用于亿级底库（大库容），对性能要求较高，对精度损失有容忍的近似检索场景。<br>● 仅支持Ascend 950PR系列产品</td><td valign="middle">● <a href="#cagra">Cagra</a></td><td width="100" align="center" valign="middle"><a href="../../examples/TestAscendIndexCagra.cpp">链接</a></td></tr>
 </tbody></table>
 
 ### 属性过滤检索<a name="ZH-CN_TOPIC_0000001649689168"></a>
@@ -216,7 +218,7 @@
 - [VStar算子](#vstar)：得到VStar算法所需的业务算子、AICPU算子。
 - [IVFFLAT](#ivfflat)：得到IVFFLAT算法一级二级所需的距离算子。
 - [IVFPQ算子](#ivfpq)：得到IVFPQ算法一级二级三级所需的距离算子。
-- [IVFRaBitQ算子](#ivfrabitq): 得到IVFRaBitQ所需的算子。
+- [IVFRaBitQ算子](#ivfrabitq)：得到IVFRaBitQ所需的算子。
 - [Cagra算子](#cagra)：得到Cagra图检索算法所需的算子。
 
 ### 算子生成说明<a name="ZH-CN_TOPIC_0000001456695052"></a>
@@ -226,7 +228,7 @@
 <a name="table3955133174816"></a>
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">用法</td><td valign="middle"><strong><code>python3 flat_generate_model.py -d &lt;dim&gt; --cores &lt;core_num&gt; -p &lt;process_id&gt; -pool &lt;pool_size&gt; -t &lt;npu_type&gt;</code></strong></td></tr>
-<tr><td width="140" align="center" valign="middle">参数名称</td><td valign="middle">&lt;dim&gt;：特征向量维度D，默认值为“512”。<br>&lt;core_num&gt;：昇腾AI处理器AI Core的个数，默认值为“8”。无需设置。<br>&lt;process_id&gt;：批量生成算子多进程调度的进程ID，默认值为“0”，无需设置。<br>&lt;pool_size&gt;：批量生成算子多进程调度的进程池大小，默认值为“10”。<br>&lt;npu_type&gt;：硬件形态，当前&lt;npu_type&gt;支持Atlas推理系列产品，Atlas A2推理系列产品，Atlas A3推理系列产品和Ascend 950PR系列产品，默认值为&quot;310P&quot;。<br>● 对于Atlas推理系列产品，可在安装昇腾AI处理器的服务器执行<strong><code>npu-smi info</code></strong>命令进行查询，将查询到的“Name”最后一位数字删除，即是npu_type的取值。<br>● 对于Atlas 800I A2推理服务器，可在安装昇腾AI处理器的服务器执行<strong><code>npu-smi info</code></strong>命令进行查询，查询到的“Name”即是npu_type的取值。<br>● 对于Atlas 800I A3超节点服务器，可以通过<strong><code>npu-smi info -t board -i 0 -c 0</code></strong>命令进行查询，获取<strong><code>NPU Name</code></strong>信息，910_<strong><code>NPU Name</code></strong>即是npu_type的取值。<br>● 对于Ascend 950PR系列产品请将npu_type设置为“Ascend950PR”。<br>--help | -h：查询帮助信息。</td></tr>
+<tr><td width="140" align="center" valign="middle">参数名称</td><td valign="middle">&lt;dim&gt;：特征向量维度D，默认值为“512”。<br>&lt;core_num&gt;：昇腾AI处理器AI Core的个数，默认值为“8”。无需设置。<br>&lt;process_id&gt;：批量生成算子多进程调度的进程ID，默认值为“0”，无需设置。<br>&lt;pool_size&gt;：批量生成算子多进程调度的进程池大小，默认值为“10”。<br>&lt;npu_type&gt;：硬件形态，当前&lt;npu_type&gt;支持Atlas推理系列产品、Atlas A2推理系列产品、Atlas A3推理系列产品和Ascend 950PR系列产品，默认值为&quot;310P&quot;。<br>● 对于Atlas推理系列产品，可在安装昇腾AI处理器的服务器执行<strong><code>npu-smi info</code></strong>命令进行查询，将查询到的“Name”最后一位数字删除，即是npu_type的取值。<br>● 对于Atlas 800I A2推理服务器，可在安装昇腾AI处理器的服务器执行<strong><code>npu-smi info</code></strong>命令进行查询，查询到的“Name”即是npu_type的取值。<br>● 对于Atlas 800I A3超节点服务器，可以通过<strong><code>npu-smi info -t board -i 0 -c 0</code></strong>命令进行查询，获取<strong><code>NPU Name</code></strong>信息，910_<strong><code>NPU Name</code></strong>即是npu_type的取值。<br>● 对于Ascend 950PR系列产品请将npu_type设置为“Ascend950PR”。<br>--help | -h：查询帮助信息。</td></tr>
 <tr><td width="140" align="center" valign="middle">说明</td><td valign="middle">执行此命令，用户可以得到一组距离计算算子模型文件，用户需要自行修改命令中的参数。例如对于Atlas推理系列产品生成512维算子：python3 flat_generate_model.py -d 512 -t 310P</td></tr>
 <tr><td width="140" align="center" valign="middle">约束说明</td><td valign="middle">● dim ∈ {32, 64, 128, 256, 384, 512, 768, 1024, 1408, 1536, 2048, 3072, 3584, 4096}<br>● 1 ≤ pool_size ≤ 32</td></tr>
 </tbody></table>
@@ -237,8 +239,8 @@
 - [AscendIndexCluster](#全量检索)
 - [IndexIL](#全量检索)
 - [AscendIndexTS](#属性过滤检索)
-- [Search（单device进行多个Index检索）](./api/04_multi-index_batch_retrieval/01_multi-index_batch_retrieval.md#searchfaissindex接口)
-- [Search（单device进行多个AscendIndex检索）](./api/04_multi-index_batch_retrieval/01_multi-index_batch_retrieval.md#searchascendindex接口)
+- [Search（单Device进行多个Index检索）](./api/04_multi-index_batch_retrieval/01_multi-index_batch_retrieval.md#searchfaissindex接口)
+- [Search（单Device进行多个AscendIndex检索）](./api/04_multi-index_batch_retrieval/01_multi-index_batch_retrieval.md#searchascendindex接口)
 
 #### SQ8<a name="ZH-CN_TOPIC_0000001506614921"></a>
 
@@ -269,7 +271,7 @@
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">用法</td><td valign="middle"><strong><code>python3 ivfsq8_generate_model.py -d &lt;dim&gt; -c &lt;coarse_centroid_num&gt; --cores &lt;core_num&gt; -p &lt;process_id&gt; -pool &lt;pool_size&gt; -t &lt;npu_type&gt;</code></strong></td></tr>
 <tr><td width="140" align="center" valign="middle">参数名称</td><td valign="middle">&lt;dim&gt;：特征向量维度D，默认值为“128”。<br>&lt;coarse_centroid_num&gt;：L1簇聚类中心个数，默认值为“16384”。<br>&lt;core_num&gt;：昇腾AI处理器AI Core的个数，默认为“8”。不指定该值时，根据&lt;npu_type&gt;配置：当npu_type配置为310P时，&lt;core_num&gt;配置为8。<br>&lt;process_id&gt;：批量生成算子多进程调度的进程ID，默认值为“0”，无需设置。<br>&lt;pool_size&gt;：批量生成算子多进程调度的进程池大小，默认值为“10”。<br>&lt;npu_type&gt;：硬件形态，当前&lt;npu_type&gt;支持Atlas推理系列产品，取值为：310P，默认为“310P”。<br>--help | -h：查询帮助信息。</td></tr>
-<tr><td width="140" align="center" valign="middle">说明</td><td valign="middle">执行此命令，用户可以得到一组算子模型文件，用户需要自行修改命令中的参数。例如对于Atlas推理系列产品生成512维,nlist为1024算子：python3 ivfsq8_generate_model.py -d 512 -c 1024 -t 310P</td></tr>
+<tr><td width="140" align="center" valign="middle">说明</td><td valign="middle">执行此命令，用户可以得到一组算子模型文件，用户需要自行修改命令中的参数。例如对于Atlas推理系列产品生成512维，nlist为1024算子：python3 ivfsq8_generate_model.py -d 512 -c 1024 -t 310P</td></tr>
 <tr><td width="140" align="center" valign="middle">约束说明</td><td valign="middle">● dim ∈ {64, 128, 256, 384, 512}<br>● coarse centroid num ∈ {1024, 2048, 4096, 8192, 16384, 32768}<br>● 1 ≤ pool_size ≤ 32</td></tr>
 </tbody></table>
 
@@ -285,7 +287,7 @@
 <a name="table3955133174816"></a>
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">用法</td><td valign="middle"><strong><code>python3 int8flat_generate_model.py -d &lt;dim&gt; --cores &lt;core_num&gt; -p &lt;process_id&gt; -pool &lt;pool_size&gt; -t &lt;npu_type&gt; -code &lt;code_num&gt;</code></strong></td></tr>
-<tr><td width="140" align="center" valign="middle">参数名称</td><td valign="middle">&lt;dim&gt;：特征向量维度D，默认值为“512”。<br>&lt;core_num&gt;：昇腾AI处理器AI Core的个数，默认为“8”。无需设置。<br>&lt;process_id&gt;：批量生成算子多进程调度的进程ID，默认值为“0”，无需设置。<br>&lt;pool_size&gt;：批量生成算子多进程调度的进程池大小，默认值为“10”。<br>&lt;npu_type&gt;：硬件形态，当前&lt;npu_type&gt;支持Atlas A2推理系列产品、Atlas A3推理系列产品和Ascend 950PR系列产品，默认值为“310P”。<br>● 对于Atlas推理系列产品，可在安装昇腾AI处理器的服务器执行<strong><code>npu-smi info</code></strong>命令进行查询，将查询到的“Name”最后一位数字删除，即是npu_type的取值。<br>● 对于Atlas 800I A2推理服务器，可在安装昇腾AI处理器的服务器执行<strong><code>npu-smi info</code></strong>命令进行查询，查询到的&quot;Name&quot;即是npu_type的取值。<br>● 对于Ascend 950PR系列产品请将npu_type设置为“Ascend950PR”。<br>&lt;code_num&gt;：算子调用时底库分块大小，默认值为“262144”，不设置时默认生成所有code_num值的算子。<br>--help | -h：查询帮助信息。</td></tr>
+<tr><td width="140" align="center" valign="middle">参数名称</td><td valign="middle">&lt;dim&gt;：特征向量维度D，默认值为“512”。<br>&lt;core_num&gt;：昇腾AI处理器AI Core的个数，默认为“8”。无需设置。<br>&lt;process_id&gt;：批量生成算子多进程调度的进程ID，默认值为“0”，无需设置。<br>&lt;pool_size&gt;：批量生成算子多进程调度的进程池大小，默认值为“10”。<br>&lt;npu_type&gt;：硬件形态，当前&lt;npu_type&gt;支持Atlas推理系列产品、Atlas A2推理系列产品、Atlas A3推理系列产品和Ascend 950PR系列产品，默认值为“310P”。<br>● 对于Atlas推理系列产品，可在安装昇腾AI处理器的服务器执行<strong><code>npu-smi info</code></strong>命令进行查询，将查询到的“Name”最后一位数字删除，即是npu_type的取值。<br>● 对于Atlas 800I A2推理服务器，可在安装昇腾AI处理器的服务器执行<strong><code>npu-smi info</code></strong>命令进行查询，查询到的&quot;Name&quot;即是npu_type的取值。<br>● 对于Ascend 950PR系列产品请将npu_type设置为“Ascend950PR”。<br>&lt;code_num&gt;：算子调用时底库分块大小，默认值为“262144”，不设置时默认生成所有code_num值的算子。<br>--help | -h：查询帮助信息。</td></tr>
 <tr><td width="140" align="center" valign="middle">说明</td><td valign="middle">执行此命令，用户可以得到一组算子模型文件，用户需要自行修改命令中的参数。例如对于Atlas推理系列产品生成512维算子：python3 int8flat_generate_model.py -d 512 -t 310P</td></tr>
 <tr><td width="140" align="center" valign="middle">约束说明</td><td valign="middle">● dim ∈ {64, 128, 256, 384, 512, 768, 1024}<br>● 1 ≤ pool_size ≤ 32<br>● code_num ∈ {16384, 32768, 65536, 131072, 262144}</td></tr>
 </tbody></table>
@@ -294,7 +296,7 @@
 
 - [AscendIndexInt8Flat](#全量检索)
 - [AscendIndexTS](#属性过滤检索)
-- [Search（单device进行多个AscendIndexInt8检索）](./api/04_multi-index_batch_retrieval/01_multi-index_batch_retrieval.md#searchascendindexint8接口)
+- [Search（单Device进行多个AscendIndexInt8检索）](./api/04_multi-index_batch_retrieval/01_multi-index_batch_retrieval.md#searchascendindexint8接口)
 
 #### IVFSQT<a name="ZH-CN_TOPIC_0000001506414677"></a>
 
@@ -323,7 +325,7 @@
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">用法</td><td valign="middle"><strong><code>python3 flat_at_generate_model.py --cores &lt;core_num&gt; -d &lt;dim&gt; -c &lt;code_num&gt; -p &lt;process_id&gt; -t &lt;npu_type&gt;</code></strong></td></tr>
 <tr><td width="140" align="center" valign="middle">参数名称</td><td valign="middle">&lt;dim&gt;：输入特征向量维度，默认值为“64”。<br>&lt;code_num&gt;：与输入特征作对比的底库特征数，默认值为“8192”。<br>&lt;core_num&gt;：昇腾AI处理器AI Core的个数，默认为“8”。不指定该值时，根据&lt;npu_type&gt;配置：当npu_type配置为310P时，&lt;core_num&gt;配置为8。<br>&lt;process_id&gt;：批量生成算子多进程调度的进程ID，默认值为“0”，无需设置。<br>&lt;npu_type&gt;：硬件形态，当前&lt;npu_type&gt;支持Atlas推理系列产品，取值为：310P，默认为“310P”。<br>--help | -h：查询帮助信息。</td></tr>
-<tr><td width="140" align="center" valign="middle">说明</td><td valign="middle">执行此命令，用户可以得到一组算子模型文件。例如对于Atlas推理系列产品生成256维，nlist1024算子： python3 flat_at_generate_model.py -d 256 -c 1024 -t 310P<br>FlatAT算子主要用于在IVF场景，减少train和add的耗时。</td></tr>
+<tr><td width="140" align="center" valign="middle">说明</td><td valign="middle">执行此命令，用户可以得到一组算子模型文件。例如对于Atlas推理系列产品生成256维，nlist1024算子：python3 flat_at_generate_model.py -d 256 -c 1024 -t 310P<br>FlatAT算子主要用于在IVF场景，减少train和add的耗时。</td></tr>
 <tr><td width="140" align="center" valign="middle">约束说明</td><td valign="middle">● dim ∈ {64, 128, 256}<br>● code_num ∈ {1024, 2048, 4096, 8192, 16384, 32768}</td></tr>
 </tbody></table>
 
@@ -374,7 +376,7 @@
 <a name="table4331184817108"></a>
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">用法</td><td valign="middle"><strong><code>python3 binary_flat_generate_model.py -d &lt;dim&gt; -q &lt;query_type&gt; -p &lt;process_id&gt; -pool &lt;pool_size&gt;</code></strong></td></tr>
-<tr><td width="140" align="center" valign="middle">参数名称</td><td valign="middle">&lt;dim&gt;：二值化特征向量维度，dim ∈ { 256， 512，1024 }，默认值为“512”。<br>&lt;query_type&gt;：检索类型，默认为“uint8”，当AscendIndexBinaryFlat算法的<a href="./api/02_approximate_retrieval/01_AscendIndexBinaryFlat.md#ZH-CN_TOPIC_0000001456375288">search接口</a>进行性能提升时，需要设置为“float”。<br>&lt;process_id&gt;：批量生成算子多进程调度的进程ID，默认值为“0”，无需设置。<br>&lt;pool_size&gt;：批量生成算子多进程调度的进程池大小，默认为16。<br>--help | -h：查询帮助信息。</td></tr>
+<tr><td width="140" align="center" valign="middle">参数名称</td><td valign="middle">&lt;dim&gt;：二值化特征向量维度，dim ∈ {256, 512, 1024}，默认值为“512”。<br>&lt;query_type&gt;：检索类型，默认为“uint8”，当AscendIndexBinaryFlat算法的<a href="./api/02_approximate_retrieval/01_AscendIndexBinaryFlat.md#ZH-CN_TOPIC_0000001456375288">search接口</a>进行性能提升时，需要设置为“float”。<br>&lt;process_id&gt;：批量生成算子多进程调度的进程ID，默认值为“0”，无需设置。<br>&lt;pool_size&gt;：批量生成算子多进程调度的进程池大小，默认为16。<br>--help | -h：查询帮助信息。</td></tr>
 <tr><td width="140" align="center" valign="middle">说明</td><td valign="middle">例如对于Atlas推理系列产品生成256维 uint8类型算子：python3 binary_flat_generate_model.py -d 256。</td></tr>
 </tbody></table>
 
@@ -388,7 +390,7 @@
 <a name="table4331184817108"></a>
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">用法</td><td valign="middle"><strong><code>python3 mask_generate_model.py -token &lt;max_token_cnt&gt; -p &lt;process_id&gt; -pool &lt;pool_size&gt; -t &lt;npu_type&gt;</code></strong></td></tr>
-<tr><td width="140" align="center" valign="middle">参数名称</td><td valign="middle">&lt;max_token_cnt&gt;：算子生成token的最大值，默认为2500，建议设置范围为[1, 300000]。<br>&lt;process_id&gt;：批量生成算子多进程调度的进程ID，默认值为“0”，无需设置。<br>&lt;pool_size&gt;：批量生成算子多进程调度的进程池大小，默认为16。<br>&lt;npu_type&gt;：硬件形态，当前&lt;npu_type&gt;支持Atlas推理系列产品，Atlas A2推理系列产品、Atlas A3推理系列产品和Ascend 950PR系列产品，默认值为“310P”。 <br>● 对于Atlas推理系列产品，可在安装昇腾AI处理器的服务器执行<strong><code>npu-smi info</code></strong>命令进行查询，将查询到的“Name”最后一位数字删除，即是npu_type的取值。<br>● 对于Atlas 800I A2推理服务器，可在安装昇腾AI处理器的服务器执行<strong><code>npu-smi info</code></strong>命令进行查询，查询到的“Name”即是npu_type的取值。<br>● 对于Atlas 800I A3超节点服务器，可以通过<strong><code>npu-smi info -t board -i 0 -c 0</code></strong>命令进行查询，获取<strong><code>NPU Name</code></strong>信息，910_<strong><code>NPU Name</code></strong>即是npu_type的取值。<br>● 对于Ascend 950PR系列产品请将npu_type设置为“Ascend950PR”。<br>--help | -h：查询帮助信息。</td></tr>
+<tr><td width="140" align="center" valign="middle">参数名称</td><td valign="middle">&lt;max_token_cnt&gt;：算子生成token的最大值，默认为2500，建议设置范围为[1, 300000]。<br>&lt;process_id&gt;：批量生成算子多进程调度的进程ID，默认值为“0”，无需设置。<br>&lt;pool_size&gt;：批量生成算子多进程调度的进程池大小，默认为16。<br>&lt;npu_type&gt;：硬件形态，当前&lt;npu_type&gt;支持Atlas推理系列产品、Atlas A2推理系列产品、Atlas A3推理系列产品和Ascend 950PR系列产品，默认值为“310P”。<br>● 对于Atlas推理系列产品，可在安装昇腾AI处理器的服务器执行<strong><code>npu-smi info</code></strong>命令进行查询，将查询到的“Name”最后一位数字删除，即是npu_type的取值。<br>● 对于Atlas 800I A2推理服务器，可在安装昇腾AI处理器的服务器执行<strong><code>npu-smi info</code></strong>命令进行查询，查询到的“Name”即是npu_type的取值。<br>● 对于Atlas 800I A3超节点服务器，可以通过<strong><code>npu-smi info -t board -i 0 -c 0</code></strong>命令进行查询，获取<strong><code>NPU Name</code></strong>信息，910_<strong><code>NPU Name</code></strong>即是npu_type的取值。<br>● 对于Ascend 950PR系列产品请将npu_type设置为“Ascend950PR”。<br>--help | -h：查询帮助信息。</td></tr>
 <tr><td width="140" align="center" valign="middle">说明</td><td valign="middle">例如对于Atlas推理系列产品生成token数量为300000的算子：python3 mask_generate_model.py -token 300000 -t 310P。</td></tr>
 </tbody></table>
 
@@ -429,7 +431,7 @@ IVFSP检索当前支持硬件形态“910B4”，涉及以下几种类型的模�
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">用法</td><td valign="middle"><strong><code>python3 ivfsp_generate_pyacl_model.py --cores &lt;core_num&gt; -d &lt;dim&gt; -nonzero_num &lt;low_dim&gt; -nlist &lt;k&gt; -batch_size &lt;batch_size&gt; -code_num &lt;codebook_batch_size&gt; -p &lt;process_id&gt;</code></strong></td></tr>
 <tr><td width="140" align="center" valign="middle">参数名称</td><td valign="middle">&lt;core_num&gt;：AI Core的个数，默认值为“8”，无需设置。<br>&lt;dim&gt;：特征向量维度，默认值为“256”。<br>&lt;low_dim&gt;：特征向量压缩后非零维度个数，默认值为“32”。<br>&lt;k&gt;：簇聚类中心个数。与<a href="#section11272703813">IVFSP业务算子模型文件生成</a>中的&lt;k&gt;保持一致，默认值为“1024”。<br>&lt;batch_size&gt;：训练时以batch_size大小执行训练，默认值为“32768”。<br>&lt;codebook_batch_size&gt;：训练时每次最大按codebook_batch_size样本数量操作码本，必须为2的幂次。与<a href="#section11272703813">IVFSP业务算子模型文件生成</a>中的&lt;code_num&gt;保持一致，默认值为“32768”。<br>&lt;process_id&gt;：批量生成算子多进程调度的进程ID，默认值为“0”，无需设置。<br>--help | -h：查询帮助信息。</td></tr>
-<tr><td width="140" align="center" valign="middle">说明</td><td valign="middle">执行此命令，用户可以得到一组用于IVFSP检索时的算子模型文件，用户需要自行修改命令中的参数。生成的IVFSP训练算子模型文件，保存在当前目录的子目录op_models_pyacl下。例如对于Atlas推理系列产品生成256维 压缩后维度为32，nlist聚类中心1024，查询数量为32768，样本数量为32768算子：python3 ivfsp_generate_pyacl_model.py -d 256 -nonzero_num 32 -nlist 1024 -batch_size 32768 -code_num 32768</td></tr>
+<tr><td width="140" align="center" valign="middle">说明</td><td valign="middle">执行此命令，用户可以得到一组用于IVFSP检索时的算子模型文件，用户需要自行修改命令中的参数。生成的IVFSP训练算子模型文件，保存在当前目录的子目录op_models_pyacl下。例如对于Atlas推理系列产品生成256维压缩后维度为32，nlist聚类中心1024，查询数量为32768，样本数量为32768算子：python3 ivfsp_generate_pyacl_model.py -d 256 -nonzero_num 32 -nlist 1024 -batch_size 32768 -code_num 32768</td></tr>
 <tr><td width="140" align="center" valign="middle">约束说明</td><td valign="middle">● 当dim ∈ {64, 128, 256}时，k∈ {256, 512, 1024, 2048, 4096, 8192, 16384}；当dim ∈ {512, 768}时，k∈ {256, 512, 1024, 2048}。<br>● low_dim需为16的倍数且小于等于min(128, dim)。<br>● batch_size需为16的倍数。<br>● codebook_batch_size需为16的倍数。</td></tr>
 </tbody></table>
 
@@ -446,7 +448,7 @@ VSTAR检索当前只支持<term>Atlas推理系列产品</term>，涉及VSTAR业�
 <tr><td width="140" align="center" valign="middle">用法</td><td valign="middle"><strong><code>python3 vstar_generate_models.py --dim &lt;dim&gt; --nlistL1 &lt;nlist1&gt; --subDimL1 &lt;sub_dim1&gt; --nProbeL1 &lt;nprobe1&gt; --nProbeL2 &lt;nprobe2&gt; --segmentNumL3 &lt;segment&gt; --pool &lt;pool_size&gt;</code></strong></td></tr>
 <tr><td width="140" align="center" valign="middle">参数名称</td><td valign="middle">&lt;dim&gt;：特征向量维度，默认值为“256”。<br>&lt;nlist1&gt;：一级簇聚类中心个数。默认值为“1024”。<br>&lt;nprobe1&gt;：检索时每次下发计算时的一级候选桶数量，默认值为“[72]”。<br>&lt;nprobe2&gt;：检索时每次下发计算时的二级候选桶数量，默认值为“[64, 296]”。<br>&lt;sub_dim1&gt;：检索时一级降维后的维度大小，默认值为“32”。<br>&lt;segment&gt;：检索时从nprobe2中用于搜索数据段数，默认值“[512, 1000, 1504]”。<br>&lt;pool_size&gt;：批量生成算子多进程调度的进程池大小，默认“16”。<br>--help | -h：查询帮助信息。</td></tr>
 <tr><td width="140" align="center" valign="middle">说明</td><td valign="middle">执行此命令，用户可以得到一组用于VSTAR检索时的AI Core和AICPU算子模型文件，用户需要自行修改命令中的参数。例如对于Atlas推理系列产品生成256维 nlist聚类中心为1024，一级候选桶nprobe1为72，二级候选桶nprobe2为64，降维后32，搜索段segment512的算子：python3 vstar_generate_models.py --dim 256 --nlistL1 1024 --subDimL1 32 --nProbeL1 72 --nProbeL2 64 --segmentNumL3 512</td></tr>
-<tr><td width="140" align="center" valign="middle">约束说明</td><td valign="middle">● dim ∈ {128, 256, 512, 1024}。<br>● nlist1 ∈ {256, 512, 1024}。<br>● sub_dim1 ∈ {32，64，128}。sub_dim1必须小于dim。<br>● nprobe1 ∈ (16, nlist1]。nprobe1是int类型的列表，且列表中的数值必须是8的整数倍。<br>● nprobe2 ∈ [16, nprobe1 * n]。当dim为1024时n为16，其余维度n为32，nprobe2是int类型的列表，且列表中的数值必须是8的整数倍。<br>● segment ∈ (100, 5000]。segment是int类型的列表，且segment必须是8的整数倍。<br>● pool_size∈[1, 32]。运行脚本前请先确定宿主机最大能支持的进程数量合理设置。</td></tr>
+<tr><td width="140" align="center" valign="middle">约束说明</td><td valign="middle">● dim ∈ {128, 256, 512, 1024}。<br>● nlist1 ∈ {256, 512, 1024}。<br>● sub_dim1 ∈ {32, 64, 128}。sub_dim1必须小于dim。<br>● nprobe1 ∈ (16, nlist1]。nprobe1是int类型的列表，且列表中的数值必须是8的整数倍。<br>● nprobe2 ∈ [16, nprobe1 * n]。当dim为1024时n为16，其余维度n为32，nprobe2是int类型的列表，且列表中的数值必须是8的整数倍。<br>● segment ∈ (100, 5000]。segment是int类型的列表，且segment必须是8的整数倍。<br>● pool_size∈[1, 32]。运行脚本前请先确定宿主机最大能支持的进程数量并合理设置。</td></tr>
 </tbody></table>
 
 **涉及算法<a name="section16686174317488"></a>**
@@ -512,7 +514,7 @@ VSTAR检索当前只支持<term>Atlas推理系列产品</term>，涉及VSTAR业�
 <tr><td width="140" align="center" valign="middle">用法</td><td valign="middle"><strong><code>python3 cagra_generate_model.py -d &lt;dim&gt; -data_base &lt;data_base&gt; --intermediate-degree &lt;intermediate_degree&gt; -degree &lt;graph_degree&gt; -topK &lt;topK&gt; --cores &lt;core_num&gt; -p &lt;process_id&gt; -t &lt;npu_type&gt;</code></strong></td></tr>
 <tr><td width="140" align="center" valign="middle">参数名称</td><td valign="middle">&lt;dim&gt;：特征向量维度，默认值为“128”。<br>&lt;data_base&gt;：底库向量数量，默认值为“1000000”。<br>&lt;intermediate_degree&gt;：NN-Descent中间图出度，默认值为“128”。<br>&lt;graph_degree&gt;：最终图出度，默认值为“64”。<br>&lt;topK&gt;：每条查询返回的最近邻个数，默认值为“64”。<br>&lt;core_num&gt;：AI Core数量，默认值为“56”，当前仅支持56。<br>&lt;process_id&gt;：模型生成进程ID，默认值为“0”。<br>&lt;npu_type&gt;：硬件形态，默认值为“Ascend950PR”。<br>--help | -h：查询帮助信息。</td></tr>
 <tr><td width="140" align="center" valign="middle">说明</td><td valign="middle">执行此命令，在当前目录的op_models中生成六个构图算子模型及当前TopK的七档检索分页模型。例如生成128维、底库100万、中间图出度128、最终图出度64、TopK为32的模型：python3 cagra_generate_model.py -d 128 -data_base 1000000 --intermediate-degree 128 -degree 64 -topK 32 -t Ascend950PR</td></tr>
-<tr><td width="140" align="center" valign="middle">约束说明</td><td valign="middle">● 仅支持Ascend 950 PR系列产品。<br>● dim ∈ {64, 128, 256, 512, 1024, 1536, 3072}。<br>● graph_degree ∈ {64, 128}，graph_degree ≤ intermediate_degree ≤ 128，且intermediate_degree &lt; data_base ≤ 1000000000。<br>● topK ∈ {32, 64, 128, 256, 512, 1024}，且topK ≤ data_base。<br>● 生成模型的N、D、M、G及TopK须与运行参数一致。</td></tr>
+<tr><td width="140" align="center" valign="middle">约束说明</td><td valign="middle">● 仅支持Ascend 950PR系列产品。<br>● dim ∈ {64, 128, 256, 512, 1024, 1536, 3072}。<br>● graph_degree ∈ {64, 128}，graph_degree ≤ intermediate_degree ≤ 128，且intermediate_degree &lt; data_base ≤ 1000000000。<br>● topK ∈ {32, 64, 128, 256, 512, 1024}，且topK ≤ data_base。<br>● 生成模型的N、D、M、G及TopK须与运行参数一致。</td></tr>
 </tbody></table>
 
 ##### Cagra CPU构图脚本<a name="section_cagra_build"></a>
@@ -531,7 +533,7 @@ pip install joblib
 
 **训练脚本执行**
 
-Cagra构图脚本 "graph_build.py" 用于构建CAGRA图检索算法所需的图文件（脚本位于安装目录下的"tools/train"文件夹中）。
+Cagra构图脚本“graph_build.py”用于构建CAGRA图检索算法所需的图文件（脚本位于安装目录下的"tools/train"文件夹中）。
 
 <a name="table_cagra_build"></a>
 <table><tbody>
@@ -593,7 +595,7 @@ CANN 8.5.0之前版本需要单独安装nnae。具体安装步骤如下：
 
 - 若import torch，TorchNPU遇到下面的错误：
 
-    ```text
+    ```output
     .../libgomp.so: cannot allocate memory in static TLS block
     ```
 
@@ -601,7 +603,7 @@ CANN 8.5.0之前版本需要单独安装nnae。具体安装步骤如下：
 
 - 若安装numpy出现pip无法安装如下依赖时：
 
-    ```text
+    ```output
     ERROR: pip's dependency resolver does not currently take into account all the packages that are installed. This behavior is the source of the following dependency conflicts.
     auto-tune 0.1.0 requires decorator, which is not installed.
     dataflow 0.0.1 requires jinja2, which is not installed.
@@ -627,7 +629,7 @@ CANN 8.5.0之前版本需要单独安装nnae。具体安装步骤如下：
 
 - 若训练码本遇到以下问题：
 
-    ```text
+    ```output
     OpenBLAS warning: precompiled NUM_THREADS exceeded, adding auxiliary array for thread metadata.
     Segmentation fault (core dumped)
     ```
@@ -646,7 +648,7 @@ CANN 8.5.0之前版本需要单独安装nnae。具体安装步骤如下：
 
     1. 下载[算子软件包](https://www.hiascend.com/developer/download/community/result?module=cann&product=2&model=17)。
     2. 执行如下命令，增加可执行权限。
-        - CANN  8.5.0之前版本
+        - CANN 8.5.0之前版本
 
             ```bash
             chmod u+x ./Ascend-cann-kernels-{chip_type}_{version}_linux-{arch}.run
@@ -691,7 +693,7 @@ CANN 8.5.0之前版本需要单独安装nnae。具体安装步骤如下：
 <a name="table48723587152"></a>
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">命令参考</td><td valign="middle"><strong><code>python3 vstar_train_codebook.py --dataPath &lt;data_path&gt; --dim &lt;dim&gt; --codebookPath &lt;codebook_output_dir&gt; --nlistL1 &lt;nlist1&gt; --subDimL1 &lt;sub_dim1&gt; --device &lt;device&gt; --batchSize &lt;batch_size&gt; --sample &lt;sample&gt; --useOfflineCompile</code></strong></td></tr>
-<tr><td width="140" align="center" valign="middle">参数名称</td><td valign="middle">&lt;data_path&gt;：需要训练码本的原始数据路径，需要保证数据真实存在。该参数为必填项。<br>&lt;dim&gt;：特征向量维度。与VSTAR训练算子模型文件生成的&lt;dim&gt;保持一致，默认值为“256”。<br>&lt;codebook_output_dir&gt;：最终生成的码本文件所存储的路径，生成的码本文件输出到的目录，用户应该保证此目录存在，且程序的执行用户对此目录具有写权限。出于安全加固考虑，目录层级中不能含有软链接。<br>&lt;nlist1&gt;：一级簇聚类中心个数。与VSTAR训练算子模型文件生成的&lt;nlist1&gt;保持一致，默认值为“1024”。<br>&lt;sub_dim1&gt;：检索时一级降维后的维度大小，与VSTAR训练算子模型文件生成的&lt;sub_dim1&gt;保持一致，默认值为“32”。<br>&lt;device&gt;：设备逻辑ID，在指定的Device上执行训练，默认值为“1”。<br>&lt;batch_size&gt;：训练时以batch_size大小执行训练，参数范围(0，10240]，默认值为“10240”。<br>&lt;sample&gt;：训练用原始样本的采样率，0 &lt; sample ≤ 1.0，默认为“1.0”。<br>--useOfflineCompile：控制是否选择依赖算子包，使用离线算子编译，以获得性能提升。默认不开启。若开启，在命令行结尾增加该选项即可。详细说明请参见:VSTAR生成码本文件-总体说明- --useOfflineCompile选项详细说明。<br>--help | -h：查询帮助信息。</td></tr>
+<tr><td width="140" align="center" valign="middle">参数名称</td><td valign="middle">&lt;data_path&gt;：需要训练码本的原始数据路径，需要保证数据真实存在。该参数为必填项。<br>&lt;dim&gt;：特征向量维度。与VSTAR训练算子模型文件生成的&lt;dim&gt;保持一致，默认值为“256”。<br>&lt;codebook_output_dir&gt;：最终生成的码本文件所存储的路径，生成的码本文件输出到的目录，用户应该保证此目录存在，且程序的执行用户对此目录具有写权限。出于安全加固考虑，目录层级中不能含有软链接。<br>&lt;nlist1&gt;：一级簇聚类中心个数。与VSTAR训练算子模型文件生成的&lt;nlist1&gt;保持一致，默认值为“1024”。<br>&lt;sub_dim1&gt;：检索时一级降维后的维度大小，与VSTAR训练算子模型文件生成的&lt;sub_dim1&gt;保持一致，默认值为“32”。<br>&lt;device&gt;：设备逻辑ID，在指定的Device上执行训练，默认值为“1”。<br>&lt;batch_size&gt;：训练时以batch_size大小执行训练，参数范围(0，10240]，默认值为“10240”。<br>&lt;sample&gt;：训练用原始样本的采样率，0 &lt; sample ≤ 1.0，默认为“1.0”。<br>--useOfflineCompile：控制是否选择依赖算子包，使用离线算子编译，以获得性能提升。默认不开启。若开启，在命令行结尾增加该选项即可。详细说明请参见：VSTAR生成码本文件-总体说明- --useOfflineCompile选项详细说明。<br>--help | -h：查询帮助信息。</td></tr>
 <tr><td width="140" align="center" valign="middle">使用说明</td><td valign="middle">● &lt;data_path&gt;原始数据大小需≤一千万1024维数据，即10,000,000 * 1024 * 4 = 40,960,000,000。<br>● 执行此命令，在&lt;codebook_output_dir&gt;对应的目录下生成新目录codebook_&lt;dim&gt;_&lt;nlist1&gt;_&lt;sub_dim1&gt;.bin，即为AscendIndexVStar和AscendIndexGreat所需使用到的码本文件。<br>● 当码本文件存在时，将执行覆盖写，此种情况程序执行用户应该是文件的属主。<br>● 在执行训练生成码本前，请先参考VSTAR，生成训练算子模型文件。</td></tr>
 </tbody></table>
 
@@ -744,7 +746,7 @@ Index SDK提供两种训练脚本方式：
     pip install faiss-cpu==1.10.0
     ```
 
-- 安装torch\_cpu和TorchNPU。安装方法参见[链接](https://gitcode.com/Ascend/pytorch)。请根据版本配套表，选择对应版本安装。
+- 安装torch\_cpu和TorchNPU。安装方法参见[TorchNPU代码仓库](https://gitcode.com/Ascend/pytorch)。请根据版本配套表，选择对应版本安装。
 
 **训练模型<a name="section8422152014206"></a>**
 
@@ -792,7 +794,7 @@ Index SDK提供两种训练脚本方式：
         bash atc.sh {save_path} {om_name} {input_shape}
         ```
 
-    2. 生成精度为16的om模型
+    2. 生成精度为16的om模型。
 
         ```bash
         bash atc_16.sh {save_path} {om_name} {input_shape}

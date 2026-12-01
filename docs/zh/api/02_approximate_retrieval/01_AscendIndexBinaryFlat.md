@@ -128,7 +128,7 @@ AscendIndexBinaryFlat类继承自Faiss的IndexBinary类，用于二值化特征�
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>void copyTo(faiss::IndexBinaryFlat *index) const;</code></strong></td></tr>
-<tr><td width="140" align="center" valign="middle">功能描述</td><td valign="middle">基于一个已有的AscendIndexBinaryFlat拷贝到faiss::IndexBinaryFlat index, index原有资源被清空。</td></tr>
+<tr><td width="140" align="center" valign="middle">功能描述</td><td valign="middle">基于一个已有的AscendIndexBinaryFlat拷贝到faiss::IndexBinaryFlat index，index原有资源被清空。</td></tr>
 <tr><td width="140" align="center" valign="middle">输入</td><td valign="middle"><strong><code>faiss::IndexBinaryFlat *index</code></strong>：faiss::IndexBinaryFlat指针。</td></tr>
 <tr><td width="140" align="center" valign="middle">输出</td><td valign="middle">无</td></tr>
 <tr><td width="140" align="center" valign="middle">返回值</td><td valign="middle">无</td></tr>
@@ -139,14 +139,14 @@ AscendIndexBinaryFlat类继承自Faiss的IndexBinary类，用于二值化特征�
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>void copyTo(faiss::IndexBinaryIDMap *index) const;</code></strong></td></tr>
-<tr><td width="140" align="center" valign="middle">功能描述</td><td valign="middle">基于一个已有的AscendIndexBinaryFlat拷贝到faiss::IndexBinaryIDMap index, index原有资源被清空。</td></tr>
+<tr><td width="140" align="center" valign="middle">功能描述</td><td valign="middle">基于一个已有的AscendIndexBinaryFlat拷贝到faiss::IndexBinaryIDMap index，index原有资源被清空。</td></tr>
 <tr><td width="140" align="center" valign="middle">输入</td><td valign="middle"><strong><code>faiss::IndexBinaryIDMap *index</code></strong>：faiss::IndexBinaryIDMap指针。</td></tr>
 <tr><td width="140" align="center" valign="middle">输出</td><td valign="middle">无</td></tr>
 <tr><td width="140" align="center" valign="middle">返回值</td><td valign="middle">无</td></tr>
 <tr><td width="140" align="center" valign="middle">约束说明</td><td valign="middle">“index”需要为合法有效的IndexBinaryIDMap指针，拷贝后的Index资源由用户释放。</td></tr>
 </tbody></table>
 
-## operator= 接口<a name="ZH-CN_TOPIC_0000001456535072"></a>
+## operator=接口<a name="ZH-CN_TOPIC_0000001456535072"></a>
 
 <a name="table7235918388"></a>
 
@@ -192,10 +192,10 @@ AscendIndexBinaryFlat类继承自Faiss的IndexBinary类，用于二值化特征�
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>void search(idx_t n, const uint8_t *x, idx_t k, int32_t *distances, idx_t *labels, const SearchParameters *params) const override;</code></strong></td></tr>
 <tr><td width="140" align="center" valign="middle">功能描述</td><td valign="middle">特征向量查询接口，根据输入的特征向量返回最相似的“k”条特征的ID和对应距离。</td></tr>
-<tr><td width="140" align="center" valign="middle">输入</td><td valign="middle"><strong><code>idx_t n</code></strong>：查询向量个数。<br><strong><code>const uint8_t *x</code></strong>：查询向量。<br><strong><code>idx_t k</code></strong>：需要返回的最相似的结果个数。<br><strong><code>const SearchParameters *params：</code></strong>Faiss的可选参数，默认为“nullptr”，暂不支持该参数。</td></tr>
+<tr><td width="140" align="center" valign="middle">输入</td><td valign="middle"><strong><code>idx_t n</code></strong>：查询向量个数。<br><strong><code>const uint8_t *x</code></strong>：查询向量。<br><strong><code>idx_t k</code></strong>：需要返回的最相似的结果个数。<br><strong><code>const SearchParameters *params</code></strong>：Faiss的可选参数，默认为“nullptr”，暂不支持该参数。</td></tr>
 <tr><td width="140" align="center" valign="middle">输出</td><td valign="middle"><strong><code>int32_t *distances</code></strong>：查询向量与距离最近的前“k”个向量间的距离值。<br><strong><code>idx_t *labels</code></strong>：“k”个最近向量的ID。</td></tr>
 <tr><td width="140" align="center" valign="middle">返回值</td><td valign="middle">无</td></tr>
-<tr><td width="140" align="center" valign="middle">约束说明</td><td valign="middle">● 查询的特征向量数据“x”的长度应该为dims/8 * <strong><code>n</code></strong>，“distances”以及“labels”的长度应该为<strong><code>k</code></strong> * <strong><code>n</code></strong>，否则可能会出现越界读写的情况，引起程序的崩溃。<br>● 0 &lt; n ≤ 1e9，0 &lt; k ≤1e5（n ≤ 1e9的限制远超过实际可用资源，请用户根据业务场景选择合适的查询向量个数）。</td></tr>
+<tr><td width="140" align="center" valign="middle">约束说明</td><td valign="middle">● 查询的特征向量数据“x”的长度应该为dims/8 * <strong><code>n</code></strong>，“distances”以及“labels”的长度应该为<strong><code>k</code></strong> * <strong><code>n</code></strong>，否则可能会出现越界读写的情况，引起程序的崩溃。<br>● 0 &lt; n ≤ 1e9，0 &lt; k ≤ 1e5（n ≤ 1e9的限制远超过实际可用资源，请用户根据业务场景选择合适的查询向量个数）。</td></tr>
 </tbody></table>
 
 <a name="table1659211341612"></a>
@@ -206,7 +206,7 @@ AscendIndexBinaryFlat类继承自Faiss的IndexBinary类，用于二值化特征�
 <tr><td width="140" align="center" valign="middle">输入</td><td valign="middle"><strong><code>idx_t n</code></strong>：查询向量个数。<br><strong><code>const float *x</code></strong>：查询向量。<br><strong><code>idx_t k</code></strong>：需要返回的最相似的结果个数。</td></tr>
 <tr><td width="140" align="center" valign="middle">输出</td><td valign="middle"><strong><code>float *distances</code></strong>：查询向量与距离最近的前“k”个向量间的距离值。<br><strong><code>idx_t *labels</code></strong>：“k”个最近向量的ID。</td></tr>
 <tr><td width="140" align="center" valign="middle">返回值</td><td valign="middle">无</td></tr>
-<tr><td width="140" align="center" valign="middle">约束说明</td><td valign="middle">● 查询的特征向量数据“x”的长度应该为dims * n，“distances”以及“labels”的长度应该为k * n，否则可能会出现越界读写的情况，引起程序的崩溃。<br>● 0 &lt; n ≤ 1e9，0 &lt; k ≤1e5（n ≤ 1e9的限制远超过实际可用资源，请用户根据业务场景选择合适的查询向量个数）。</td></tr>
+<tr><td width="140" align="center" valign="middle">约束说明</td><td valign="middle">● 查询的特征向量数据“x”的长度应该为dims * <strong><code>n</code></strong>，“distances”以及“labels”的长度应该为k * n，否则可能会出现越界读写的情况，引起程序的崩溃。<br>● 0 &lt; n ≤ 1e9，0 &lt; k ≤ 1e5（n ≤ 1e9的限制远超过实际可用资源，请用户根据业务场景选择合适的查询向量个数）。</td></tr>
 </tbody></table>
 
 ## setRemoveFast接口<a name="ZH-CN_TOPIC_0000002024780673"></a>

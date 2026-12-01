@@ -2,7 +2,7 @@
 
 ## 关键特性
 
-新增了 IVFPQ 索引在 Atlas A3推理系列产品和 Ascend 950PR系列产品上的支持。
+新增了IVFPQ索引在Atlas A3推理系列产品和Ascend 950PR系列产品上的支持。
 
 ## 版本配套说明
 
@@ -33,7 +33,7 @@
 
 ### 相关产品版本配套说明
 
-**表 1** Index SDK 软件版本配套表
+**表 1** Index SDK软件版本配套表
 
 <table><thead align="left"><tr><th class="cellrowborder" valign="top" width="25%"><p>产品名称</p>
 </th>
@@ -65,7 +65,7 @@
 >
 > 本节表格中“/”表示不可配套，“Y”表示可配套。
 
-**表 2** Index SDK 与 CANN 版本兼容
+**表 2** Index SDK与CANN版本兼容
 
 <table style="table-layout: fixed; width: 900px; text-align:center">
   <colgroup>
@@ -79,7 +79,7 @@
   <thead>
     <tr>
       <th rowspan="2">Index SDK</th>
-      <th colspan="5">CANN 版本</th>
+      <th colspan="5">CANN版本</th>
     </tr>
     <tr>
       <th>8.3.RC1</th>
@@ -125,7 +125,7 @@
   </tbody>
 </table>
 
-**表 3** Index SDK 与 Ascend HDK 版本兼容
+**表 3** Index SDK与Ascend HDK版本兼容
 
 <table style="table-layout: fixed; width: 900px; text-align:center">
   <colgroup>
@@ -139,7 +139,7 @@
   <thead>
     <tr>
       <th rowspan="2">Index SDK</th>
-      <th colspan="5">Ascend HDK 版本</th>
+      <th colspan="5">Ascend HDK版本</th>
     </tr>
     <tr>
       <th>25.3.0</th>
@@ -187,7 +187,7 @@
 
 ## 版本使用注意事项
 
-新开发的 IVFPQ 索引算法兼容 CANN 8.5.0 及以上版本，低于 CANN 8.5.0 的版本不在适配范围内。
+新开发的IVFPQ索引算法兼容CANN 8.5.0及以上版本，低于CANN 8.5.0的版本不在适配范围内。
 
 ## 更新说明
 
@@ -195,7 +195,7 @@
 
 **Index SDK**
 
-- IVFPQ 索引支持 Atlas A3推理系列产品和 Ascend 950PR系列产品
+- IVFPQ索引支持Atlas A3推理系列产品和 Ascend 950PR系列产品
 
 ### 关键特性变更
 
@@ -237,11 +237,11 @@
 </th>
 </tr>
 </thead>
-<tbody><tr><td class="cellrowborder" valign="top" width="25%"><p>《Index SDK 26.2.0 用户指南》</p>
+<tbody><tr><td class="cellrowborder" valign="top" width="25%"><p>《Index SDK 26.2.0用户指南》</p>
 </td>
-<td class="cellrowborder" valign="top" width="50%"><p>主要包括 Index SDK 的使用流程、算法介绍、算子生成说明、API 接口说明以及其他常用的操作。</p>
+<td class="cellrowborder" valign="top" width="50%"><p>主要包括Index SDK的使用流程、算法介绍、算子生成说明、API接口说明以及其他常用的操作。</p>
 </td>
-<td class="cellrowborder" valign="top" width="25%"><p>详见《<a href="01_introduction.md#软件架构">Index SDK 26.2.0 用户指南</a>》。</p>
+<td class="cellrowborder" valign="top" width="25%"><p>详见《<a href="01_introduction.md#软件架构">Index SDK 26.2.0用户指南</a>》。</p>
 </td>
 </tr>
 </tbody>

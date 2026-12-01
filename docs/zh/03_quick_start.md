@@ -47,7 +47,7 @@
 
 ### 2.1 手动挂载设备
 
-- 设备挂载：通过--device参数将宿主机的设备文件映射到容器中，确保容器能够访问指定的硬件资源。/dev/davinci为NPU加速卡（按需挂载），/dev/davinci_manager, /dev/devmm_svm， /dev/hisi_hdc为NPU管理设备（全部挂载）。
+- 设备挂载：通过--device参数将宿主机的设备文件映射到容器中，确保容器能够访问指定的硬件资源。/dev/davinci为NPU加速卡（按需挂载），/dev/davinci_manager、/dev/devmm_svm、/dev/hisi_hdc为NPU管理设备（全部挂载）。
 
 - 驱动与工具链挂载：将宿主机上的驱动文件和工具链目录（如 /usr/local/Ascend/driver 和 /usr/local/bin/npu-smi）以只读方式挂载到容器中，保证容器内的运行环境与宿主机一致。以下样例代码中，/dev/davinci0 表示挂载0号设备。
 
@@ -89,7 +89,7 @@ export PATH=/usr/local/python3.12.15/bin:$PATH
 source /etc/profile
 ```
 
-- 生成 512 维 flat 算子：
+- 生成 512 维 Flat 算子：
 
 ```bash
 cd /usr/local/Ascend/mxIndex/ops && ./custom_opp_*.run

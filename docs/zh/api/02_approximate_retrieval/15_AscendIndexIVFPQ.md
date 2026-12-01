@@ -41,7 +41,7 @@ AscendIndexIVFPQ利用IVF进行加速，是二级近似检索算法。当前仅�
 <tr><td width="140" align="center" valign="middle">约束说明</td><td valign="middle">无</td></tr>
 </tbody></table>
 
-## operate = 接口<a name="ZH-CN_TOPIC_0000002484264062"></a>
+## operate=接口<a name="ZH-CN_TOPIC_0000002484264062"></a>
 
 <a name="table7235918388"></a>
 
@@ -64,7 +64,7 @@ AscendIndexIVFPQ利用IVF进行加速，是二级近似检索算法。当前仅�
 <tr><td width="140" align="center" valign="middle">输入</td><td valign="middle"><strong><code>idx_t n</code></strong>：训练集中特征向量的条数。<br><strong><code>const float *x</code></strong>：特征向量数据。</td></tr>
 <tr><td width="140" align="center" valign="middle">输出</td><td valign="middle">无</td></tr>
 <tr><td width="140" align="center" valign="middle">返回值</td><td valign="middle">无</td></tr>
-<tr><td width="140" align="center" valign="middle">约束说明</td><td valign="middle">● 训练采用k-means进行聚类，训练集比较小可能会影响查询精度。<br>● 此处“n”的取值范围：0 &lt; n &lt; 1e9；且应满足n ≥ nlist，否则粗聚类无法初始化。<br>● 此处指针“x”需要为非空指针，且长度应该为dims * <strong><code>n</code></strong>，否则可能出现越界读写错误并引起程序崩溃。<br>● “useKmeansPP”参数设置为“true”代表启用NPU聚类，否则采用CPU聚类；nlist=262144/524288时均可使用NPU粗聚类。<br>● 当nlist &gt; 16384时，训练采样默认按min(nlist×40, n, 10M)截断，以控制Host/Device内存占用。</td></tr>
+<tr><td width="140" align="center" valign="middle">约束说明</td><td valign="middle">● 训练采用k-means进行聚类，训练集比较小可能会影响查询精度。<br>● 此处“n”的取值范围：0 &lt; n &lt; 1e9；且应满足n ≥ nlist，否则粗聚类无法初始化。<br>● 此处指针“x”需要为非空指针，且长度应该为dims * <strong><code>n</code></strong>，否则可能出现越界读写错误并引起程序崩溃。<br>● “useKmeansPP”参数设置为“true”代表启用NPU聚类，否则采用CPU聚类；nlist=262144/524288时均可使用NPU粗聚类。<br>● 当nlist &gt; 16384时，训练采样默认按min(nlist×40, n, 1000万条样本)截断，以控制Host/Device内存占用。</td></tr>
 </tbody></table>
 
 ## remove_ids接口<a name="ZH-CN_TOPIC_0000002478095518"></a>
@@ -87,7 +87,7 @@ AscendIndexIVFPQ利用IVF进行加速，是二级近似检索算法。当前仅�
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>void copyFrom(const faiss::IndexIVFPQ *index);</code></strong></td></tr>
 <tr><td width="140" align="center" valign="middle">功能描述</td><td valign="middle">从IndexIVFPQ的index索引中读取已训练的数据。</td></tr>
-<tr><td width="140" align="center" valign="middle">输入</td><td valign="middle"><strong><code>const faiss::IndexIVFPQ *index</code></strong>：IVFPQ索引，faiss库中的一种索引类型。</td></tr>
+<tr><td width="140" align="center" valign="middle">输入</td><td valign="middle"><strong><code>const faiss::IndexIVFPQ *index</code></strong>：IVFPQ索引，Faiss库中的一种索引类型。</td></tr>
 <tr><td width="140" align="center" valign="middle">输出</td><td valign="middle">无</td></tr>
 <tr><td width="140" align="center" valign="middle">返回值</td><td valign="middle">无</td></tr>
 <tr><td width="140" align="center" valign="middle">约束说明</td><td valign="middle">● 调用前确保“index”中数据已有训练完成的聚类中心和倒排列表且参数完整。</td></tr>
@@ -98,9 +98,9 @@ AscendIndexIVFPQ利用IVF进行加速，是二级近似检索算法。当前仅�
 <a name="table7235918388"></a>
 
 <table><tbody>
-<tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>void copyTo(const faiss::IndexIVFPQ *index);</code></strong></td></tr>
+<tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>void copyTo(faiss::IndexIVFPQ *index);</code></strong></td></tr>
 <tr><td width="140" align="center" valign="middle">功能描述</td><td valign="middle">将已训练的数据保存到IndexIVFPQ的index索引中。</td></tr>
-<tr><td width="140" align="center" valign="middle">输入</td><td valign="middle"><strong><code>const faiss::IndexIVFPQ *index</code></strong>：IVFPQ索引，faiss库中的一种索引类型。</td></tr>
+<tr><td width="140" align="center" valign="middle">输入</td><td valign="middle"><strong><code>faiss::IndexIVFPQ *index</code></strong>：IVFPQ索引，faiss库中的一种索引类型。</td></tr>
 <tr><td width="140" align="center" valign="middle">输出</td><td valign="middle">无</td></tr>
 <tr><td width="140" align="center" valign="middle">返回值</td><td valign="middle">无</td></tr>
 <tr><td width="140" align="center" valign="middle">约束说明</td><td valign="middle">● 调用前确保原始向量已完成训练和入库，避免接口读取空聚类中心、码本和倒排列表到“index”时产生错误。</td></tr>
@@ -116,5 +116,5 @@ AscendIndexIVFPQ利用IVF进行加速，是二级近似检索算法。当前仅�
 <tr><td width="140" align="center" valign="middle">输入</td><td valign="middle"><strong><code>idx_t n</code></strong>：准备更新的集中特征向量的条数。<br><strong><code>float *x</code></strong>：准备更新的特征向量列表。<br><strong><code>idx_t *ids</code></strong>：准备更新的特征向量ID列表。</td></tr>
 <tr><td width="140" align="center" valign="middle">输出</td><td valign="middle">无</td></tr>
 <tr><td width="140" align="center" valign="middle">返回值</td><td valign="middle"><strong><code>std::vector&lt;idx_t&gt; noExistIds</code></strong>：返回不存在的向量ID列表。</td></tr>
-<tr><td width="140" align="center" valign="middle">约束说明</td><td valign="middle">● 此处“n”的取值范围：0 &lt; n &lt; 1e9。<br>● 此处指针“x”需要为非空指针，且长度应该为n，大小为<strong><code>dims * n</code></strong>，否则可能出现越界读写错误并引起程序崩溃。<br>● 此处指针“ids”需要为非空指针，且长度应该为<strong><code>n</code></strong>，否则可能出现越界读写错误并引起程序崩溃。</td></tr>
+<tr><td width="140" align="center" valign="middle">约束说明</td><td valign="middle">● 此处“n”的取值范围：0 &lt; n &lt; 1e9。<br>● 此处指针“x”需要为非空指针，且长度应该为n，大小为<strong><code>dims * <strong><code>n</code></strong></code></strong>，否则可能出现越界读写错误并引起程序崩溃。<br>● 此处指针“ids”需要为非空指针，且长度应该为<strong><code>n</code></strong>，否则可能出现越界读写错误并引起程序崩溃。</td></tr>
 </tbody></table>

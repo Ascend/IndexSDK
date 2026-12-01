@@ -9,7 +9,7 @@ AscendIndexBinaryFlat需要使用对应的AscendIndexBinaryFlatConfig执行对�
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">成员</td><td valign="middle">类型</td><td valign="middle">说明</td></tr>
-<tr><td width="140" align="center" valign="middle">deviceList</td><td valign="middle">std::vector\&lt;int&gt;</td><td valign="middle">Device侧设备ID。AscendIndexBinaryFlat类仅支持单个&lt;term&gt;Atlas推理系列产品&lt;/term&gt;的加速卡。</td></tr>
+<tr><td width="140" align="center" valign="middle">deviceList</td><td valign="middle">std::vector&lt;int&gt;</td><td valign="middle">Device侧设备ID。AscendIndexBinaryFlat类仅支持单个<term>Atlas推理系列产品</term>的加速卡。</td></tr>
 <tr><td width="140" align="center" valign="middle">resourceSize</td><td valign="middle">int64_t</td><td valign="middle">Device侧内存池大小，单位为字节，默认参数值为1024MB，合法范围为[1024*1024*1024, 32*1024*1024*1024]，10million底库推荐申请5GB。</td></tr>
 </tbody></table>
 
@@ -31,7 +31,7 @@ AscendIndexBinaryFlat需要使用对应的AscendIndexBinaryFlatConfig执行对�
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>AscendIndexBinaryFlatConfig(std::initializer_list&lt;int&gt; devices, int64_t resources = BINARY_FLAT_DEFAULT_MEM);</code></strong></td></tr>
 <tr><td width="140" align="center" valign="middle">功能描述</td><td valign="middle">“devices”使用initializer_list的构造函数。</td></tr>
-<tr><td width="140" align="center" valign="middle">输入</td><td valign="middle"><strong><code>std::initializer_list&lt;int&gt; devices</code></strong>：Device侧设备ID，对于该类，仅支持单Device，即“devices”长度为“1”。<br><strong><code>int64_t resources：</code></strong>预置的内存池大小，默认值为1024MB。</td></tr>
+<tr><td width="140" align="center" valign="middle">输入</td><td valign="middle"><strong><code>std::initializer_list&lt;int&gt; devices</code></strong>：Device侧设备ID，对于该类，仅支持单Device，即“devices”长度为“1”。<br><strong><code>int64_t resources</code></strong>：预置的内存池大小，默认值为1024MB。</td></tr>
 <tr><td width="140" align="center" valign="middle">输出</td><td valign="middle">无</td></tr>
 <tr><td width="140" align="center" valign="middle">返回值</td><td valign="middle">无</td></tr>
 <tr><td width="140" align="center" valign="middle">约束说明</td><td valign="middle">● “devices”需要为合法有效不重复的设备ID，长度为1。<br>● “resources”合法范围为[1024*1024*1024, 32*1024*1024*1024]，10million底库推荐申请5GB。</td></tr>

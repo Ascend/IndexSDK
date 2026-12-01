@@ -1,6 +1,6 @@
 # 接口调用返回值参考<a id="ZH-CN_TOPIC_0000001456375228"></a>
 
-**表 1**  APP\_ERR，Device侧接口调用返回值表
+**表 1** APP\_ERR，Device侧接口调用返回值表
 
 <table><tbody>
 <tr><td width="410" align="center" valign="middle"><strong>返回码</strong></td><td align="center" valign="middle"><strong>返回说明</strong></td></tr>

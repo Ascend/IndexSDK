@@ -2,9 +2,9 @@
 
 ## 功能介绍<a name="ZH-CN_TOPIC_0000002544797645"></a>
 
-AscendIndexCagra在单张Ascend 950 PR系列设备上完成FP32/L2构图和RaBitQ近似最近邻检索。调用统一Init后，Train或Add完成全量构图、底库装载及量化，Search自动完成本次查询量化并检索，无需单独创建Builder。
+AscendIndexCagra在单张Ascend 950PR系列设备上完成FP32/L2构图和RaBitQ近似最近邻检索。调用统一Init后，Train或Add完成全量构图、底库装载及量化，Search自动完成本次查询量化并检索，无需单独创建Builder。
 
-构图配置统一使用AscendIndexCagraConfig。已建库的图可通过GetKnnGraph读取，或通过SaveGraphToFile写入文件。原有外部图Init、Add和手动量化接口保留兼容。
+构图配置统一使用AscendIndexCagraConfig。已建库的图可通过GetKnnGraph读取，或通过SaveGraphToFile写入文件。原有外部图Init、Add和手动量化接保持兼容。
 
 ## 单Index接口
 
@@ -14,7 +14,7 @@ AscendIndexCagra在单张Ascend 950 PR系列设备上完成FP32/L2构图和RaBit
 | --- | --- |
 | `Init(int dim, const std::vector<int>& deviceList, const AscendIndexCagraConfig& config = {})` | 保存维度、单卡设备和构图配置。对象只能初始化一次；此阶段不要求底库数量和TopK，不加载检索OM。 |
 | `Train(int n, const float* data)` | 从连续FP32的`data[n][dim]`构建全量图，装入底库并完成底库量化。要求`M<n<=1e9`，实际规模受内存限制。成功后即可Search。失败保留原索引状态。 |
-| `Add(int n, const float* data)` | 空索引上完成全量建库，不提供增量插入。已建库时返回`APP_ERR_INVALID_PARAM`并保留原数据，重新建库需先Reset；重复Train仍为无操作。 |
+| `Add(int n, const float* data)` | 在空索引上完成全量建库，不提供增量插入。已建库时返回`APP_ERR_INVALID_PARAM`并保留原数据，重新建库需先Reset；重复Train仍为无操作。 |
 | `Search(int n, const float* queryData, int topK, float* dists, uint32_t* labels)` | 对每次调用自动量化查询；`n`为1至4096，TopK支持`{32,64,128,256,512,1024}`，且TopK≤N。输出缓冲分别至少有`n*topK`个元素。可在同一索引上改变TopK。 |
 | `Reset()` | 清空图、底库、量化数据和查询算子缓存，保留统一Init配置，可重新Train/Add；空索引Reset成功。 |
 | `GetKnnGraph(std::vector<uint32_t>& graph) const` | 已建库时导出行优先的`N*G`个邻居ID；未建库返回`APP_ERR_INDEX_NOT_INIT`，失败不替换调用方的向量。 |
@@ -55,7 +55,7 @@ ret = index.SaveGraphToFile("cagra_graph.bin");
 if (ret != 0) return ret;
 ```
 
-以下为兼容外部图调用接口，与上述统一Init调用模式分开使用。
+以下为兼容外部图的调用接口，与上述统一Init调用模式分开使用。
 
 ## AscendIndexCagra接口<a name="ZH-CN_TOPIC_0000002513317664"></a>
 
@@ -123,7 +123,7 @@ N=1000000时visited约8MB；N=1000000000时约8GB（7.45GiB）。Init的数值�
 <tr><td width="140" align="center" valign="middle">输入</td><td valign="middle"><strong><code>int n</code></strong>：查询向量的数量。<br><strong><code>const float* queryData</code></strong>：查询特征向量数据，大小为n * dim。<br><strong><code>int ntotal</code></strong>：底库向量的数量。<br><strong><code>const float* baseData</code></strong>：底库特征向量数据，大小为ntotal * dim。</td></tr>
 <tr><td width="140" align="center" valign="middle">输出</td><td valign="middle">无</td></tr>
 <tr><td width="140" align="center" valign="middle">返回值</td><td valign="middle"><strong><code>APP_ERROR</code></strong>：返回0表示成功，非0表示失败。</td></tr>
-<tr><td width="140" align="center" valign="middle">约束说明</td><td valign="middle">● 调用 QuantizeData 前必须先调用 Init 和 Add。<br>● n∈(0, 4096]。<br>● ntotal 必须为正数，且与 Init 的 dataNum 一致。<br>● 底库不变时，后续查询批次可调用 QuantizeQueries，复用底库量化结果。</td></tr>
+<tr><td width="140" align="center" valign="middle">约束说明</td><td valign="middle">● 调用QuantizeData前必须先调用Init和Add。<br>● n∈(0, 4096]。<br>● ntotal必须为正数，且与Init的dataNum一致。<br>● 底库不变时，后续查询批次可调用QuantizeQueries，复用底库量化结果。</td></tr>
 </tbody></table>
 
 ## QuantizeQueries接口
@@ -134,9 +134,9 @@ N=1000000时visited约8MB；N=1000000000时约8GB（7.45GiB）。Init的数值�
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>APP_ERROR QuantizeQueries(int n, const float* queryData);</code></strong></td></tr>
 <tr><td width="140" align="center" valign="middle">功能描述</td><td valign="middle">复用已保存的底库质心、正交变换和量化编码，为当前查询批次生成量化码及预计算数据，替换上一批查询缓存。</td></tr>
 <tr><td width="140" align="center" valign="middle">输入</td><td valign="middle"><strong><code>int n</code></strong>：当前查询向量数量。<br><strong><code>const float* queryData</code></strong>：连续的查询特征数组，大小为 n * dim。</td></tr>
-<tr><td width="140" align="center" valign="middle">输出</td><td valign="middle">无。</td></tr>
-<tr><td width="140" align="center" valign="middle">返回值</td><td valign="middle"><strong><code>APP_ERROR</code></strong>：返回 0 表示成功，非 0 表示失败。</td></tr>
-<tr><td width="140" align="center" valign="middle">约束说明</td><td valign="middle">● 先成功调用 Init、Add 和 QuantizeData。<br>● n∈(0, 4096]，queryData 不能为空。<br>● 查询数据或顺序改变后，先调用本接口更新查询缓存，再调用 Search。<br>● 再次调用 Add 后，需重新调用 QuantizeData 完成底库与查询量化。</td></tr>
+<tr><td width="140" align="center" valign="middle">输出</td><td valign="middle">无</td></tr>
+<tr><td width="140" align="center" valign="middle">返回值</td><td valign="middle"><strong><code>APP_ERROR</code></strong>：返回0表示成功，非0表示失败。</td></tr>
+<tr><td width="140" align="center" valign="middle">约束说明</td><td valign="middle">● 先成功调用Init、Add和QuantizeData。<br>● n∈(0, 4096]，queryData 不能为空。<br>● 查询数据或顺序改变后，先调用本接口更新查询缓存，再调用Search。<br>● 再次调用Add后，需重新调用QuantizeData完成底库与查询量化。</td></tr>
 </tbody></table>
 
 ## Search接口<a name="ZH-CN_TOPIC_0000002513317668"></a>
@@ -149,11 +149,11 @@ N=1000000时visited约8MB；N=1000000000时约8GB（7.45GiB）。Init的数值�
 <tr><td width="140" align="center" valign="middle">输入</td><td valign="middle"><strong><code>int n</code></strong>：查询向量的数量。<br><strong><code>const float* queryData</code></strong>：查询特征向量数据，大小为n * dim。<br><strong><code>int topK</code></strong>：检索返回的最近邻数量。</td></tr>
 <tr><td width="140" align="center" valign="middle">输出</td><td valign="middle"><strong><code>float* dists</code></strong>：检索结果距离值，大小为n * topK，按查询顺序排列。<br><strong><code>uint32_t* labels</code></strong>：检索结果标签，大小为n * topK，按查询顺序排列。</td></tr>
 <tr><td width="140" align="center" valign="middle">返回值</td><td valign="middle"><strong><code>APP_ERROR</code></strong>：返回0表示成功，非0表示失败。</td></tr>
-<tr><td width="140" align="center" valign="middle">约束说明</td><td valign="middle">● 调用 Search 前必须先调用 Init、Add 和 QuantizeData。<br>● 使用最近一次 QuantizeData 或 QuantizeQueries 生成的查询缓存，queryData 的内容和顺序须与缓存对应。n 不得超过最近量化的查询数；检索子集时使用该批次的前 n 条查询。<br>● topK 应与 Init 时设置的 topK 一致。<br>● n∈(0, 4096]。<br>● topK∈{32,64,128,256,512,1024}, topK≤dataNum。</td></tr>
+<tr><td width="140" align="center" valign="middle">约束说明</td><td valign="middle">● 调用 Search 前必须先调用 Init、Add 和 QuantizeData。<br>● 使用最近一次QuantizeData或QuantizeQueries生成的查询缓存，queryData的内容和顺序须与缓存对应。n不得超过最近量化的查询数；检索子集时使用该批次的前 n 条查询。<br>● topK应与Init时设置的topK一致。<br>● n∈(0, 4096]。<br>● topK∈{32,64,128,256,512,1024}，topK ≤ dataNum。</td></tr>
 </tbody></table>
 
 同一底库处理多个查询批次时，首次执行 `Init → Add → QuantizeData → Search`，
 后续每批执行 `QuantizeQueries → Search`。完整查询耗时包含当前批次的 `QuantizeQueries` 和 `Search`；
 底库量化在首次准备时完成。
 
-检索 TopK 支持32、64、128、256、512、1024，且不得超过dataNum。内部候选容量为不小于max(64,TopK)的最小2的幂，容量64/128/256使用bitonic，512/1024使用radix。量化距离保持不变，不进行FP32重排。兼容接口的Init和Search保持固定TopK；统一接口允许Search按次指定TopK，均须有匹配top_k属性的OM。更新后须重新编译Host库、安装算子包并重新生成检索OM。
+检索 TopK 支持32、64、128、256、512、1024，且不得超过dataNum。内部候选容量为不小于max(64,TopK)的最小2的幂，容量64/128/256使用bitonic，512/1024使用radix。量化距离保持不变，不进行FP32重排。兼容接口的Init和Search保持固定TopK；统一接口允许Search按次指定TopK，均须有匹配topK属性的OM。更新后须重新编译Host库、安装算子包并重新生成检索OM。

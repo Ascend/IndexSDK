@@ -2,18 +2,18 @@
 
 ## 功能介绍<a name="ZH-CN_TOPIC_0000001506334829"></a>
 
-AscendIndexFlat是最基础的特征检索，存储FP16浮点数类型特征向量并执行暴力搜索。
+AscendIndexFlat是最基础的特征检索，存储FP16类型特征向量并执行暴力搜索。
 
 支持多线程并发调用，需要设置“MX\_INDEX\_MULTITHREAD”环境变量为1，即export MX\_INDEX\_MULTITHREAD=1，设置为其他值或者不设置，则表示不开启多线程功能。当前的特征检索内部会使用OMP做性能加速，OMP不支持与其他多线程机制混用。反复创建新线程使用OMP会导致内存持续累加，因此建议使用固定的线程来运行检索任务。
 
 > [!NOTE]
->AscendIndexFlat算法L2和IP距离支持在线算子转换，如果环境变量**MX\_INDEX\_USE\_ONLINEOP**设置为1（设置命令：export MX\_INDEX\_USE\_ONLINEOP=1），则会在线转换算子并调用，使用在线算子需要用户在应用程序的最后显式调用 \(void\)aclFinalize\(\) （需要包含头文件：\#include "acl/acl.h"）。
+>AscendIndexFlat算法L2和IP距离支持在线算子转换，如果环境变量**MX\_INDEX\_USE\_ONLINEOP**设置为1（设置命令：export MX\_INDEX\_USE\_ONLINEOP=1），则会在线转换算子并调用，使用在线算子需要用户在应用程序的最后显式调用 \(void\)aclFinalize\(\)（需要包含头文件：\#include "acl/acl.h"）。
 
 ## Flat Bitmap过滤检索<a name="flat-bitmap-filtering"></a>
 
 ### 使用前准备
 
-安装并配置IndexSDK、CANN、驱动和目标维度的Flat/AICPU算子，无需新增Bitmap专用算子。以下示例使用64维；性能示例需准备4096维算子。若启用在线算子转换，仍须遵守关于`aclFinalize()`的要求，并先释放索引资源。
+安装并配置IndexSDK、CANN、驱动和目标维度的Flat/AI CPU算子，无需新增Bitmap专用算子。以下示例使用64维；性能示例需准备4096维算子。若启用在线算子转换，仍须遵守关于`aclFinalize()`的要求，并先释放索引资源。
 
 接口及参数详见[search_with_selector接口](#search-with-selector)和[AscendIndexFlatConfig](./09_AscendIndexFlatConfig.md#flat-shard-mode)。本期提供C++接口，未增加Python绑定。
 
@@ -88,7 +88,7 @@ faiss::ascend::AscendIndexFlatConfig config(
 - 每个设备保存完整底库，每次调用轮询选择一个设备执行整个batch，不合并跨设备结果。每个设备需有足够内存。
 - `MX_INDEX_MULTITHREAD`不是Bitmap功能新增的开关，它启用已有索引锁及线程安全资源，首次读取后缓存。多设备副本构造即检查该开关，初始化后再设置无效。
 - 环境变量不自动创建查询线程。调用方使用固定工作线程并发查询，各线程使用独立输出缓冲；Selector及Bitmap只读共享，调用期间不得修改或释放。
-- 添加、删除和重置同步作用于副本，`ntotal`和删除返回值计逻辑数量；`getBaseSize(device)`返回单个设备的向量数，`copyTo`导出一份底库。
+- 添加、删除和重置同步作用于副本，`ntotal`和删除返回值计为逻辑数量；`getBaseSize(device)`返回单个设备的向量数，`copyTo`导出一份底库。
 
 ## AscendIndexFlat接口<a name="ZH-CN_TOPIC_0000001456375308"></a>
 
@@ -205,7 +205,7 @@ faiss::ascend::AscendIndexFlatConfig config(
 <tr><td width="140" align="center" valign="middle">输入</td><td valign="middle"><strong><code>int deviceId</code></strong>：Device侧设备ID。</td></tr>
 <tr><td width="140" align="center" valign="middle">输出</td><td valign="middle"><strong><code>char* xb</code></strong>：AscendIndexFlat在“deviceId”上存储的底库特征向量。</td></tr>
 <tr><td width="140" align="center" valign="middle">返回值</td><td valign="middle">无</td></tr>
-<tr><td width="140" align="center" valign="middle">约束说明</td><td valign="middle">“deviceId”需要为合法值的设备ID。<br>“xb”需要为非空指针，且长度应该为dims * BaseSize * sizeof(float32)字节，否则可能出现越界读写错误并引起程序崩溃，其中BaseSize为getBaseSize函数的返回值。</td></tr>
+<tr><td width="140" align="center" valign="middle">约束说明</td><td valign="middle">“deviceId”需要为合法的设备ID。<br>“xb”需要为非空指针，且长度应该为dims * BaseSize * sizeof(float32)字节，否则可能出现越界读写错误并引起程序崩溃，其中BaseSize为getBaseSize函数的返回值。</td></tr>
 </tbody></table>
 
 ## getBaseSize接口<a name="ZH-CN_TOPIC_0000001456854956"></a>
@@ -257,7 +257,7 @@ faiss::ascend::AscendIndexFlatConfig config(
 <tr><td width="140" align="center" valign="middle">输入</td><td valign="middle"><strong><code>idx_t n</code></strong>：查询的特征向量的条数。<br><strong><code>const float *x</code></strong>：特征向量数据。<br><strong><code>idx_t k</code></strong>：需要返回的最相似的结果个数。<br><strong><code>const void *mask</code></strong>：特征底库掩码。</td></tr>
 <tr><td width="140" align="center" valign="middle">输出</td><td valign="middle"><strong><code>float *distances</code></strong>：查询向量与距离最近的前“k”个向量间的距离值。<br><strong><code>idx_t *labels</code></strong>：查询的距离最近的前“k”个向量的ID。</td></tr>
 <tr><td width="140" align="center" valign="middle">返回值</td><td valign="middle">无</td></tr>
-<tr><td width="140" align="center" valign="middle">约束说明</td><td valign="middle">● 此处“n”的取值范围：0 &lt; n &lt; 1e9。<br>● 此处“k”通常不允许超过4096。<br>● 此处指针“x”需要为非空指针，且长度应该为dim * <strong><code>n</code></strong>，否则可能出现越界读写错误并引起程序崩溃。<br>● 此处指针“distances”/“labels”需要为非空指针，且长度应该为<strong><code>k</code></strong> * <strong><code>n</code></strong>，否则可能出现越界读写错误并引起程序崩溃。<br>● 此处指针“mask”需要为非空指针，且长度应该为n*ceil(ntotal/8)，否则可能出现越界读写错误并引起程序崩溃，其中ntotal为底库特征数量。<br>● mask是按照底库的顺序来设置的，如果调用此接口前有调用remove_ids删除特征向量，会导致底库特征顺序改变，请先通过调用getIdxMap接口获取底库特征的ID，进而设置mask。<br>● 支持单device或多device完整副本（<code>shard=false</code>）；不支持将同一mask直接用于多device分片。副本模式需满足配置文档中的多线程约束。</td></tr>
+<tr><td width="140" align="center" valign="middle">约束说明</td><td valign="middle">● 此处“n”的取值范围：0 &lt; n &lt; 1e9。<br>● 此处“k”通常不允许超过4096。<br>● 此处指针“x”需要为非空指针，且长度应该为dim * <strong><code>n</code></strong>，否则可能出现越界读写错误并引起程序崩溃。<br>● 此处指针“distances”/“labels”需要为非空指针，且长度应该为<strong><code>k</code></strong> * <strong><code>n</code></strong>，否则可能出现越界读写错误并引起程序崩溃。<br>● 此处指针“mask”需要为非空指针，且长度应该为n*ceil(ntotal/8)，否则可能出现越界读写错误并引起程序崩溃，其中ntotal为底库特征数量。<br>● mask是按照底库的顺序来设置的，如果调用此接口前有调用remove_ids删除特征向量，会导致底库特征顺序改变，请先通过调用getIdxMap接口获取底库特征的ID，进而设置mask。<br>● 支持单Device或多Device完整副本（<code>shard=false</code>）；不支持将同一mask直接用于多device分片。副本模式需满足配置文档中的多线程约束。</td></tr>
 </tbody></table>
 
 <a name="table0628133121511"></a>
@@ -279,7 +279,7 @@ faiss::ascend::AscendIndexFlatConfig config(
 <tr><td align="center">输入</td><td><code>n</code>：查询数量。<br><code>x</code>：主机侧连续查询数组，长度至少<code>n * d</code>。FP32重载内部转FP16；<code>uint16_t</code>重载接收FP16位模式，不能直接将FP32指针强制转换。<br><code>k</code>：每条query的返回数量。<br><code>sel</code>：非空Selector指针，需要包含<code>&lt;faiss/impl/IDSelector.h&gt;</code>。</td></tr>
 <tr><td align="center">输出</td><td><code>distances</code>：主机侧FP32距离/相似度数组。<code>labels</code>：主机侧外部ID数组，均至少分配<code>n * k</code>个元素。候选不足K时沿用现有过滤检索填充规则，无效标签为<code>-1</code>，对应距离不应作为有效结果使用。</td></tr>
 <tr><td align="center">返回值</td><td>无。参数校验、数据传输或设备检索失败时抛出异常。</td></tr>
-<tr><td align="center">约束说明</td><td><code>0 &lt; n &lt; 1e9</code>，<code>1 &lt;= k &lt;= 4096</code>；<code>x</code>、<code>distances</code>、<code>labels</code>、<code>sel</code>均非空，缓冲容量由调用方保证。需事先向索引添加底库。仅支持单device或多device完整副本，多device分片会明确报错。Selector及底层Bitmap在整个调用期间有效且只读。</td></tr>
+<tr><td align="center">约束说明</td><td><code>0 &lt; n &lt; 1e9</code>，<code>1 ≤ k ≤ 4096</code>；<code>x</code>、<code>distances</code>、<code>labels</code>、<code>sel</code>均非空，缓冲容量由调用方保证。需事先向索引添加底库。仅支持单device或多device完整副本，多device分片会明确报错。Selector及底层Bitmap在整个调用期间有效且只读。</td></tr>
 </tbody></table>
 
 ### Bitmap语义
