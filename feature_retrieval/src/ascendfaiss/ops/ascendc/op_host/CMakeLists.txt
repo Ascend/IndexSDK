@@ -45,6 +45,13 @@ set(ops_srcs
     ${CMAKE_CURRENT_LIST_DIR}/ascendc_dist_int8_flat_l2_with950.cpp
 )
 
+if (bm25_aclnn_enabled)
+    list(APPEND ops_srcs
+        ${CMAKE_CURRENT_LIST_DIR}/bm25_fused_score_top_k.cpp
+        ${CMAKE_CURRENT_LIST_DIR}/bm25_top_k_merge.cpp
+        ${CMAKE_CURRENT_LIST_DIR}/bm25_merge_sections.cpp)
+endif()
+
 set(ascend_search_ops_srcs
     ${CMAKE_CURRENT_LIST_DIR}/vstar_compute_l1.cpp
     ${CMAKE_CURRENT_LIST_DIR}/vstar_compute_l2.cpp
