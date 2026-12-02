@@ -20,6 +20,8 @@ FILE(GLOB  ASCEND_SRC_HEADERS
      ${CMAKE_CURRENT_LIST_DIR}/../ascendhost/include/index/AscendIndexTS.h
      ${CMAKE_CURRENT_LIST_DIR}/../ascendhost/include/index/AscendCagraGraphBuilder.h
      ${CMAKE_CURRENT_LIST_DIR}/../ascendhost/include/index/AscendIndexCagra.h
+     ${CMAKE_CURRENT_LIST_DIR}/../ascendhost/include/index/AscendIndexBm25.h
+     ${CMAKE_CURRENT_LIST_DIR}/../common/ErrorCode.h
      ${CMAKE_CURRENT_LIST_DIR}/../ascend/mixsearch/include/AscendIndexGreat.h
      ${CMAKE_CURRENT_LIST_DIR}/../ascend/mixsearch/include/AscendIndexVStar.h
      ${CMAKE_CURRENT_LIST_DIR}/../ascend/mixsearch/include/AscendIndexMixSearchParams.h

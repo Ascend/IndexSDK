@@ -108,12 +108,23 @@ ELSE()
     )
 ENDIF()
 
+SET(BM25_HOST_SRC
+    ${CMAKE_CURRENT_LIST_DIR}/src/index/AscendIndexBm25.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/src/impl/Bm25Corpus.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/src/impl/Bm25ManagedIndex.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/src/impl/Bm25Runtime.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/src/impl/Bm25Operator.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/src/impl/Bm25SearchResources.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/src/impl/AscendIndexBm25Impl.cpp
+)
+
 # CMAKE_SOURCE_DIR: top level of the source tree
 SET(ASCENDFAISS_HOST_SRC
     ${IVFSP_CPP_FILES}
     ${OCK_FILEDS}
     ${MIX_SEARCH_SRC}
     ${ASCEND_IVFRABITQ_SRC}
+    ${BM25_HOST_SRC}
     ${CMAKE_CURRENT_LIST_DIR}/../ascend/AscendCloner.cpp
     ${CMAKE_CURRENT_LIST_DIR}/../ascend/AscendClonerOptions.cpp
     ${CMAKE_CURRENT_LIST_DIR}/../ascend/AscendIndex.cpp
@@ -245,6 +256,7 @@ INCLUDE_DIRECTORIES(ASCENDFAISS_HOST_INC_DIR
 
 LINK_DIRECTORIES(
     ${FAISS_HOME}/lib
+    ${FAISS_HOME}/lib64
     ${ASCEND_TOOLKIT_PATH}/lib64
     ${ASCEND_SEARCH_HOME_LIB_DIR}
     ${OCK_HOME_LIB_DIR}
@@ -258,12 +270,13 @@ IF(ENABLE_ASCEND_IVFRABITQ)
 ENDIF()
 
 ADD_LIBRARY(${TARGET_LIBRARY}  SHARED  ${ASCENDFAISS_HOST_SRC})
+SET_SOURCE_FILES_PROPERTIES(${BM25_HOST_SRC} PROPERTIES COMPILE_OPTIONS "-ffp-contract=off;-fno-fast-math")
 GET_FILENAME_COMPONENT(ASCENDFAISS_DIR   ${CMAKE_CURRENT_LIST_DIR}/..  ABSOLUTE)
 redefine_file_macro(${TARGET_LIBRARY}  ${ASCENDFAISS_DIR})
 IF(BUILD_ASCEND_SEARCH)
-    TARGET_LINK_LIBRARIES(${TARGET_LIBRARY}  faiss  ascendcl  c_sec  pthread ascendsearch acl_op_compiler)
+    TARGET_LINK_LIBRARIES(${TARGET_LIBRARY}  faiss  ascendcl  c_sec  pthread ascendsearch acl_op_compiler ${CMAKE_DL_LIBS})
 ELSE()
-    TARGET_LINK_LIBRARIES(${TARGET_LIBRARY}  faiss ascendcl  c_sec  pthread acl_op_compiler)
+    TARGET_LINK_LIBRARIES(${TARGET_LIBRARY}  faiss ascendcl  c_sec  pthread acl_op_compiler ${CMAKE_DL_LIBS})
 ENDIF()
 IF(BUILD_OCK)
     TARGET_LINK_LIBRARIES(${TARGET_LIBRARY} ock_vsa_hpp ock_hcps_pier ock_hmm)
