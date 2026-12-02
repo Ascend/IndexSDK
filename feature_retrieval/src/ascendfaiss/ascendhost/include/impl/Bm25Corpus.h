@@ -38,6 +38,7 @@ class Corpus
 {
    public:
     static Corpus Build(const std::vector<faiss::ascend::Bm25Document>& documents);
+    static Corpus BuildFiles(const faiss::ascend::Bm25FileCorpus& files, const faiss::ascend::Bm25Config& config);
     Corpus Append(const std::vector<faiss::ascend::Bm25Document>& documents) const;
     Index BuildIndex(size_t begin, size_t end) const;
     // Consumes the restored base snapshot index. Replayed batches are a separate delta.
@@ -59,15 +60,20 @@ class Corpus
         std::string text;
         std::vector<std::pair<int32_t, uint32_t>> terms;
         uint64_t length = 0;
+        uint64_t prefixFingerprint = 0;
     };
 
     void AppendRaw(const std::vector<faiss::ascend::Bm25Document>& documents);
+    template <typename Text>
+    void AddText(int64_t id, Text&& text);
     int32_t AddWord(const std::string& word);
     void AddDocument(Document document);
+    uint64_t PrefixFingerprint(size_t documentCount, size_t vocabularySize) const;
 
     std::vector<std::shared_ptr<const Document>> documents_;
     std::unordered_map<int64_t, size_t> documentPositions_;
     std::vector<std::string> vocabulary_;
+    std::vector<uint64_t> vocabularyFingerprints_;
     std::unordered_map<std::string, int32_t> wordIds_;
     std::vector<uint32_t> documentFrequencies_;
     size_t postingCount_ = 0;

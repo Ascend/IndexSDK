@@ -38,6 +38,7 @@
 #include <map>
 #include <numeric>
 #include <string_view>
+#include <unordered_set>
 
 #include "ascendhost/include/impl/Bm25Error.h"
 
@@ -46,6 +47,28 @@ namespace ascend::bm25
 namespace
 {
 constexpr uint32_t MAX_TERM_FREQUENCY = 1U << 24;
+constexpr uint64_t CHECKSUM_OFFSET_BASIS = 14695981039346656037ULL, CHECKSUM_PRIME = 1099511628211ULL;
+
+void AccumulateChecksum(uint64_t& checksum, const void* data, size_t size)
+{
+    const auto* bytes = static_cast<const unsigned char*>(data);
+    for (size_t i = 0; i < size; ++i)
+    {
+        checksum = (checksum ^ bytes[i]) * CHECKSUM_PRIME;
+    }
+}
+
+template <class T>
+void HashValue(uint64_t& fingerprint, const T& value)
+{
+    AccumulateChecksum(fingerprint, &value, sizeof(value));
+}
+
+void HashValue(uint64_t& fingerprint, const std::string& value)
+{
+    HashValue(fingerprint, static_cast<uint64_t>(value.size()));
+    AccumulateChecksum(fingerprint, value.data(), value.size());
+}
 
 void CheckInput(bool condition, const char* message)
 {
@@ -194,30 +217,76 @@ Corpus Corpus::Append(const std::vector<faiss::ascend::Bm25Document>& documents)
 
 void Corpus::AppendRaw(const std::vector<faiss::ascend::Bm25Document>& documents)
 {
-    for (const auto& document : documents)
+    for (const auto& document : documents) AddText(document.id, document.text);
+}
+
+template <typename Text>
+void Corpus::AddText(int64_t id, Text&& text)
+{
+    CheckInput(id >= 0, "BM25 document IDs must be nonnegative");
+    const auto existing = documentPositions_.find(id);
+    if (existing != documentPositions_.end())
     {
-        CheckInput(document.id >= 0, "BM25 document IDs must be nonnegative");
-        const auto existing = documentPositions_.find(document.id);
-        if (existing != documentPositions_.end())
-        {
-            CheckInput(documents_[existing->second]->text == document.text,
-                       "A BM25 document ID already has different text");
-            continue;
-        }
-        Document encoded{document.id, document.text, {}, 0};
-        std::unordered_map<int32_t, uint32_t> counts;
-        Tokenize(document.text,
-                 [&](const std::string& word)
-                 {
-                     auto& frequency = counts[AddWord(word)];
-                     CheckInput(frequency < MAX_TERM_FREQUENCY, "BM25 term frequency exceeds the FP32 limit");
-                     ++frequency;
-                     ++encoded.length;
-                 });
-        encoded.terms.assign(counts.begin(), counts.end());
-        std::sort(encoded.terms.begin(), encoded.terms.end());
-        AddDocument(std::move(encoded));
+        CheckInput(documents_[existing->second]->text == text, "A BM25 document ID already has different text");
+        return;
     }
+    Document encoded{id, std::forward<Text>(text), {}, 0};
+    std::unordered_map<int32_t, uint32_t> counts;
+    Tokenize(encoded.text,
+             [&](const std::string& word)
+             {
+                 auto& frequency = counts[AddWord(word)];
+                 CheckInput(frequency < MAX_TERM_FREQUENCY, "BM25 term frequency exceeds the FP32 limit");
+                 ++frequency;
+                 ++encoded.length;
+             });
+    encoded.terms.assign(counts.begin(), counts.end());
+    std::sort(encoded.terms.begin(), encoded.terms.end());
+    AddDocument(std::move(encoded));
+}
+
+Corpus Corpus::BuildFiles(const faiss::ascend::Bm25FileCorpus& files, const faiss::ascend::Bm25Config& config)
+{
+    if (files.documents.size() > config.maxDocuments)
+    {
+        std::unordered_set<int64_t> ids;
+        for (const auto& document : files.documents)
+        {
+            ids.insert(document.id);
+            CheckArgument(ids.size() <= config.maxDocuments, "Managed BM25 document capacity exceeded");
+        }
+    }
+    Corpus corpus;
+    for (const auto& document : files.documents)
+    {
+        CheckArgument(document.id >= 0 && !document.path.empty() && document.path.find('\0') == std::string::npos,
+                      "Invalid uploaded BM25 document");
+        const int fd = open(document.path.c_str(), O_RDONLY | O_CLOEXEC | O_NONBLOCK);
+        if (fd < 0)
+        {
+            throw std::runtime_error("Cannot open uploaded BM25 document: " + document.path);
+        }
+        std::unique_ptr<std::FILE, int (*)(std::FILE*)> input(fdopen(fd, "rb"), &std::fclose);
+        if (!input)
+        {
+            close(fd);
+            throw std::runtime_error("Cannot create stream for uploaded BM25 document: " + document.path);
+        }
+        struct stat info
+        {
+        };
+        Check(fstat(fd, &info) == 0, "Cannot inspect uploaded BM25 document: " + document.path);
+        CheckArgument(S_ISREG(info.st_mode) && info.st_size >= 0, "Uploaded BM25 documents must be regular files");
+        std::string text(CheckedByteSize(static_cast<uint64_t>(info.st_size), 1), '\0');
+        Check(std::fread(text.data(), 1, text.size(), input.get()) == text.size() && std::fgetc(input.get()) == EOF &&
+                  !std::ferror(input.get()),
+              "Cannot read uploaded BM25 document: " + document.path);
+        corpus.AddText(document.id, std::move(text));
+        CheckArgument(corpus.VocabularySize() <= config.maxVocabulary && corpus.PostingCount() <= config.maxPostings,
+                      "Managed BM25 corpus capacity exceeded");
+    }
+    CheckInput(corpus.PostingCount() != 0, "The BM25 corpus must contain at least one indexed term");
+    return corpus;
 }
 
 int32_t Corpus::AddWord(const std::string& word)
@@ -231,6 +300,9 @@ int32_t Corpus::AddWord(const std::string& word)
     const auto wordId = static_cast<int32_t>(vocabulary_.size());
     wordIds_.emplace(word, wordId);
     vocabulary_.push_back(word);
+    auto fingerprint = vocabularyFingerprints_.empty() ? CHECKSUM_OFFSET_BASIS : vocabularyFingerprints_.back();
+    HashValue(fingerprint, word);
+    vocabularyFingerprints_.push_back(fingerprint);
     documentFrequencies_.push_back(0);
     return wordId;
 }
@@ -241,13 +313,28 @@ void Corpus::AddDocument(Document document)
                "BM25 document or posting capacity exceeded");
     CheckInput(document.length <= UINT64_MAX - totalLength_, "BM25 document length capacity exceeded");
     CheckInput(documentPositions_.emplace(document.id, documents_.size()).second, "Duplicate stored BM25 document ID");
+    auto fingerprint = documents_.empty() ? CHECKSUM_OFFSET_BASIS : documents_.back()->prefixFingerprint;
+    HashValue(fingerprint, document.id);
+    HashValue(fingerprint, document.text);
+    HashValue(fingerprint, static_cast<uint64_t>(document.terms.size()));
     for (const auto& term : document.terms)
     {
         ++documentFrequencies_[term.first];
+        HashValue(fingerprint, term.first);
+        HashValue(fingerprint, term.second);
     }
+    document.prefixFingerprint = fingerprint;
     postingCount_ += document.terms.size();
     totalLength_ += document.length;
     documents_.push_back(std::make_shared<const Document>(std::move(document)));
+}
+
+uint64_t Corpus::PrefixFingerprint(size_t documentCount, size_t vocabularySize) const
+{
+    // Content in append order is stable when compaction replaces a snapshot file.
+    auto fingerprint = documentCount == 0 ? CHECKSUM_OFFSET_BASIS : documents_[documentCount - 1]->prefixFingerprint;
+    HashValue(fingerprint, vocabularySize == 0 ? CHECKSUM_OFFSET_BASIS : vocabularyFingerprints_[vocabularySize - 1]);
+    return fingerprint;
 }
 
 std::vector<float> Corpus::BuildNorms(size_t begin, size_t end) const
@@ -344,8 +431,7 @@ constexpr std::string_view SNAPSHOT_PREFIX = "snapshot.", BATCH_PREFIX = "batch.
 constexpr std::string_view FILE_SUFFIX = ".bin";
 using FileMagic = std::array<char, 8>;
 constexpr FileMagic SNAPSHOT_MAGIC{'B', 'M', '2', '5', 'S', 'N', 'P', '2'};
-constexpr FileMagic BATCH_MAGIC{'B', 'M', '2', '5', 'A', 'D', 'D', '1'};
-constexpr uint64_t CHECKSUM_OFFSET_BASIS = 14695981039346656037ULL, CHECKSUM_PRIME = 1099511628211ULL;
+constexpr FileMagic BATCH_MAGIC{'B', 'M', '2', '5', 'A', 'D', 'D', '2'};
 static_assert(__BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__, "BM25 persistence requires little-endian storage");
 static_assert(sizeof(float) == 4 && std::numeric_limits<float>::is_iec559, "BM25 persistence requires IEEE FP32");
 
@@ -416,7 +502,7 @@ class BinaryFile
         if (size != 0)
         {
             CheckSystem(fwrite(data, 1, size, file_) == size, "Write BM25 data");
-            AccumulateChecksum(data, size);
+            AccumulateChecksum(checksum_, data, size);
         }
     }
 
@@ -463,7 +549,7 @@ class BinaryFile
         if (size != 0)
         {
             CheckStorage(fread(data, 1, size, file_) == size, "Read BM25 data");
-            AccumulateChecksum(data, size);
+            AccumulateChecksum(checksum_, data, size);
             remaining_ -= size;
         }
     }
@@ -504,15 +590,6 @@ class BinaryFile
     }
 
    private:
-    void AccumulateChecksum(const void* data, size_t size)
-    {
-        const auto* bytes = static_cast<const unsigned char*>(data);
-        for (size_t i = 0; i < size; ++i)
-        {
-            checksum_ = (checksum_ ^ bytes[i]) * CHECKSUM_PRIME;
-        }
-    }
-
     FILE* file_;
     uint64_t remaining_ = 0;
     uint64_t checksum_ = CHECKSUM_OFFSET_BASIS;
@@ -820,6 +897,8 @@ void CorpusStore::ReplayBatch(Corpus& corpus, size_t begin) const
     CheckStorage(documentCount > 0 && documentCount <= INT32_MAX - begin &&
                      oldVocabularySize == corpus.VocabularySize() && newWords < INT32_MAX - oldVocabularySize,
                  "Invalid committed BM25 batch dimensions");
+    CheckStorage(file.Read<uint64_t>() == corpus.PrefixFingerprint(begin, oldVocabularySize),
+                 "Committed BM25 batch belongs to a different corpus prefix");
     for (size_t wordId = oldVocabularySize; wordId < oldVocabularySize + newWords; ++wordId)
     {
         const auto word = file.ReadString();
@@ -965,6 +1044,7 @@ void CorpusStore::SaveBatch(const Corpus& corpus, size_t oldDocumentCount, size_
                     file.Write<uint64_t>(corpus.DocumentCount() - oldDocumentCount);
                     file.Write<uint64_t>(oldVocabularySize);
                     file.Write<uint64_t>(corpus.VocabularySize() - oldVocabularySize);
+                    file.Write(corpus.PrefixFingerprint(oldDocumentCount, oldVocabularySize));
                     for (size_t word = oldVocabularySize; word < corpus.VocabularySize(); ++word)
                     {
                         file.WriteString(corpus.vocabulary_[word]);
