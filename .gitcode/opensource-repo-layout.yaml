@@ -1,0 +1,25 @@
+project: Ascend/IndexSDK
+directories:
+- path: ./docs/
+  type: docs
+- path: ./examples/
+  type: examples
+- path: ./feature_retrieval/test/
+  type: test
+- path: ./docker/
+  type: packaging
+files:
+- path: ./.gitcode/PULL_REQUEST_TEMPLATE.md
+  type: docs
+- path: ./CONTRIBUTING.md
+  type: docs
+- path: ./LICENSE.md
+  type: docs
+- path: ./README.md
+  type: docs
+- path: ./README_en.md
+  type: docs
+- path: ./docker/OVERVIEW.md
+  type: docs
+- path: ./docker/OVERVIEW.zh.md
+  type: docs
