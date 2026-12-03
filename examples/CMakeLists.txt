@@ -61,3 +61,8 @@ FOREACH(FILE_PATH ${TEST_SRC_FILES})
     STRING(REGEX REPLACE ".+/(.+)\\..*" "\\1" FILE_NAME ${FILE_PATH})
     ADD_EXECUTABLE(${FILE_NAME} ${FILE_PATH} ${ASCENDFAISS_HOST_SRC})
 ENDFOREACH(FILE_PATH)
+
+ADD_EXECUTABLE(TestAscendIndexBm25DT EXCLUDE_FROM_ALL
+    "${CMAKE_CURRENT_LIST_DIR}/../feature_retrieval/src/ascendfaiss/test/DTascendhost/TestAscendIndexBm25DT.cpp")
+TARGET_INCLUDE_DIRECTORIES(TestAscendIndexBm25DT PRIVATE "${MXINDEX_HOME}/include/faiss/ascend")
+TARGET_COMPILE_OPTIONS(TestAscendIndexBm25DT PRIVATE -ffp-contract=off -fno-fast-math)

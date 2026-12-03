@@ -155,13 +155,35 @@ LINK_DIRECTORIES(
 )
 
 FILE(GLOB TEST_SRC_FILES "TestAscendIndex*.cpp")
+LIST(FILTER TEST_SRC_FILES EXCLUDE REGEX "/TestAscendIndexBm25DT[.]cpp$")
 FOREACH(FILE_PATH ${TEST_SRC_FILES})
     STRING(REGEX REPLACE ".+/(.+)\\..*" "\\1" FILE_NAME ${FILE_PATH})
 
-    ADD_EXECUTABLE(${FILE_NAME} ${FILE_PATH} ${ASCENDFAISS_HOST_SRC})
+    IF(TARGET ascendfaiss_host)
+        ADD_EXECUTABLE(${FILE_NAME} ${FILE_PATH})
+        TARGET_LINK_LIBRARIES(${FILE_NAME} ascendfaiss_host)
+    ELSE()
+        ADD_EXECUTABLE(${FILE_NAME} ${FILE_PATH} ${ASCENDFAISS_HOST_SRC})
+    ENDIF()
     TARGET_LINK_LIBRARIES(${FILE_NAME} faiss protobuf ascendcl openblas gtest c_sec dl)
 
     ADD_TEST(NAME ${FILE_NAME}
         COMMAND ${FILE_NAME} --gtest_output=xml
         WORKING_DIRECTORY ${CMAKE_BINARY_DIR}/test)
 ENDFOREACH(FILE_PATH)
+
+OPTION(ENABLE_BM25_DT "Include Ascend950PR BM25 device tests using ATC-generated OMs" OFF)
+IF(ENABLE_BM25_DT)
+    IF(NOT TARGET ascendfaiss_host)
+        MESSAGE(FATAL_ERROR "ENABLE_BM25_DT requires the IndexSDK Host library target")
+    ENDIF()
+    ADD_EXECUTABLE(TestAscendIndexBm25DT TestAscendIndexBm25DT.cpp)
+    TARGET_LINK_LIBRARIES(TestAscendIndexBm25DT ascendfaiss_host ascendcl gtest)
+    TARGET_COMPILE_OPTIONS(TestAscendIndexBm25DT PRIVATE -ffp-contract=off -fno-fast-math)
+    ADD_TEST(NAME TestAscendIndexBm25DT
+        COMMAND ${CMAKE_COMMAND} -E env "BM25_DT_HOST_LIB=$<TARGET_FILE_DIR:ascendfaiss_host>"
+            bash "${CMAKE_CURRENT_LIST_DIR}/../../../../test/run_dt.sh" --bm25
+            "$<TARGET_FILE:TestAscendIndexBm25DT>" "${CMAKE_CURRENT_LIST_DIR}/../.." ""
+            "${CMAKE_BINARY_DIR}/test"
+        WORKING_DIRECTORY ${CMAKE_BINARY_DIR}/test)
+ENDIF()
