@@ -178,6 +178,13 @@ SET(ASCENDFAISS_SRC
     ${CMAKE_CURRENT_LIST_DIR}/../ascendhost/src/impl/AscendIndexILFlatImpl.cpp
     ${CMAKE_CURRENT_LIST_DIR}/../ascendhost/src/impl/AscendCagraGraphBuilderImpl.cpp
     ${CMAKE_CURRENT_LIST_DIR}/../ascendhost/src/impl/AscendIndexCagraImpl.cpp
+    ${ASCEND_PROJECT_HOME}/ascendhost/src/impl/AscendIndexBm25Impl.cpp
+    ${ASCEND_PROJECT_HOME}/ascendhost/src/impl/Bm25Corpus.cpp
+    ${ASCEND_PROJECT_HOME}/ascendhost/src/impl/Bm25ManagedIndex.cpp
+    ${ASCEND_PROJECT_HOME}/ascendhost/src/impl/Bm25Operator.cpp
+    ${ASCEND_PROJECT_HOME}/ascendhost/src/impl/Bm25Runtime.cpp
+    ${ASCEND_PROJECT_HOME}/ascendhost/src/impl/Bm25SearchResources.cpp
+    ${ASCEND_PROJECT_HOME}/ascendhost/src/index/AscendIndexBm25.cpp
     ${CMAKE_CURRENT_LIST_DIR}/../ascendhost/src/index/AscendIndexCluster.cpp
     ${CMAKE_CURRENT_LIST_DIR}/../ascendhost/src/index/AscendIndexILFlat.cpp
     ${CMAKE_CURRENT_LIST_DIR}/../ascendhost/src/index/AscendCagraGraphBuilder.cpp
@@ -264,6 +271,7 @@ SET(ASCENDFAISS_LIBRARY
     securec
     pthread
     mockcpp
+    ${CMAKE_DL_LIBS}
 )
 
 ADD_LIBRARY(ascendfaiss SHARED ${ASCENDFAISS_SRC})
@@ -286,6 +294,7 @@ SET(TEST_SRC_FILES TestAscendIndexUTBinaryFlat.cpp
                    TestAscendIndexUTSQ.cpp
                    TestAscendCagraGraphBuilder.cpp
                    TestAscendIndexUTCagra.cpp
+                   TestAscendIndexUTBm25.cpp
                    TestAscendIndexUTTS.cpp)
 
 IF(ENABLE_ASCEND_IVFRABITQ)
