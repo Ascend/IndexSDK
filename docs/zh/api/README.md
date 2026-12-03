@@ -9,7 +9,10 @@
 <tr><td width="180" align="center" valign="middle">其他功能</td><td valign="middle"><a href="./05_more_functions">05_more_functions</a></td></tr>
 <tr><td width="180" align="center" valign="middle">未使用接口</td><td valign="middle"><a href="./06_unused_apis">06_unused_apis</a></td></tr>
 <tr><td width="180" align="center" valign="middle">接口调用返回值参考</td><td valign="middle"><a href="./07_return_code_reference">07_return_code_reference</a></td></tr>
+<tr><td width="180" align="center" valign="middle">稀疏检索（BM25）</td><td valign="middle"><a href="./08_sparse_retrieval">08_sparse_retrieval</a></td></tr>
 </tbody></table>
+
+BM25 支持从原文建库、批量新增、重启恢复及原文或词 ID 查询。数据类型、边界条件和资源生命周期见[稀疏检索 API](./08_sparse_retrieval/01_AscendIndexBm25.md)，算子包安装参见[安装部署](../04_installation_guide.md#离线安装)，调用代码见[最小使用示例](./08_sparse_retrieval/01_AscendIndexBm25.md#最小使用示例)。
 
 ## 接口变更说明<a name="ZH-CN_TOPIC_0000001691057326"></a>
 

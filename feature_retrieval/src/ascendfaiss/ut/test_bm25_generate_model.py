@@ -1,0 +1,231 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""BM25 offline model contract checks, runnable without CANN.
+
+-------------------------------------------------------------------------
+This file is part of the IndexSDK project.
+Copyright (c) 2026 Huawei Technologies Co.,Ltd.
+
+IndexSDK is licensed under Mulan PSL v2.
+You can use this software according to the terms and conditions of the Mulan PSL v2.
+You may obtain a copy of Mulan PSL v2 at:
+
+         http://license.coscl.org.cn/MulanPSL2
+
+THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND,
+EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT,
+MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
+See the Mulan PSL v2 for more details.
+-------------------------------------------------------------------------
+"""
+
+import argparse
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import unittest
+from unittest.mock import patch
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'tools'))
+import bm25_generate_model as bm25_models  # noqa: E402
+
+
+class TestBm25Models(unittest.TestCase):
+    @staticmethod
+    def fake_atc(command, shell):
+        if shell:
+            raise AssertionError('ATC must be invoked directly')
+        config = Path(command[1].split('=', 1)[1])
+        output = Path(command[3].split('=', 1)[1])
+        definition = json.loads(config.read_text(encoding='utf-8'))[0]
+        # Model ATC's output name based on tensor descriptors alone, omitting attributes.
+        signature = '_'.join(
+            str(dimension)
+            for descriptor in definition['input_desc'] + definition['output_desc']
+            for dimension in descriptor['shape']
+        )
+        (output / f'0_{definition["op"]}_{signature}.om').write_bytes(config.read_bytes())
+        return 0
+
+    def test_fixed_signature_and_types(self):
+        model_definitions = bm25_models.model_specs(8193, 2, 5, 4, 8, 3)
+        fused_definition, merge_definition = [model_definition for _, model_definition in model_definitions]
+        self.assertEqual(
+            [descriptor['shape'] for descriptor in fused_definition['input_desc']],
+            [[6], [5], [5], [16384], [2], [5], [8]],
+        )
+        self.assertEqual(
+            [descriptor['type'] for descriptor in fused_definition['input_desc']],
+            ['int64', 'int32', 'float32', 'float32', 'float32', 'int64', 'int32'],
+        )
+        self.assertEqual(
+            fused_definition['output_desc'],
+            [
+                {'format': 'ND', 'shape': [4, 2, 3], 'type': 'float32'},
+                {'format': 'ND', 'shape': [4, 2, 3], 'type': 'int32'},
+                {'format': 'ND', 'shape': [1], 'type': 'float32'},
+            ],
+        )
+        self.assertEqual(
+            {attribute['name']: attribute['value'] for attribute in fused_definition['attr']},
+            {'k': 3, 'shards': 2, 'diagnostic_mode': 0},
+        )
+        self.assertEqual(merge_definition['input_desc'][0]['shape'], [4, 2, 3])
+        self.assertEqual(merge_definition['output_desc'][0]['shape'], [4, 1, 3])
+        self.assertEqual(
+            {attribute['name']: attribute['value'] for attribute in merge_definition['attr']},
+            {'k': 3, 'doc_count': 16384},
+        )
+
+    def test_all_merge_levels_and_single_leaf(self):
+        for document_count, expected_merge_list_counts in [
+            (1, [1]),
+            (8192, [1]),
+            (8193, [2]),
+            (32 * 8192 + 1, [33, 2]),
+            (65536 * 8192, [65536, 2048, 64, 2]),
+        ]:
+            model_definitions = bm25_models.model_specs(document_count, 1, 1, 1, 0, 1)
+            self.assertEqual(
+                [model_definition['input_desc'][0]['shape'][1] for _, model_definition in model_definitions[1:]],
+                expected_merge_list_counts,
+            )
+            self.assertEqual(model_definitions[0][1]['input_desc'][6]['shape'], [1])
+            self.assertEqual(model_definitions[-1][1]['output_desc'][0]['shape'], [1, 1, 1])
+
+    def test_invalid_dimensions(self):
+        for invalid_dimensions in [
+            (0, 1, 1, 1, 1, 1),
+            (1, 0, 1, 1, 1, 1),
+            (1, 1, 0, 1, 1, 1),
+            (1, 1, 1, 0, 1, 1),
+            (1, 1, 1, 1, -1, 1),
+            (32, 1, 1, 1, 1, 33),
+            (1, 1, 1, 1, 1, 2),
+            (1, 1, 1, 10001, 1, 1),
+            (1, 1, 1, 1, 16777217, 1),
+            (65536 * 8192 + 1, 1, 1, 1, 1, 1),
+            (65536 * 8192, 1, 1, 4, 1, 1),
+        ]:
+            with self.subTest(dimensions=invalid_dimensions), self.assertRaises(ValueError):
+                bm25_models.model_specs(*invalid_dimensions)
+
+    def test_cli_and_rewrite_existing_json(self):
+        generator_script = Path(bm25_models.__file__).resolve()
+        generate_command = [
+            sys.executable,
+            '-B',
+            str(generator_script),
+            '--docs',
+            '8193',
+            '--vocab-size',
+            '2',
+            '--posting-count',
+            '5',
+            '--query-count',
+            '4',
+            '--max-query-words',
+            '8',
+            '--top-k',
+            '3',
+            '--json-only',
+        ]
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            subprocess.run(generate_command, cwd=temporary_directory, check=True, capture_output=True)
+            config_files = list((Path(temporary_directory) / 'config').glob('*.json'))
+            self.assertEqual(len(config_files), 2)
+            for config_file in config_files:
+                config_file.write_text(config_file.read_text() + ' ' * 1000)
+            subprocess.run(generate_command, cwd=temporary_directory, check=True, capture_output=True)
+            for config_file in config_files:
+                self.assertEqual(len(json.loads(config_file.read_text())), 1)
+                self.assertFalse(config_file.read_text().endswith(' '))
+
+    def test_atc_singleop_commands_and_failure(self):
+        arguments = argparse.Namespace(
+            docs=32 * 8192 + 1,
+            vocab_size=2,
+            posting_count=5,
+            query_count=4,
+            max_query_words=8,
+            top_k=3,
+            npu_type='Ascend950PR',
+            json_only=False,
+        )
+        previous_directory = os.getcwd()
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            try:
+                os.chdir(temporary_directory)
+                with (
+                    patch.object(bm25_models.model_utils, 'set_env'),
+                    patch.dict(
+                        os.environ, {'ASCEND_HOME': '/usr/local/Ascend', 'ASCEND_VERSION': 'ascend-toolkit/latest'}
+                    ),
+                ):
+                    with patch.object(
+                        bm25_models.model_utils.subprocess, 'call', side_effect=self.fake_atc
+                    ) as atc_mock:
+                        model_definitions = bm25_models.generate_models(arguments)
+                        self.assertEqual(atc_mock.call_count, 3)
+                        for atc_call, (model_name, _) in zip(atc_mock.call_args_list, model_definitions):
+                            self.assertEqual(
+                                atc_call.args[0][1:3],
+                                [f'--singleop=./config/{model_name}.json', '--soc_version=Ascend950PR_957c'],
+                            )
+                            self.assertEqual(
+                                Path(atc_call.args[0][3].split('=', 1)[1]).resolve().parent, Path('op_models').resolve()
+                            )
+                            self.assertEqual(atc_call.args[0][4], '--log=error')
+                            self.assertFalse(atc_call.kwargs['shell'])
+                    with patch.object(bm25_models.model_utils.subprocess, 'call', return_value=1) as atc_mock:
+                        with self.assertRaises(RuntimeError):
+                            bm25_models.generate_models(arguments)
+                        self.assertEqual(atc_mock.call_count, 1)
+                    with patch.object(bm25_models.model_utils.subprocess, 'call', return_value=0):
+                        with self.assertRaisesRegex(RuntimeError, 'Expected one nonempty OM'):
+                            bm25_models.generate_models(arguments)
+            finally:
+                os.chdir(previous_directory)
+
+    def test_equal_merge_shapes_keep_distinct_doc_count_models(self):
+        previous_directory = os.getcwd()
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            try:
+                os.chdir(temporary_directory)
+                final_models = []
+                with (
+                    patch.object(bm25_models.model_utils, 'set_env'),
+                    patch.dict(
+                        os.environ, {'ASCEND_HOME': '/usr/local/Ascend', 'ASCEND_VERSION': 'ascend-toolkit/latest'}
+                    ),
+                    patch.object(bm25_models.model_utils.subprocess, 'call', side_effect=self.fake_atc),
+                ):
+                    for documents in (10_000_000, 8_841_823):
+                        arguments = argparse.Namespace(
+                            docs=documents,
+                            vocab_size=2,
+                            posting_count=5,
+                            query_count=8,
+                            max_query_words=24,
+                            top_k=10,
+                            npu_type='Ascend950PR',
+                            json_only=False,
+                        )
+                        model_name, _ = bm25_models.generate_models(arguments)[-1]
+                        final_models.append(Path('op_models') / (model_name + '.om'))
+                definitions = [json.loads(path.read_text(encoding='utf-8'))[0] for path in final_models]
+                self.assertNotEqual(final_models[0], final_models[1])
+                self.assertEqual(definitions[0]['input_desc'], definitions[1]['input_desc'])
+                self.assertEqual(definitions[0]['output_desc'], definitions[1]['output_desc'])
+                self.assertEqual(
+                    [definition['attr'][1]['value'] for definition in definitions], [10_002_432, 8_847_360]
+                )
+            finally:
+                os.chdir(previous_directory)
+
+
+if __name__ == '__main__':
+    unittest.main()
