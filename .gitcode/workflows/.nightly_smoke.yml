@@ -1,0 +1,177 @@
+on:
+  workflow_call:
+    inputs:
+      GROUP:
+        required: true
+        type: string
+      RUNNER_LABEL:
+        required: true
+        type: string
+      RUNNER_PLATFORM_LABEL:
+        required: true
+        type: string
+      TESTCASE_REPOSITORY:
+        required: true
+        type: string
+      TESTCASE_REF:
+        required: true
+        type: string
+      EXECUTOR_REF:
+        required: true
+        type: string
+      VERSION:
+        required: true
+        type: string
+      RUN_KEY:
+        required: true
+        type: string
+      OBS_PREFIX:
+        required: true
+        type: string
+      ARCH:
+        required: true
+        type: string
+      IMAGE_LABEL:
+        required: false
+        type: string
+        default: ""
+      TESTCASE_CONFIG:
+        required: true
+        type: string
+jobs:
+  Smoke:
+    name: Run smoke tests
+    permissions:
+      repository: read
+      id-token: write
+    runs-on:
+      - self-hosted
+      - ${{ inputs.RUNNER_PLATFORM_LABEL }}
+      - ${{ inputs.RUNNER_LABEL }}
+    env:
+      GROUP: ${{ inputs.GROUP }}
+      VERSION: ${{ inputs.VERSION }}
+      RUN_KEY: ${{ inputs.RUN_KEY }}
+      OBS_PREFIX: ${{ inputs.OBS_PREFIX }}
+      ARCH: ${{ inputs.ARCH }}
+      TESTCASE_CONFIG: ${{ inputs.TESTCASE_CONFIG }}
+      ENV_DEVICE_RESOURCE: ${{ inputs.GROUP == 'smoke2' && secrets.ENV_DEVICE_RESOURCE_202 || inputs.GROUP == 'smoke3' && secrets.ENV_DEVICE_RESOURCE_203 || '' }}
+    steps:
+      - name: Check out test repository
+        uses: checkout
+        with:
+          repository: ${{ inputs.TESTCASE_REPOSITORY }}
+          ref: ${{ inputs.TESTCASE_REF }}
+          persist-credentials: false
+      - name: Check out workflow scripts for this run
+        uses: checkout
+        with:
+          repository: ${{ atomgit.repositoryurl }}
+          ref: ${{ atomgit.sha }}
+          path: .nightly/workflow
+          persist-credentials: false
+      - name: Set up patching tools
+        uses: setup-node
+        with:
+          node-version: '20'
+      - name: Patch test copy to use packages from this run
+        id: package
+        shell: bash
+        run: bash .nightly/workflow/.gitcode/workflows/scripts/nightly_prepare_smoke.sh
+      - name: Download test packages from OBS
+        uses: obs-download
+        with:
+          endpoint: obs.cn-north-4.myhuaweicloud.com
+          bucket: mindcluster
+          access-key: ${{ secrets.MINDCLUSTER_OBS_AK }}
+          secret-key: ${{ secrets.MINDCLUSTER_OBS_SK }}
+          key: ${{ steps.package.outputs.keys }}
+          path: nightly_packages/
+          enable-checkpoint: false
+          fail-on-error: true
+      - name: Run pytest smoke tests
+        id: smoke
+        uses: openlibing/test-action/pytest-orch@v1.0.13
+        with:
+          workspace: indexsdk-${{ inputs.GROUP }}-${{ inputs.RUN_KEY }}
+          testcase-config-file: ${{ inputs.TESTCASE_CONFIG }}
+          executor-branch: ${{ inputs.EXECUTOR_REF }}
+          scheduler-secret: ${{ secrets.SCHEDULER_SECRET }}
+          env-device-resource: ${{ env.ENV_DEVICE_RESOURCE }}
+          env-deploy-model: Dislocated
+          max-workers: '2'
+          image-label: ${{ inputs.IMAGE_LABEL }}
+          skip-venv: 'true'
+          archive-log-dir: /tmp/pytest-orch/indexsdk-${{ inputs.GROUP }}-${{ inputs.RUN_KEY }}/archive/cases
+          obs-bucket-name: mindcluster
+          obs-server: obs.cn-north-4.myhuaweicloud.com
+          obs-base-url: https://mindcluster.obs.cn-north-4.myhuaweicloud.com/IndexSDK/nightly_smoke_log/${{ inputs.RUN_KEY }}/${{ inputs.GROUP }}
+      - name: Upload all test execution logs
+        id: upload-case-logs
+        identifier: upload-case-logs
+        if: ${{ always() && steps.smoke.outputs.case-logs != '' }}
+        uses: upload-artifact
+        continue-on-error: true
+        with:
+          name: ${{ inputs.GROUP }}-所有用例执行日志
+          path: ${{ steps.smoke.outputs.case-logs }}
+          overwrite: true
+          if-no-files-found: error
+          retention-days: 7
+      - name: Upload all test environment logs
+        id: upload-case-env-log
+        identifier: upload-case-env-log
+        if: ${{ always() && steps.smoke.outputs.case-env-log != '' }}
+        uses: upload-artifact
+        continue-on-error: true
+        with:
+          name: ${{ inputs.GROUP }}-所有用例环境日志
+          path: ${{ steps.smoke.outputs.case-env-log }}
+          overwrite: true
+          if-no-files-found: error
+          retention-days: 7
+      - name: Upload failed test execution logs
+        id: upload-case-logs-fail
+        identifier: upload-case-logs-fail
+        if: ${{ always() && steps.smoke.outputs.case-logs-fail != '' }}
+        uses: upload-artifact
+        continue-on-error: true
+        with:
+          name: ${{ inputs.GROUP }}-所有失败用例执行日志
+          path: ${{ steps.smoke.outputs.case-logs-fail }}
+          overwrite: true
+          if-no-files-found: error
+          retention-days: 7
+      - name: Upload failed test environment logs
+        id: upload-case-env-log-fail
+        identifier: upload-case-env-log-fail
+        if: ${{ always() && steps.smoke.outputs.case-env-log-fail != '' }}
+        uses: upload-artifact
+        continue-on-error: true
+        with:
+          name: ${{ inputs.GROUP }}-所有失败用例环境日志
+          path: ${{ steps.smoke.outputs.case-env-log-fail }}
+          overwrite: true
+          if-no-files-found: error
+          retention-days: 7
+      - name: Clean up test log directories
+        if: ${{ always() }}
+        continue-on-error: true
+        env:
+          CASE_LOGS: ${{ steps.smoke.outputs.case-logs }}
+          CASE_ENV_LOG: ${{ steps.smoke.outputs.case-env-log }}
+          CASE_LOGS_FAIL: ${{ steps.smoke.outputs.case-logs-fail }}
+          CASE_ENV_LOG_FAIL: ${{ steps.smoke.outputs.case-env-log-fail }}
+          LOG_WORKSPACE: /tmp/pytest-orch/indexsdk-${{ inputs.GROUP }}-${{ inputs.RUN_KEY }}
+        shell: bash
+        run: |
+          for d in "$CASE_LOGS" "$CASE_ENV_LOG" "$CASE_LOGS_FAIL" "$CASE_ENV_LOG_FAIL"; do
+            [ -n "$d" ] || continue
+            resolved="$(realpath -e -- "$d")" || continue
+            case "$resolved" in
+              "$LOG_WORKSPACE"/*)
+                echo "removing: $resolved"
+                rm -rf -- "$resolved" || true ;;
+              *) echo "Skipping log path outside this run's workspace" ;;
+            esac
+          done

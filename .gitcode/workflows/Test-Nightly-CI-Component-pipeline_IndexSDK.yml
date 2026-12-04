@@ -1,0 +1,150 @@
+name: Test-Nightly-CI-Component-pipeline_IndexSDK
+
+on:
+  workflow_dispatch: {}
+  schedule:
+    - cron: '0 15 * * *'
+
+env:
+  Version: "26.3.0"
+
+# Queue Nightly runs without interrupting an active build or smoke test.
+concurrency:
+  enable: true
+  max: 1
+  exceed-action: QUEUE
+  preemption:
+    enable: false
+
+stages:
+  stage_0:
+    name: Preparation
+    jobs:
+      Prepare:
+        name: Generate run metadata
+        runs-on: [self-hosted, buildkitTest]
+        outputs:
+          image_tag: ${{ steps.timestamp.outputs.image_tag }}
+          obs_prefix: ${{ steps.timestamp.outputs.obs_prefix }}
+          run_key: ${{ steps.timestamp.outputs.run_key }}
+        steps:
+          - name: Generate image timestamp and OBS prefix
+            id: timestamp
+            env:
+              VERSION: ${{ env.Version }}
+            run: |
+              set -eu
+              image_tag="$(TZ=Asia/Shanghai date +%Y%m%d%H%M%S)"
+              run_key="${ATOMGIT_RUN_NUMBER}-$(od -An -N16 -tx1 /dev/urandom | tr -d ' \n')"
+              obs_prefix="obs://mindcluster/IndexSDK/actions_daily/${VERSION}/${run_key}"
+              output_file="$(printenv ATOMGIT_OUTPUT)"
+              printf 'image_tag=%s\nobs_prefix=%s\nrun_key=%s\n' "$image_tag" "$obs_prefix" "$run_key" >> "$output_file"
+              printf 'Image tag: %s\nOBS prefix: %s\n' "$image_tag" "$obs_prefix"
+
+  stage_1:
+    name: Build
+    jobs:
+      Build_X86:
+        name: Build (X86)
+        uses: .gitcode/workflows/.nightly_build.yml
+        with:
+          ARCH: x86
+          VERSION: ${{ env.Version }}
+          IMAGE_TAG: ${{ jobs.Prepare.outputs.image_tag }}
+          OBS_PREFIX: ${{ jobs.Prepare.outputs.obs_prefix }}
+          RUN_KEY: ${{ jobs.Prepare.outputs.run_key }}
+          SOURCE_REPOSITORY: ${{ atomgit.repositoryurl }}
+          SOURCE_REF: master
+          IMAGE: swr.cn-north-4.myhuaweicloud.com/ascend-mindx/mindx_x86:indexSDK_20260518
+      Build_ARM:
+        name: Build (ARM)
+        uses: .gitcode/workflows/.nightly_build.yml
+        with:
+          ARCH: arm
+          VERSION: ${{ env.Version }}
+          IMAGE_TAG: ${{ jobs.Prepare.outputs.image_tag }}
+          OBS_PREFIX: ${{ jobs.Prepare.outputs.obs_prefix }}
+          RUN_KEY: ${{ jobs.Prepare.outputs.run_key }}
+          SOURCE_REPOSITORY: ${{ atomgit.repositoryurl }}
+          SOURCE_REF: master
+          IMAGE: swr.cn-north-4.myhuaweicloud.com/ascend-mindx/mindx_arm:indexSDK_20260518
+
+  stage_2:
+    name: Image build
+    jobs:
+      Image:
+        name: Build test image
+        uses: .gitcode/workflows/.nightly_image.yml
+        permissions:
+          repository: read
+          id-token: write
+        with:
+          RUNNER_LABEL: buildkitTest
+          SOURCE_REPOSITORY: https://gitcode.com/Ascend/pytest-infra.git
+          SOURCE_REF: main
+
+  stage_3:
+    name: Smoke tests
+    jobs:
+      Smoke_1:
+        name: Test_nightlySmoke_910B
+        uses: .gitcode/workflows/.nightly_smoke.yml
+        permissions:
+          repository: read
+          id-token: write
+        with:
+          GROUP: smoke1
+          IMAGE_LABEL: swr.cn-north-4.myhuaweicloud.com/atlas-ci/mindsdk-index-nightly:${{ jobs.Prepare.outputs.image_tag }}-${{ jobs.Prepare.outputs.run_key }}
+          VERSION: ${{ env.Version }}
+          RUN_KEY: ${{ jobs.Prepare.outputs.run_key }}
+          OBS_PREFIX: ${{ jobs.Prepare.outputs.obs_prefix }}
+          ARCH: arm
+          TESTCASE_CONFIG: resources/pytest_mindsdk_index_910B.ini
+          TESTCASE_REPOSITORY: https://gitcode.com/Ascend/pytest-infra.git
+          TESTCASE_REF: main
+          EXECUTOR_REF: master
+          RUNNER_LABEL: k8s=public
+          RUNNER_PLATFORM_LABEL: arch=x86
+      Smoke_2:
+        name: Test_nightlySmoke_310P_202
+        uses: .gitcode/workflows/.nightly_smoke.yml
+        permissions:
+          repository: read
+          id-token: write
+        with:
+          GROUP: smoke2
+          VERSION: ${{ env.Version }}
+          RUN_KEY: ${{ jobs.Prepare.outputs.run_key }}
+          OBS_PREFIX: ${{ jobs.Prepare.outputs.obs_prefix }}
+          ARCH: arm
+          TESTCASE_CONFIG: resources/pytest_mindsdk_index_310P_2.ini
+          TESTCASE_REPOSITORY: https://gitcode.com/Ascend/pytest-infra.git
+          TESTCASE_REF: main
+          EXECUTOR_REF: master
+          RUNNER_LABEL: 310p=202
+          RUNNER_PLATFORM_LABEL: os=ubuntu
+      Smoke_3:
+        name: Test_nightlySmoke_310P_203
+        uses: .gitcode/workflows/.nightly_smoke.yml
+        permissions:
+          repository: read
+          id-token: write
+        with:
+          GROUP: smoke3
+          VERSION: ${{ env.Version }}
+          RUN_KEY: ${{ jobs.Prepare.outputs.run_key }}
+          OBS_PREFIX: ${{ jobs.Prepare.outputs.obs_prefix }}
+          ARCH: x86
+          TESTCASE_CONFIG: resources/pytest_mindsdk_index_310P_1.ini
+          TESTCASE_REPOSITORY: https://gitcode.com/Ascend/pytest-infra.git
+          TESTCASE_REF: main
+          EXECUTOR_REF: master
+          RUNNER_LABEL: 310p=203
+          RUNNER_PLATFORM_LABEL: os=ubuntu
+
+  stage_4:
+    name: Artifact archive
+    jobs:
+      Archive:
+        name: Archive artifacts after smoke tests pass
+        uses: .gitcode/workflows/.nightly_archive.yml
