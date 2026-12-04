@@ -29,7 +29,7 @@
     |modelpath|算子om文件存放目录。编译好算子之后，可将om文件放置于此文件夹。（可选）|
     |ops|包含custom_opp_\<arch>.run脚本，用于检索算法算子安装。|
     |script|包含卸载脚本uninstall.sh，用于卸载Index SDK安装包。|
-    |tools|包含用于算子生成python脚本。|
+    |tools|包含算子生成、BM25 数据预处理等 Python 脚本。|
     |version.info|包含版本相关信息。|
 
 2. 进入“ops”目录，编译算子前需要设置“ASCEND\_HOME”、“ASCEND\_VERSION”和“ASCEND\_OPP\_PATH”环境变量，默认分别为\~/Ascend、\~/ascend-toolkit/latest和\~/Ascend/ascend-toolkit/latest/opp。
@@ -157,6 +157,17 @@
 <tr><td valign="middle"><a href="./api/02_approximate_retrieval/18_AscendIndexCagra.md#ascendindexcagra">AscendIndexCagra</a></td><td valign="middle">● 特征类型：FP32<br>● 特征维度：64, 128, 256, 512<br>● 距离类型：L2<br>● 计算精度：中<br>● Device内存占用：低（RabitQ量化压缩）<br>● 适应场景：基于图检索的近似最近邻搜索，适用于亿级底库（大库容），对性能要求较高，对精度损失有容忍的近似检索场景。<br>● 仅支持Ascend 950PR系列产品</td><td valign="middle">● <a href="#cagra">Cagra</a></td><td width="100" align="center" valign="middle"><a href="../../examples/TestAscendIndexCagra.cpp">链接</a></td></tr>
 </tbody></table>
 
+### BM25 稀疏检索<a name="section_bm25_search"></a>
+
+**BM25稀疏检索算法介绍<a name="section_bm25_algo"></a>**
+
+BM25根据查询词的词频、词项权重和文档长度计算相关性，适用于关键词检索。Ascend950PR支持预构建倒排索引检索和原文托管索引检索。
+
+<table><tbody>
+<tr><td align="center" valign="middle"><strong>算法（API参考）</strong></td><td align="center" valign="middle"><strong>算法使用场景</strong></td><td align="center" valign="middle"><strong>需要生成的算子</strong></td><td width="100" align="center" valign="middle"><strong>样例链接</strong></td></tr>
+<tr><td valign="middle"><a href="./api/08_sparse_retrieval/01_AscendIndexBm25.md#ascendindexbm25">AscendIndexBm25</a></td><td valign="middle">● 预构建索引：输入倒排索引和查询词ID，返回Top-K文档ID和分数。<br>● 托管索引：从原文建库，支持批量新增、后台合入和重启恢复。</td><td valign="middle">● 预构建索引：生成<a href="#bm25">Bm25FusedScoreTopK和Bm25TopKMerge</a>的OM。<br>● 托管索引：安装包含BM25 ACLNN算子的配套算子包。</td><td width="100" align="center" valign="middle"><a href="../../examples/TestAscendIndexBm25.cpp">链接</a></td></tr>
+</tbody></table>
+
 ### 属性过滤检索<a name="ZH-CN_TOPIC_0000001649689168"></a>
 
 **属性过滤检索算法介绍<a name="section46312418528"></a>**
@@ -218,6 +229,7 @@
 - [IVFPQ算子](#ivfpq)：得到IVFPQ算法一级二级三级所需的距离算子。
 - [IVFRaBitQ算子](#ivfrabitq): 得到IVFRaBitQ所需的算子。
 - [Cagra算子](#cagra)：得到Cagra图检索算法所需的算子。
+- [BM25算子](#bm25)：完成稀疏检索的相关性评分和Top-K归并。
 
 ### 算子生成说明<a name="ZH-CN_TOPIC_0000001456695052"></a>
 
@@ -535,6 +547,79 @@ L2 距离算子的 block 在核网格上默认采用 group 编排（窗口内对
 **TopK 路径调优<a name="ivfrabitq-topk-tuning-ref"></a>**
 
 `k` 较大（≥ 2048）时，L2 精排 TopK 默认启用 reservoir 选择与 packed 排序路径，可通过环境变量回退历史实现以作 A/B 对照。与上面的诊断开关不同，**这组环境变量默认开启**。环境变量说明见《[附录](./09_appendix.md#ivfrabitq-topk-tuning-env)》，生效条件与用法见《[常用操作 — IVFRaBitQ TopK 路径调优](./08_common_operations.md#ivfrabitq-topk-tuning)》。
+
+#### BM25<a name="section_bm25_operator"></a>
+
+<a name="table_bm25_op"></a>
+<table><tbody>
+<tr><td width="140" align="center" valign="middle">用法</td><td valign="middle"><strong><code>python3 bm25_generate_model.py --docs &lt;N&gt; --vocab-size &lt;V&gt; --posting-count &lt;M&gt; --query-count &lt;Q&gt; --max-query-words &lt;W&gt; --top-k &lt;K&gt; -t Ascend950PR</code></strong></td></tr>
+<tr><td width="140" align="center" valign="middle">参数名称</td><td valign="middle">&lt;N&gt;：真实文档数，对应<code>index.norm.size()</code>。<br>&lt;V&gt;：词表大小，对应<code>index.idf.size()</code>。<br>&lt;M&gt;：倒排条目数，对应<code>index.docs.size()</code>和<code>index.tf.size()</code>。<br>&lt;Q&gt;：固定查询批大小，对应<code>config.queryCount</code>。<br>&lt;W&gt;：整批查询词容量，对应<code>config.maxQueryWords</code>。<br>&lt;K&gt;：每条查询返回的结果数，对应<code>config.topK</code>。<br>-t：硬件形态，取值和默认值均为Ascend950PR。<br>--json-only：只生成JSON，用于检查配置。<br>--atc：指定ATC可执行文件，默认从CANN环境查找。<br>--help | -h：查询帮助信息。</td></tr>
+<tr><td width="140" align="center" valign="middle">说明</td><td valign="middle">工具位于安装目录的<code>tools</code>下，在当前目录生成<code>config</code>下的算子JSON，并调用ATC将评分和各级归并OM写入<code>op_models</code>。单组索引也需要归并OM。首次构造前，将可读的OM目录的绝对路径配置给<code>MX_INDEX_MODELPATH</code>。<br>Ascend950PR对应的ATC SoC为Ascend950PR_957c。</td></tr>
+<tr><td width="140" align="center" valign="middle">约束说明</td><td valign="middle">● 仅支持Ascend950PR。<br>● 1 ≤ K ≤ min(32, N)，1 ≤ N ≤ 2147483647，1 ≤ V &lt; 2147483647，1 ≤ M ≤ 2147483647。<br>● 1 ≤ Q ≤ 10000，0 ≤ W ≤ 16777216。<br>● 按每组8192篇文档向上补齐，补齐后的文档数与Q的乘积不得超过2147483647。<br>● OM规格需与索引尺寸、查询参数和算子属性完全一致。</td></tr>
+</tbody></table>
+
+**涉及算法<a name="section_bm25_op_algo"></a>**
+
+[AscendIndexBm25](#bm25-稀疏检索)
+
+##### BM25 CPU 数据预处理<a name="section_bm25_preprocessing"></a>
+
+**环境配置**
+
+预处理使用Python 3。处理含汉字的原文时，需要安装jieba。英文原文、已分词数据和整数词ID使用Python标准库。
+
+```bash
+python3 -m pip install jieba==0.42.1
+```
+
+**脚本执行**
+
+预处理脚本位于安装目录下的“tools”文件夹。文档和查询文件均为UTF-8 JSONL，具体格式见[准备语料和查询](./api/08_sparse_retrieval/01_AscendIndexBm25.md#准备语料和查询)。
+
+<a name="table_bm25_preprocessing"></a>
+<table><tbody>
+<tr><td width="140" align="center" valign="middle">命令参考</td><td valign="middle"><strong><code>python3 bm25_prepare_dataset.py build --documents &lt;corpus.jsonl&gt; [--queries &lt;queries.jsonl&gt;] --output &lt;目录&gt;</code></strong><br><strong><code>python3 bm25_prepare_dataset.py encode-queries --queries &lt;queries.jsonl&gt; --vocabulary &lt;vocabulary.json&gt; --output &lt;文件&gt;</code></strong><br><strong><code>python3 bm25_build_index.py --corpus &lt;corpus_ids.jsonl&gt; --vocab-size &lt;V&gt; --output &lt;目录&gt;</code></strong></td></tr>
+<tr><td width="140" align="center" valign="middle">参数名称</td><td valign="middle">--documents：原文或词数组文件。<br>--queries：查询文件，build时可选，encode-queries时必填。<br>--vocabulary：建库时生成的词表。<br>--corpus：整数词ID语料。<br>--vocab-size：已有词表的词项数，取整数，1 ≤ V &lt; 2147483647。<br>--output：新目录或新文件，执行用户需要具有写权限。</td></tr>
+<tr><td width="140" align="center" valign="middle">使用说明</td><td valign="middle">● build生成倒排索引、词表和原始文档ID对照表，提供查询时还会生成查询词ID。<br>● encode-queries按已有词表编码查询。单条查询最多64个词ID。<br>● bm25_build_index.py从已有词ID语料生成倒排索引，词表和文档ID对照表由应用保存。<br>● 预处理会在输出位置的父目录写入临时文件，处理大语料时需预留磁盘空间。</td></tr>
+<tr><td width="140" align="center" valign="middle">调用示例</td><td valign="middle"><code>python3 bm25_prepare_dataset.py build --documents corpus.jsonl --queries queries.jsonl --output prepared</code></td></tr>
+</tbody></table>
+
+输出的五个索引文件按小端数组保存。字段对应关系参见[倒排索引结构体](./api/08_sparse_retrieval/01_AscendIndexBm25.md#index)。根据实际索引和查询配置生成OM，再按[调用流程与资源生命周期](./api/08_sparse_retrieval/01_AscendIndexBm25.md#调用流程与资源生命周期)接入应用。
+
+##### BM25检索样例<a name="section_bm25_example"></a>
+
+**操作步骤**
+
+1. 按[软件安装](./04_installation_guide.md)安装SDK，平台选择Ascend950PR。加载CANN环境，按[生成算子](#生成算子)安装对应架构的自定义算子包。将SDK、Faiss、GTest的安装目录分别配置为“MXINDEX_HOME”“FAISS_HOME”“GTEST_HOME”，并按[软件安装](./04_installation_guide.md)配置动态库搜索路径。
+2. 在仓库根目录生成与示例匹配的OM。
+
+    ```bash
+    bm25_models=$(mktemp -d)
+    (
+        cd "$bm25_models"
+        python3 "$MXINDEX_HOME/tools/bm25_generate_model.py" \
+            --docs 8193 --vocab-size 2 --posting-count 5 \
+            --query-count 4 --max-query-words 8 --top-k 3 -t Ascend950PR
+    )
+    export MX_INDEX_MODELPATH="$bm25_models/op_models"
+    unset MX_INDEX_USE_ONLINEOP
+    ```
+
+3. 构建并运行示例。将设备号替换为实际可用设备。
+
+    ```bash
+    toolkit_home="$ASCEND_HOME_PATH/$(uname -m)-linux"
+    [ -r "$toolkit_home/include/acl/acl.h" ] || toolkit_home="$ASCEND_HOME_PATH"
+    cmake -S examples -B examples/build_bm25_om \
+        -DMXINDEX_HOME="$MXINDEX_HOME" -DFAISS_HOME="$FAISS_HOME" \
+        -DGTEST_HOME="$GTEST_HOME" -DTOOLKIT_HOME="$toolkit_home"
+    cmake --build examples/build_bm25_om --target TestAscendIndexBm25 -j8
+    ./examples/build_bm25_om/TestAscendIndexBm25 7
+    ```
+
+    示例成功时输出“PASS: BM25 OM split search, invalid-query recovery and context lifetime”。
+
+原文托管索引的建库、批量新增和恢复示例见[原文托管索引](./api/08_sparse_retrieval/01_AscendIndexBm25.md#managed-bm25)。
 
 #### Cagra<a name="ZH-CN_TOPIC_0000002513317245"></a>
 
