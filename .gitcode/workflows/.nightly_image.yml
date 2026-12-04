@@ -1,0 +1,99 @@
+on:
+  workflow_call:
+    inputs:
+      RUNNER_LABEL:
+        required: true
+        type: string
+      SOURCE_REPOSITORY:
+        required: true
+        type: string
+      SOURCE_REF:
+        required: true
+        type: string
+
+jobs:
+  Image:
+    name: Build test image
+    permissions:
+      repository: read
+      id-token: write
+    runs-on: [self-hosted, "${{ inputs.RUNNER_LABEL }}"]
+    env:
+      # Use the runner's Buildx plugin and remote BuildKit client environment.
+      DOCKER_CONFIG: /home/user/.docker
+      PATH: /root/.cache/buildkit/bin/amd64:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+    steps:
+      - name: Fetch workflow scripts for this run
+        shell: bash
+        env:
+          GIT_TERMINAL_PROMPT: '0'
+        run: |
+          set -eu
+          mkdir -p .nightly
+          git clone --no-checkout --single-branch --depth 1 -b "$ATOMGIT_REF_NAME" "https://gitcode.com/$ATOMGIT_REPOSITORY.git" .nightly/workflow
+          git -C .nightly/workflow fetch --depth 1 origin "$ATOMGIT_SHA"
+          git -C .nightly/workflow checkout "$ATOMGIT_SHA" -- .gitcode/workflows/scripts
+      - name: Download run configuration and shared helpers
+        uses: download-artifact
+        with:
+          name: nightly-context
+          path: .nightly/context/
+      - name: Clone test image Dockerfile repository
+        env:
+          GIT_TERMINAL_PROMPT: '0'
+          SOURCE_REPOSITORY: ${{ inputs.SOURCE_REPOSITORY }}
+          SOURCE_REF: ${{ inputs.SOURCE_REF }}
+        run: |
+          set -eu
+          mkdir -p .nightly
+          git clone -b "$SOURCE_REF" --depth 1 -- "$SOURCE_REPOSITORY" .nightly/work-image
+      - name: Prepare OIDC login parameters
+        id: image_login
+        run: |
+          python3 - <<'PY'
+          import os
+          import sys
+          from pathlib import Path
+
+          sys.path.insert(0, '.nightly/context')
+          from nightly_common import context, require, validate_config
+
+          data = context()
+          validate_config(data['config'])
+          image = data['config']['image']
+          values = {**image['oidc'], 'registry': image['repository'].split('/')[0]}
+          Path(os.environ['DOCKER_CONFIG']).mkdir(mode=0o700, parents=True, exist_ok=True)
+          with Path(os.environ['ATOMGIT_OUTPUT']).open('a', encoding='utf-8') as stream:
+              for key, value in values.items():
+                  require('\n' not in value and '\r' not in value, 'Invalid OIDC input: ' + key)
+                  stream.write(f'{key}={value}\n')
+          PY
+      - name: Log in to SWR with OIDC credentials
+        uses: pipelineascode/buildkit-dev/.gitcode/actions/swr-login@v1.0.1
+        with:
+          account_id: ${{ steps.image_login.outputs.account_id }}
+          registry: ${{ steps.image_login.outputs.registry }}
+          region: ${{ steps.image_login.outputs.region }}
+          provider_name: ${{ steps.image_login.outputs.provider_name }}
+          audience: ${{ steps.image_login.outputs.audience }}
+          agency_name: ${{ steps.image_login.outputs.agency_name }}
+          duration_seconds: ${{ steps.image_login.outputs.duration_seconds }}
+      - name: Build image with remote BuildKit and verify architecture
+        run: bash .nightly/workflow/.gitcode/workflows/scripts/nightly_build_image.sh
+      - name: Clean up temporary SWR credentials
+        if: ${{ always() }}
+        run: |
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+
+          directory = Path(os.environ['DOCKER_CONFIG'])
+          for name in ('config.json', 'config.json.tmp'):
+              (directory / name).unlink(missing_ok=True)
+          PY
+      - name: Upload image digest
+        uses: upload-artifact
+        with:
+          name: nightly-image
+          path: .nightly/image/
+          overwrite: true

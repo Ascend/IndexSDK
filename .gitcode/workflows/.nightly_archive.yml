@@ -1,0 +1,61 @@
+on:
+  workflow_call:
+
+jobs:
+  Archive:
+    name: Archive artifacts after smoke tests pass
+    runs-on: [self-hosted, x86, cpu=16]
+    container:
+      image: swr.cn-north-4.myhuaweicloud.com/atlas-ci/common:latest
+      options: --user root
+    steps:
+      - name: Check out workflow scripts for this run
+        uses: checkout
+        with:
+          repository: ${{ atomgit.repositoryurl }}
+          ref: ${{ atomgit.sha }}
+          path: .nightly/workflow
+          persist-credentials: false
+      - name: Download run configuration and shared helpers
+        uses: download-artifact
+        with:
+          name: nightly-context
+          path: .nightly/context/
+      - name: Download X86 package manifest
+        uses: download-artifact
+        with:
+          name: nightly-build-x86
+          path: .nightly/build-x86/
+      - name: Download ARM package manifest
+        uses: download-artifact
+        with:
+          name: nightly-build-arm
+          path: .nightly/build-arm/
+      - name: Prepare archive object list
+        id: archive
+        run: bash .nightly/workflow/.gitcode/workflows/scripts/nightly_archive.sh prepare
+      - name: Download archive artifacts from OBS
+        uses: obs-download
+        with:
+          endpoint: obs.cn-north-4.myhuaweicloud.com
+          bucket: mindcluster
+          access-key: ${{ secrets.MINDCLUSTER_OBS_AK }}
+          secret-key: ${{ secrets.MINDCLUSTER_OBS_SK }}
+          key: ${{ steps.archive.outputs.keys }}
+          path: .nightly/archive/download/
+          enable-checkpoint: false
+          fail-on-error: true
+      - name: Verify and collect archive artifacts
+        run: bash .nightly/workflow/.gitcode/workflows/scripts/nightly_archive.sh verify
+      - name: Upload archive snapshot to OBS
+        uses: obs-upload
+        with:
+          endpoint: obs.cn-north-4.myhuaweicloud.com
+          bucket: mindcluster
+          access-key: ${{ secrets.MINDCLUSTER_OBS_AK }}
+          secret-key: ${{ secrets.MINDCLUSTER_OBS_SK }}
+          artifact-path: .nightly/archive/upload/
+          object-prefix: ${{ steps.archive.outputs.object_prefix }}
+          if-no-files-found: error
+          overwrite: true
+          fail-on-error: true

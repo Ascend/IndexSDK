@@ -1,0 +1,140 @@
+on:
+  workflow_call:
+    inputs:
+      ARCH:
+        required: true
+        type: string
+      IMAGE:
+        required: true
+        type: string
+      SOURCE_REPOSITORY:
+        required: true
+        type: string
+      SOURCE_REF:
+        required: true
+        type: string
+
+      VERSION:
+        required: true
+        type: string
+      IMAGE_TAG:
+        required: true
+        type: string
+      OBS_PREFIX:
+        required: true
+        type: string
+      RUN_KEY:
+        required: true
+        type: string
+
+jobs:
+  Build:
+    name: Build
+    runs-on: [self-hosted, "${{ inputs.ARCH }}", cpu=32]
+    container:
+      image: ${{ inputs.IMAGE }}
+      options: --user root
+    steps:
+      - name: Fetch workflow scripts for this run
+        shell: bash
+        env:
+          GIT_TERMINAL_PROMPT: '0'
+        run: |
+          set -eu
+          mkdir -p .nightly
+          git clone --no-checkout --single-branch --depth 1 -b "$ATOMGIT_REF_NAME" "https://gitcode.com/$ATOMGIT_REPOSITORY.git" .nightly/workflow
+          git -C .nightly/workflow fetch --depth 1 origin "$ATOMGIT_SHA"
+          git -C .nightly/workflow checkout "$ATOMGIT_SHA" -- .gitcode/workflows/scripts
+      - name: Clone product source and submodules
+        env:
+          GIT_TERMINAL_PROMPT: '0'
+          SOURCE_REPOSITORY: ${{ inputs.SOURCE_REPOSITORY }}
+          SOURCE_REF: ${{ inputs.SOURCE_REF }}
+        run: |
+          set -eu
+          mkdir -p .nightly/work-build
+          git clone -b "$SOURCE_REF" --depth 1 --recursive -- "$SOURCE_REPOSITORY" .nightly/work-build/IndexSDK
+      - name: Prepare build configuration and validation helpers
+        run: bash .nightly/workflow/.gitcode/workflows/scripts/nightly_prepare_config.sh
+      - name: Record source and artifact metadata
+        env:
+          VERSION: ${{ inputs.VERSION }}
+          IMAGE_TAG: ${{ inputs.IMAGE_TAG }}
+          OBS_PREFIX: ${{ inputs.OBS_PREFIX }}
+          RUN_KEY: ${{ inputs.RUN_KEY }}
+          SOURCE_REPOSITORY: ${{ inputs.SOURCE_REPOSITORY }}
+          SOURCE_REF: ${{ inputs.SOURCE_REF }}
+        run: bash .nightly/workflow/.gitcode/workflows/scripts/nightly_record_build.sh
+      - name: Clone makeself patches
+        env:
+          GIT_TERMINAL_PROMPT: '0'
+        run: |
+          set -eu
+          mkdir -p .nightly/work-build/IndexSDK
+          git clone -b v2.5.0.x --depth 1 -- https://gitcode.com/cann-src-third-party/makeself.git .nightly/work-build/IndexSDK/makeself_patch
+      - name: Clone makeself
+        env:
+          GIT_TERMINAL_PROMPT: '0'
+        run: |
+          set -eu
+          mkdir -p .nightly/work-build/IndexSDK
+          git clone -b release-2.5.0 --depth 1 -- https://gitcode.com/gh_mirrors/ma/makeself.git .nightly/work-build/IndexSDK/makeself
+      - name: Clone mockcpp patches
+        env:
+          GIT_TERMINAL_PROMPT: '0'
+        run: |
+          set -eu
+          mkdir -p .nightly/work-build/IndexSDK
+          git clone -b v2.7.x-h3 --depth 1 -- https://gitcode.com/cann-src-third-party/mockcpp.git .nightly/work-build/IndexSDK/mockcpp_patch
+      - name: Clone mockcpp
+        env:
+          GIT_TERMINAL_PROMPT: '0'
+        run: |
+          set -eu
+          mkdir -p .nightly/work-build/IndexSDK
+          git clone -b v2.7 --depth 1 -- https://gitee.com/sinojelly/mockcpp.git .nightly/work-build/IndexSDK/mockcpp
+      - name: Clone libboundscheck
+        env:
+          GIT_TERMINAL_PROMPT: '0'
+        run: |
+          set -eu
+          mkdir -p .nightly/work-build/IndexSDK
+          git clone -b v1.1.16 --depth 1 -- https://gitee.com/openeuler/libboundscheck.git .nightly/work-build/IndexSDK/huawei_secure_c
+      - name: Clone googletest
+        env:
+          GIT_TERMINAL_PROMPT: '0'
+        run: |
+          set -eu
+          mkdir -p .nightly/work-build/IndexSDK
+          git clone -b release-1.11.0 --depth 1 -- https://gitcode.com/GitHub_Trending/go/googletest.git .nightly/work-build/IndexSDK/googletest
+      - name: Build and collect artifacts
+        id: package
+        env:
+          ARCH: ${{ inputs.ARCH }}
+          BUILD_IMAGE: ${{ inputs.IMAGE }}
+        run: bash .nightly/workflow/.gitcode/workflows/scripts/nightly_build.sh
+      - name: Upload artifacts to OBS
+        uses: obs-upload
+        with:
+          endpoint: obs.cn-north-4.myhuaweicloud.com
+          bucket: mindcluster
+          access-key: ${{ secrets.MINDCLUSTER_OBS_AK }}
+          secret-key: ${{ secrets.MINDCLUSTER_OBS_SK }}
+          artifact-path: .nightly/upload-${{ inputs.ARCH }}/
+          object-prefix: ${{ steps.package.outputs.object_prefix }}
+          if-no-files-found: error
+          overwrite: true
+          fail-on-error: true
+      - name: Upload package manifest
+        uses: upload-artifact
+        with:
+          name: nightly-build-${{ inputs.ARCH }}
+          path: .nightly/build-${{ inputs.ARCH }}/
+          overwrite: true
+      - name: Upload run configuration and shared helpers
+        if: ${{ inputs.ARCH == 'x86' }}
+        uses: upload-artifact
+        with:
+          name: nightly-context
+          path: .nightly/context/
+          overwrite: true
