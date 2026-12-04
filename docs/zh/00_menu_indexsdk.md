@@ -66,6 +66,9 @@
     <!-- npu="950" id12 -->
     - [AscendIndexCagra](./api/02_approximate_retrieval/18_AscendIndexCagra.md)
     <!-- end id12 -->
+  <!-- npu="950" id_bm25_api -->
+  - [稀疏检索（BM25）](./api/08_sparse_retrieval/01_AscendIndexBm25.md)
+  <!-- end id_bm25_api -->
   - [属性过滤检索]()
     - [AscendIndexTS](./api/03_attribute_filtering-based_retrieval/01_AscendIndexTS.md)
     - [AttrFilter](./api/03_attribute_filtering-based_retrieval/02_AttrFilter.md)
