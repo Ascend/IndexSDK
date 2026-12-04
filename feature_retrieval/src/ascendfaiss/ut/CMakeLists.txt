@@ -182,6 +182,7 @@ SET(ASCENDFAISS_SRC
     ${CMAKE_CURRENT_LIST_DIR}/../ascendhost/src/index/AscendIndexCagra.cpp
     ${ASCEND_PROJECT_HOME}/ascendhost/src/index/IndexFlatIPAicpu.cpp
     ${ASCEND_PROJECT_HOME}/ascendhost/src/index/IndexFlatL2Aicpu.cpp
+    ${ASCEND_PROJECT_HOME}/ascendhost/src/index/IndexFlatAicpuBase.cpp
     ${ASCEND_PROJECT_HOME}/ascendhost/src/index/IndexInt8FlatL2Aicpu.cpp
     ${ASCEND_PROJECT_HOME}/ascendhost/src/index/IndexInt8FlatCosAicpu.cpp
     ${ASCEND_PROJECT_HOME}/ascendhost/src/index/IndexIVFSQIPAicpu.cpp

@@ -52,6 +52,7 @@ set(ASCENDFAISS_HOST_SRC
     "${MXINDEX_SRC_ROOT_DIR}/ascenddaemon/utils/DeviceMemArena.cpp"
     "${MXINDEX_SRC_ROOT_DIR}/ascenddaemon/utils/TopkOp.cpp"
     "${MXINDEX_SRC_ROOT_DIR}/ascendhost/src/index/IndexFlatIPAicpu.cpp"
+    "${MXINDEX_SRC_ROOT_DIR}/ascendhost/src/index/IndexFlatAicpuBase.cpp"
     "${MXINDEX_SRC_ROOT_DIR}/ascendhost/src/index/IndexIVFSQIPAicpu.cpp"
     "${MXINDEX_SRC_ROOT_DIR}/common/threadpool/AscendThreadPool.cpp"
 )
