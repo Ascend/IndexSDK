@@ -27,6 +27,9 @@ cd .. && rm -rf release-1.8.1.tar.gz googletest-release-1.8.1
 |-- TestAscendIReduction.cpp                       # 降维算法NN降维Pcar降维demo
 |-- TestAscendIndexAggressTs.cpp                   # 时空库IP距离，带属性过滤 支持组batch demo
 |-- TestAscendIndexBinaryFlat.cpp                  # 二值化底库特征汉明距离BinaryFlat算法demo
+|-- TestAscendIndexBm25.cpp                        # BM25 稀疏检索示例
+|-- TestAscendIndexBm25Managed.cpp                 # BM25 原文建库、批量新增和恢复测试
+|-- TestAscendIndexBm25Performance.cpp             # BM25 检索性能测试
 |-- TestAscendIndexCagra.cpp                       # CAGRA图检索算法demo
 |-- TestAscendIndexCluster.cpp                     # FP32 聚类场景AscendCluster算法demo
 |-- TestAscendIndexFlat.cpp                        # FP32转FP16 Flat算法暴搜demo
@@ -136,32 +139,3 @@ cd .. && rm -rf release-1.8.1.tar.gz googletest-release-1.8.1
     cd examples/build/
     ./TestAscendIndexFlat
     ```
-
-## BM25 原文新增与恢复验收
-
-在 Ascend950PR 环境安装同版本 SDK 和包含 BM25 ACLNN 二进制的自定义算子包，并配置 CANN 运行环境。从源码单独构建算子包时，将 `feature_retrieval/src/ascendfaiss/ops` 作为 CMake 源目录，设置 `-DNPU_TYPE=Ascend950 -DASCEND_TOOLKIT_PATH="$ASCEND_HOME_PATH"`。下载 [BEIR SciFact 原始归档](https://public.ukp.informatik.tu-darmstadt.de/thakur/BEIR/datasets/scifact.zip)。在仓库根目录执行以下命令。
-
-```bash
-cmake -S examples -B examples/build_bm25_managed \
-    -DMXINDEX_HOME="$MXINDEX_HOME" -DFAISS_HOME="$FAISS_HOME" -DGTEST_HOME="$GTEST_HOME"
-cmake --build examples/build_bm25_managed --target TestAscendIndexBm25Managed -j8
-python3 -B examples/bm25_managed_test.py --archive /path/to/scifact.zip \
-    --runner examples/build_bm25_managed/TestAscendIndexBm25Managed \
-    --device 0 --output /path/to/new_bm25_result --pr-check --timing-rounds 7
-```
-
-脚本以 64 篇原文文件首次建库，一次提交另外 16 篇原文。查询从 SciFact 原文和包含新增词的文本开始，对照 `SearchText()` 与 `Search()` 的结果，并检查整批拒绝、幂等重试和全量建库的 Top-K ID、顺序和分数。日志恢复和后台合入分别用新进程重开索引验证。`--pr-check` 额外运行边界用例，并使用完整 SciFact 的 5,183 篇文档和 300 条测试问题，对照增量建库与全量重建的结果，重开后再次验证。
-
-### 分阶段计时与全量重建对照
-
-完成原有正确性验收后，先预热一轮，再计时七轮，交替执行增量和全量重建，且每轮验证 Top-K ID、顺序和分数。计时从同一份已读入内存的原文开始，包含 SDK 分词、索引构建、落盘和设备操作，语料解包、构建程序及 ACL 初始化在计时之外。日志恢复和合入后恢复测量同进程中重新打开索引的 SDK 构造耗时。后台合入等待通过每 1 毫秒检查快照，再用首条查询验证切换。
-
-`TIMING` 行给出各环节的中位数和范围。`COMPARISON` 将以下三种总耗时与同轮的「从 80 篇原文全量重建到首批查询返回」比较，百分比为各轮配对降幅的中位数，正值代表耗时下降。
-
-| 指标 | 时间范围 |
-| --- | --- |
-| `incremental_update_to_query` | 已有 64 篇底库，从 `Add()` 追加 16 篇到首批查询返回 |
-| `incremental_from_empty_to_query` | 从空库开始，建 64 篇底库、追加 16 篇，到首批查询返回 |
-| `compaction_update_to_query` | 已有底库，从开始追加到合入后首批查询返回 |
-
-原始样本和汇总分别保存到 `--output` 目录下的 `timing/samples.csv` 和 `timing/timing.json`。
