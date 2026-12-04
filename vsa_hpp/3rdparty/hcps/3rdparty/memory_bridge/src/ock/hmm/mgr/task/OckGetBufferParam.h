@@ -1,4 +1,4 @@
-; /*
+/*
  * -------------------------------------------------------------------------
  * This file is part of the IndexSDK project.
  * Copyright (c) 2025 Huawei Technologies Co.,Ltd.
@@ -30,9 +30,8 @@ namespace hmm {
 class OckGetBufferParam : public acladapter::OckAsyncTaskParamBase {
 public:
     virtual ~OckGetBufferParam() noexcept = default;
-    explicit OckGetBufferParam(
-        std::shared_ptr<OckHmmSubMemoryAlloc> memoryAlloc, uint64_t bufferOffset, uint64_t size,
-            OckHmmHMObjectExt &srcHmoObj);
+    explicit OckGetBufferParam(std::shared_ptr<OckHmmSubMemoryAlloc> memoryAlloc, uint64_t bufferOffset, uint64_t size,
+        OckHmmHMObjectExt &srcHmoObj);
 
     std::shared_ptr<OckHmmSubMemoryAlloc> MemAlloc(void);
     uint64_t Offset(void) const;
@@ -47,6 +46,6 @@ private:
     OckHmmHMObjectExt &srcHmo;
 };
 std::ostream &operator<<(std::ostream &os, const OckGetBufferParam &param);
-}  // namespace hmm
-}  // namespace ock
+} // namespace hmm
+} // namespace ock
 #endif
