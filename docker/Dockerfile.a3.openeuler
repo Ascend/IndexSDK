@@ -48,12 +48,12 @@ RUN pip3 install -U pip && \
 # 安装cmake
 RUN wget https://github.com/Kitware/CMake/releases/download/v3.24.0/cmake-3.24.0.tar.gz && \
     tar xf cmake-3.24.0.tar.gz && cd cmake-3.24.0 && ./configure --prefix=/usr && \
-    make -j12 && make -j12 install && cd .. && rm -rf cmake-3.24.0*
+    make -j2 && make -j2 install && cd .. && rm -rf cmake-3.24.0*
 
 RUN wget https://github.com/xianyi/OpenBLAS/archive/v0.3.10.tar.gz -O OpenBLAS-0.3.10.tar.gz && \
     tar -xf OpenBLAS-0.3.10.tar.gz && \
     cd OpenBLAS-0.3.10 && \
-    make FC=gfortran USE_OPENMP=1 -j12 && \
+    make FC=gfortran USE_OPENMP=1 -j2 && \
     make install && \
     ln -s /opt/OpenBLAS/lib/libopenblas.so /usr/lib/libopenblas.so && \
     cd .. && rm -f OpenBLAS-0.3.10.tar.gz && rm -rf OpenBLAS-0.3.10
@@ -68,7 +68,7 @@ RUN wget https://github.com/facebookresearch/faiss/archive/v1.10.0.tar.gz -O fai
     sed -i "217 i utils/sorting.h" CMakeLists.txt &&\
     cd .. && \
     cmake -B build . -DFAISS_ENABLE_GPU=OFF -DFAISS_ENABLE_PYTHON=OFF -DBUILD_TESTING=OFF -DBUILD_SHARED_LIBS=ON -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=${faiss1_10_path} && \
-    cd build && make -j && make install && \
+    cd build && make -j2 && make install && \
     cd ../.. && rm -f faiss-1.10.0.tar.gz && rm -rf faiss-1.10.0  && \
     cp ${faiss1_10_path}/lib64/libfaiss.so /usr/local/lib64 && \
     ln -sf ${faiss1_10_path} /usr/local/faiss
@@ -82,7 +82,7 @@ RUN wget https://github.com/facebookresearch/faiss/archive/v1.14.1.tar.gz -O fai
     sed -i "30 i explicit IndexIDMapTemplate (IndexT *index, std::vector<idx_t> &ids); " IndexIDMap.h && \
     cd .. && \
     cmake -B build . -DFAISS_ENABLE_GPU=OFF -DFAISS_ENABLE_PYTHON=OFF -DBUILD_TESTING=OFF -DBUILD_SHARED_LIBS=ON -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=${faiss1_14_path} && \
-    cd build && make -j && make install && \
+    cd build && make -j2 && make install && \
     cd ../.. && rm -f faiss-1.14.1.tar.gz && rm -rf faiss-1.14.1
 
 RUN wget https://github.com/linux-test-project/lcov/releases/download/v2.0/lcov-2.0.tar.gz  && \
@@ -93,7 +93,7 @@ RUN wget https://github.com/linux-test-project/lcov/releases/download/v2.0/lcov-
 RUN wget https://github.com/google/googletest/archive/refs/tags/release-1.11.0.tar.gz  && \
     cp release-1.11.0.tar.gz /tmp/googletest-release-1.11.0.tar.gz && \
     tar xf release-1.11.0.tar.gz && cd googletest-release-1.11.0 && \
-    cmake -DBUILD_SHARED_LIBS=ON -DCMAKE_INSTALL_PREFIX=/usr/local/gtest . && make -j && make install && \
+    cmake -DBUILD_SHARED_LIBS=ON -DCMAKE_INSTALL_PREFIX=/usr/local/gtest . && make -j2 && make install && \
     cd .. && rm -rf release-1.11.0.tar.gz googletest-release-1.11.0
 
 # 安装 AscendMiniOs（不区分架构）
@@ -124,9 +124,9 @@ ENV GLOG_v=2 \
 
 RUN mkdir -p ${MX_INDEX_MODELPATH}
 
-ARG VERSION=26.2.0
+ARG VERSION=26.3.0
 RUN ARCH=$(uname -m) && \
-    wget https://gitcode.com/Ascend/IndexSDK/releases/download/v${VERSION}/Ascend-mindxsdk-mxindex_${VERSION}_linux-${ARCH}.run && \
+    wget https://mindcluster.obs.cn-north-4.myhuaweicloud.com/IndexSDK/daily/version/${VERSION}/20261203.1/Ascend-mindxsdk-mxindex_${VERSION}_linux-${ARCH}.run && \
     bash Ascend-mindxsdk-mxindex_${VERSION}_linux-${ARCH}.run --install --platform=${PLATFORM} --quiet && \
     cd ${ASCEND_BASE}/mxIndex/ops && ./custom_opp_${ARCH}.run
 
