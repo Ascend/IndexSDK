@@ -46,7 +46,7 @@ RUN wget https://cmake.org/files/v3.24/cmake-3.24.0.tar.gz && \
 
 
 # ========== 6. 编译安装 OpenBLAS ==========
-RUN wget https://github.com/xianyi/OpenBLAS/archive/v0.3.10.tar.gz -O OpenBLAS-0.3.10.tar.gz && \
+RUN wget https://github.com/OpenMathLib/OpenBLAS/releases/download/v0.3.10/OpenBLAS-0.3.10.tar.gz && \
     tar -xf OpenBLAS-0.3.10.tar.gz && cd OpenBLAS-0.3.10 && \
     make FC=gfortran USE_OPENMP=1 TARGET=ATOM -j12 && make install && \
     ln -s /opt/OpenBLAS/lib/libopenblas.so /usr/lib/libopenblas.so && \
