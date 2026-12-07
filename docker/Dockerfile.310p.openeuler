@@ -50,7 +50,7 @@ RUN wget https://github.com/Kitware/CMake/releases/download/v3.24.0/cmake-3.24.0
     tar xf cmake-3.24.0.tar.gz && cd cmake-3.24.0 && ./configure --prefix=/usr && \
     make -j2 && make -j2 install && cd .. && rm -rf cmake-3.24.0*
 
-RUN wget https://github.com/xianyi/OpenBLAS/archive/v0.3.10.tar.gz -O OpenBLAS-0.3.10.tar.gz && \
+RUN wget https://github.com/OpenMathLib/OpenBLAS/releases/download/v0.3.10/OpenBLAS-0.3.10.tar.gz && \
     tar -xf OpenBLAS-0.3.10.tar.gz && \
     cd OpenBLAS-0.3.10 && \
     make FC=gfortran USE_OPENMP=1 -j2 && \

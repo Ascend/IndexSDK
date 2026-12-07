@@ -78,7 +78,7 @@ You are advised to use the corresponding OpenBLAS version. This section only pro
 1. Download and decompress the OpenBLAS v0.3.10 source package.
 
     ```bash
-    wget https://github.com/xianyi/OpenBLAS/archive/v0.3.10.tar.gz -O OpenBLAS-0.3.10.tar.gz
+    wget https://github.com/OpenMathLib/OpenBLAS/releases/download/v0.3.10/OpenBLAS-0.3.10.tar.gz
     tar -xf OpenBLAS-0.3.10.tar.gz
     ```
 

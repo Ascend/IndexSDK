@@ -80,7 +80,7 @@ Python 安装好后，pip 所需依赖名称、对应版本及获取建议请参
 1. 下载 OpenBLAS v0.3.10 源码压缩包并解压。
 
     ```bash
-    wget https://github.com/xianyi/OpenBLAS/archive/v0.3.10.tar.gz -O OpenBLAS-0.3.10.tar.gz
+    wget https://github.com/OpenMathLib/OpenBLAS/releases/download/v0.3.10/OpenBLAS-0.3.10.tar.gz
     tar -xf OpenBLAS-0.3.10.tar.gz
     ```
 
