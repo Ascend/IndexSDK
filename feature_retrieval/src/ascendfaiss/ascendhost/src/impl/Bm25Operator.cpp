@@ -19,22 +19,52 @@
 #include "ascendhost/include/impl/Bm25Operator.h"
 
 #include <dlfcn.h>
+#include <sys/stat.h>
 
+#include <cerrno>
 #include <cstdlib>
 #include <cstring>
-#include <filesystem>
 #include <string>
+#include <system_error>
 
-#include "ascenddaemon/utils/AscendUtils.h"
+#include "ascenddaemon/utils/AscendOperator.h"
 #include "common/utils/LogUtils.h"
 
-namespace ascend::bm25
+namespace ascend
+{
+namespace bm25
 {
 namespace
 {
-namespace fs = std::filesystem;
+bool IsRegularFile(const std::string& path)
+{
+    struct stat info
+    {
+    };
+    if (stat(path.c_str(), &info) == 0) return S_ISREG(info.st_mode);
 
-fs::path FindBm25Api()
+    const int error = errno;
+    if (error == ENOENT || error == ENOTDIR) return false;
+    throw std::system_error(error, std::generic_category(), "Check BM25 operator API file " + path);
+}
+
+std::string JoinPath(const std::string& directory, const char* relativePath)
+{
+    if (directory.empty() || directory.back() == '/') return directory + relativePath;
+    return directory + "/" + relativePath;
+}
+
+bool IsMxIndexVendor(const std::string& path)
+{
+    const auto last = path.find_last_not_of('/');
+    if (last == std::string::npos) return false;
+
+    const auto slash = path.rfind('/', last);
+    const auto first = slash == std::string::npos ? 0 : slash + 1;
+    return path.compare(first, last - first + 1, "mxIndex") == 0;
+}
+
+std::string FindBm25Api()
 {
     constexpr auto relativeLibrary = "op_api/lib/libcust_opapi.so";
     if (const char* vendorPaths = std::getenv("ASCEND_CUSTOM_OPP_PATH"))
@@ -44,19 +74,20 @@ fs::path FindBm25Api()
         while (begin < paths.size())
         {
             const size_t end = paths.find(':', begin);
-            const fs::path vendor(paths.substr(begin, end - begin));
-            const auto candidate = vendor / relativeLibrary;
-            if ((vendor.has_filename() ? vendor : vendor.parent_path()).filename() == "mxIndex" &&
-                fs::is_regular_file(candidate))
-                return candidate;
+            const auto vendor = paths.substr(begin, end - begin);
+            if (IsMxIndexVendor(vendor))
+            {
+                const auto candidate = JoinPath(vendor, relativeLibrary);
+                if (IsRegularFile(candidate)) return candidate;
+            }
             if (end == std::string::npos) break;
             begin = end + 1;
         }
     }
     if (const char* oppPath = std::getenv("ASCEND_OPP_PATH"))
     {
-        const auto candidate = fs::path(oppPath) / "vendors/mxIndex" / relativeLibrary;
-        if (fs::is_regular_file(candidate)) return candidate;
+        const auto candidate = JoinPath(JoinPath(oppPath, "vendors/mxIndex"), relativeLibrary);
+        if (IsRegularFile(candidate)) return candidate;
     }
     throw InvalidState(
         "Install the SDK Ascend950PR operator package and set ASCEND_CUSTOM_OPP_PATH or ASCEND_OPP_PATH");
@@ -70,7 +101,7 @@ Symbol Resolve(void* library, const char* name)
     const char* error = dlerror();
     Check(address && !error,
           std::string("Missing BM25 ACLNN symbol ") + name + (error ? ": " + std::string(error) : ""));
-    static_assert(sizeof(Symbol) == sizeof(address));
+    static_assert(sizeof(Symbol) == sizeof(address), "Unexpected BM25 operator symbol pointer size");
     Symbol symbol;
     std::memcpy(&symbol, &address, sizeof(symbol));
     return symbol;
@@ -81,7 +112,7 @@ const AclnnApi& AclnnApi::Load()
 {
     static const auto api = []
     {
-        const auto path = FindBm25Api().string();
+        const auto path = FindBm25Api();
         auto* library = dlopen(path.c_str(), RTLD_NOW | RTLD_LOCAL);
         if (!library)
         {
@@ -160,4 +191,5 @@ bool DeviceAllocations::Close()
     return true;
 }
 DeviceAllocations::~DeviceAllocations() { Close(); }
-}  // namespace ascend::bm25
+}  // namespace bm25
+}  // namespace ascend

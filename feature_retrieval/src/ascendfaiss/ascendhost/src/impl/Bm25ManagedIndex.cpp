@@ -25,7 +25,9 @@
 #include "ascendhost/include/impl/Bm25Error.h"
 #include "common/utils/LogUtils.h"
 
-namespace ascend::bm25
+namespace ascend
+{
+namespace bm25
 {
 namespace
 {
@@ -122,7 +124,9 @@ std::unique_ptr<ManagedIndex> ManagedIndex::Open(const std::string& directory, c
 {
     auto managed = std::unique_ptr<ManagedIndex>(new ManagedIndex(directory, false));
     Bm25Config saved;
-    auto [restored, baseCount] = managed->store_.Load(&saved);
+    auto restoredState = managed->store_.Load(&saved);
+    auto& restored = restoredState.first;
+    const auto baseCount = restoredState.second;
     managed->Configure(config ? *config : saved);
     ValidateCapacity(restored, managed->config_);
     managed->snapshotConfig_ = saved;
@@ -335,4 +339,5 @@ Bm25SearchResult ManagedIndex::SearchText(const std::vector<std::string>& querie
     encoded.resize(config_.queryCount);
     return SearchLocked(encoded, queries.size());
 }
-}  // namespace ascend::bm25
+}  // namespace bm25
+}  // namespace ascend

@@ -16,14 +16,16 @@
  * -------------------------------------------------------------------------
  */
 
+#include <dirent.h>
 #include <gtest/gtest.h>
 
 #include <algorithm>
+#include <cerrno>
 #include <cmath>
 #include <cstdint>
+#include <cstdio>
 #include <cstdlib>
 #include <cstring>
-#include <filesystem>
 #include <fstream>
 #include <limits>
 #include <memory>
@@ -34,7 +36,7 @@
 #include <vector>
 
 #include "acl/acl.h"
-#include "ascenddaemon/utils/AscendUtils.h"
+#include "ascenddaemon/utils/AscendOperator.h"
 #include "ascendhost/include/impl/Bm25Corpus.h"
 #include "ascendhost/include/impl/Bm25Error.h"
 #include "ascendhost/include/impl/Bm25QueryPacket.h"
@@ -54,9 +56,9 @@ using faiss::ascend::Bm25Document;
 using faiss::ascend::Bm25Exception;
 using faiss::ascend::Bm25SearchResult;
 
-static_assert(!std::is_default_constructible_v<AscendIndexBm25>);
-static_assert(!std::is_copy_constructible_v<AscendIndexBm25>);
-static_assert(!std::is_move_constructible_v<AscendIndexBm25>);
+static_assert(!std::is_default_constructible<AscendIndexBm25>::value, "BM25 requires an explicit constructor");
+static_assert(!std::is_copy_constructible<AscendIndexBm25>::value, "BM25 cannot be copied");
+static_assert(!std::is_move_constructible<AscendIndexBm25>::value, "BM25 cannot be moved");
 
 TEST(TestAscendIndexUTBm25, ValidatesSparseIndex)
 {
@@ -86,13 +88,49 @@ TEST(TestAscendIndexUTBm25, UsesTheSameUtf8TokenizerForBuildAddAndQueries)
     EXPECT_THROW(added.Encode({"\xc0\x80"}), InvalidArgument);
 }
 
+bool RemoveTree(const std::string& path)
+{
+    if (std::remove(path.c_str()) == 0) return true;
+    const int error = errno;
+    if (error == ENOENT) return true;
+    if (error != ENOTEMPTY && error != EEXIST) return false;
+
+    std::unique_ptr<DIR, int (*)(DIR*)> entries(opendir(path.c_str()), closedir);
+    if (!entries) return false;
+    for (;;)
+    {
+        errno = 0;
+        const auto* entry = readdir(entries.get());
+        if (entry == nullptr)
+        {
+            if (errno != 0) return false;
+            break;
+        }
+        if (std::strcmp(entry->d_name, ".") != 0 && std::strcmp(entry->d_name, "..") != 0 &&
+            !RemoveTree(path + "/" + entry->d_name))
+            return false;
+    }
+    entries.reset();
+    return std::remove(path.c_str()) == 0;
+}
+
 class TestBm25CorpusStore : public testing::Test
 {
    protected:
     void SetUp() override
     {
-        auto pattern = (std::filesystem::temp_directory_path() / "indexsdk-bm25-XXXXXX").string();
-        ASSERT_NE(mkdtemp(pattern.data()), nullptr);
+        std::string temporaryRoot = "/tmp";
+        for (const auto* variable : {"TMPDIR", "TMP", "TEMP", "TEMPDIR"})
+        {
+            if (const char* value = std::getenv(variable))
+            {
+                ASSERT_NE(*value, '\0');
+                temporaryRoot = value;
+                break;
+            }
+        }
+        auto pattern = temporaryRoot + "/indexsdk-bm25-XXXXXX";
+        ASSERT_NE(mkdtemp(&pattern[0]), nullptr);
         directory = std::move(pattern);
     }
 
@@ -100,9 +138,7 @@ class TestBm25CorpusStore : public testing::Test
     {
         if (!directory.empty())
         {
-            std::error_code error;
-            std::filesystem::remove_all(directory, error);
-            EXPECT_FALSE(error);
+            EXPECT_TRUE(RemoveTree(directory));
         }
     }
 
@@ -174,6 +210,34 @@ TEST_F(TestBm25CorpusStore, RecoversCompleteBatchesAndCompactsWithStableIds)
     }
 }
 
+TEST_F(TestBm25CorpusStore, CreatesAndReopensNestedDirectory)
+{
+    const auto nested = directory + "/first/second/";
+    {
+        CorpusStore store(nested, true);
+        store.SaveSnapshot(Corpus::Build(original));
+    }
+    CorpusStore reopened(nested, false);
+    EXPECT_EQ(reopened.Load().first.DocumentCount(), original.size());
+}
+
+TEST_F(TestBm25CorpusStore, RejectsMalformedCommittedFileNames)
+{
+    {
+        CorpusStore store(directory, true);
+        store.SaveSnapshot(Corpus::Build(original));
+    }
+    for (const auto* name : {"snapshot.02.bin", "batch.-1.bin", "batch.2x.bin", "batch.2147483648.bin"})
+    {
+        const auto path = directory + "/" + name;
+        std::ofstream entry(path, std::ios::binary);
+        entry.close();
+        ASSERT_TRUE(entry.good());
+        EXPECT_THROW((void)CorpusStore(directory, false), std::runtime_error) << name;
+        ASSERT_EQ(std::remove(path.c_str()), 0);
+    }
+}
+
 TEST_F(TestBm25CorpusStore, RejectsCorruptCommittedBatch)
 {
     const auto base = Corpus::Build(original);
@@ -211,8 +275,15 @@ TEST_F(TestBm25CorpusStore, RejectsBatchAfterReplacingItsCorpus)
         CorpusStore otherStore(replacement, true);
         otherStore.SaveSnapshot(other);
     }
-    ASSERT_TRUE(std::filesystem::copy_file(replacement + "/snapshot.2.bin", directory + "/snapshot.2.bin",
-                                           std::filesystem::copy_options::overwrite_existing));
+    {
+        std::ifstream source(replacement + "/snapshot.2.bin", std::ios::binary);
+        ASSERT_TRUE(source.is_open());
+        std::ofstream target(directory + "/snapshot.2.bin", std::ios::binary | std::ios::trunc);
+        ASSERT_TRUE(target.is_open());
+        target << source.rdbuf();
+        target.close();
+        ASSERT_TRUE(target.good());
+    }
     CorpusStore reopened(directory, false);
     EXPECT_THROW(reopened.Load(), std::runtime_error);
 }

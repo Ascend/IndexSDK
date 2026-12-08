@@ -27,7 +27,9 @@
 #include "ascendhost/include/impl/Bm25Error.h"
 #include "common/utils/LogUtils.h"
 
-namespace ascend::bm25
+namespace ascend
+{
+namespace bm25
 {
 void RequireAcl(aclError aclStatusCode, const char* operation)
 {
@@ -111,8 +113,9 @@ Runtime::~Runtime()
 {
     if (!Close())
     {
-        APP_LOG_ERROR("BM25 cleanup: BM25 runtime retained until process exit");
+        APP_LOG_ERROR("%s", "BM25 cleanup: BM25 runtime retained until process exit");
         RetainResourcesUntilProcessExit();
     }
 }
-}  // namespace ascend::bm25
+}  // namespace bm25
+}  // namespace ascend
