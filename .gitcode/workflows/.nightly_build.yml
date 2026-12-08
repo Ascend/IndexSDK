@@ -35,85 +35,40 @@ jobs:
       image: ${{ inputs.IMAGE }}
       options: --user root
     steps:
-      - name: Fetch workflow scripts for this run
+      - name: 准备源码和依赖
         shell: bash
         env:
           GIT_TERMINAL_PROMPT: '0'
-        run: |
-          set -eu
-          mkdir -p .nightly
-          git clone --no-checkout --single-branch --depth 1 -b "$ATOMGIT_REF_NAME" "https://gitcode.com/$ATOMGIT_REPOSITORY.git" .nightly/workflow
-          git -C .nightly/workflow fetch --depth 1 origin "$ATOMGIT_SHA"
-          git -C .nightly/workflow checkout "$ATOMGIT_SHA" -- .gitcode/workflows/scripts
-      - name: Clone product source and submodules
-        env:
-          GIT_TERMINAL_PROMPT: '0'
-          SOURCE_REPOSITORY: ${{ inputs.SOURCE_REPOSITORY }}
-          SOURCE_REF: ${{ inputs.SOURCE_REF }}
-        run: |
-          set -eu
-          mkdir -p .nightly/work-build
-          git clone -b "$SOURCE_REF" --depth 1 --recursive -- "$SOURCE_REPOSITORY" .nightly/work-build/IndexSDK
-      - name: Prepare build configuration and validation helpers
-        run: bash .nightly/workflow/.gitcode/workflows/scripts/nightly_prepare_config.sh
-      - name: Record source and artifact metadata
-        env:
           VERSION: ${{ inputs.VERSION }}
           IMAGE_TAG: ${{ inputs.IMAGE_TAG }}
           OBS_PREFIX: ${{ inputs.OBS_PREFIX }}
           RUN_KEY: ${{ inputs.RUN_KEY }}
           SOURCE_REPOSITORY: ${{ inputs.SOURCE_REPOSITORY }}
           SOURCE_REF: ${{ inputs.SOURCE_REF }}
-        run: bash .nightly/workflow/.gitcode/workflows/scripts/nightly_record_build.sh
-      - name: Clone makeself patches
-        env:
-          GIT_TERMINAL_PROMPT: '0'
         run: |
           set -eu
+          mkdir -p .nightly
+          git clone --no-checkout --single-branch --depth 1 -b "$ATOMGIT_REF_NAME" "https://gitcode.com/$ATOMGIT_REPOSITORY.git" .nightly/workflow
+          git -C .nightly/workflow fetch --depth 1 origin "$ATOMGIT_SHA"
+          git -C .nightly/workflow checkout "$ATOMGIT_SHA" -- .gitcode/workflows/scripts
+          mkdir -p .nightly/work-build
+          git clone -b "$SOURCE_REF" --depth 1 --recursive -- "$SOURCE_REPOSITORY" .nightly/work-build/IndexSDK
+          bash .nightly/workflow/.gitcode/workflows/scripts/nightly_prepare_config.sh
+          bash .nightly/workflow/.gitcode/workflows/scripts/nightly_record_build.sh
           mkdir -p .nightly/work-build/IndexSDK
           git clone -b v2.5.0.x --depth 1 -- https://gitcode.com/cann-src-third-party/makeself.git .nightly/work-build/IndexSDK/makeself_patch
-      - name: Clone makeself
-        env:
-          GIT_TERMINAL_PROMPT: '0'
-        run: |
-          set -eu
-          mkdir -p .nightly/work-build/IndexSDK
           git clone -b release-2.5.0 --depth 1 -- https://gitcode.com/gh_mirrors/ma/makeself.git .nightly/work-build/IndexSDK/makeself
-      - name: Clone mockcpp patches
-        env:
-          GIT_TERMINAL_PROMPT: '0'
-        run: |
-          set -eu
-          mkdir -p .nightly/work-build/IndexSDK
           git clone -b v2.7.x-h3 --depth 1 -- https://gitcode.com/cann-src-third-party/mockcpp.git .nightly/work-build/IndexSDK/mockcpp_patch
-      - name: Clone mockcpp
-        env:
-          GIT_TERMINAL_PROMPT: '0'
-        run: |
-          set -eu
-          mkdir -p .nightly/work-build/IndexSDK
           git clone -b v2.7 --depth 1 -- https://gitee.com/sinojelly/mockcpp.git .nightly/work-build/IndexSDK/mockcpp
-      - name: Clone libboundscheck
-        env:
-          GIT_TERMINAL_PROMPT: '0'
-        run: |
-          set -eu
-          mkdir -p .nightly/work-build/IndexSDK
           git clone -b v1.1.16 --depth 1 -- https://gitee.com/openeuler/libboundscheck.git .nightly/work-build/IndexSDK/huawei_secure_c
-      - name: Clone googletest
-        env:
-          GIT_TERMINAL_PROMPT: '0'
-        run: |
-          set -eu
-          mkdir -p .nightly/work-build/IndexSDK
           git clone -b release-1.11.0 --depth 1 -- https://gitcode.com/GitHub_Trending/go/googletest.git .nightly/work-build/IndexSDK/googletest
-      - name: Build and collect artifacts
+      - name: 编译并整理本轮制品
         id: package
         env:
           ARCH: ${{ inputs.ARCH }}
           BUILD_IMAGE: ${{ inputs.IMAGE }}
         run: bash .nightly/workflow/.gitcode/workflows/scripts/nightly_build.sh
-      - name: Upload artifacts to OBS
+      - name: 上传本轮制品到 OBS
         uses: obs-upload
         with:
           endpoint: obs.cn-north-4.myhuaweicloud.com
@@ -125,13 +80,13 @@ jobs:
           if-no-files-found: error
           overwrite: true
           fail-on-error: true
-      - name: Upload package manifest
+      - name: 上传安装包清单
         uses: upload-artifact
         with:
           name: nightly-build-${{ inputs.ARCH }}
           path: .nightly/build-${{ inputs.ARCH }}/
           overwrite: true
-      - name: Upload run configuration and shared helpers
+      - name: 上传本轮配置和公共工具
         if: ${{ inputs.ARCH == 'x86' }}
         uses: upload-artifact
         with:
