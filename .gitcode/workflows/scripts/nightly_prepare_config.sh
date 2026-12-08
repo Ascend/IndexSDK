@@ -9,7 +9,7 @@ cat > .nightly/context/nightly_indexsdk.json <<'NIGHTLY_CONFIG_JSON'
   },
   "image": {
     "runner_label": "buildkitTest",
-    "source_repository": "https://gitcode.com/AscendTest/pytest-infra.git",
+    "source_repository": "https://gitcode.com/Ascend/pytest-infra.git",
     "source_ref": "main",
     "dockerfile": "resources/dockerfile/Dockerfile.mindsdk_index",
     "context": "resources/dockerfile",
@@ -29,7 +29,7 @@ cat > .nightly/context/nightly_indexsdk.json <<'NIGHTLY_CONFIG_JSON'
   },
   "smoke": {
     "smoke1": {
-      "repository": "https://gitcode.com/AscendTest/pytest-infra.git",
+      "repository": "https://gitcode.com/Ascend/pytest-infra.git",
       "ref": "main",
       "ini": "resources/pytest_mindsdk_index_910B.ini",
       "environment_mode": "scheduled",
@@ -37,7 +37,7 @@ cat > .nightly/context/nightly_indexsdk.json <<'NIGHTLY_CONFIG_JSON'
       "log_conf": null
     },
     "smoke2": {
-      "repository": "https://gitcode.com/AscendTest/pytest-infra.git",
+      "repository": "https://gitcode.com/Ascend/pytest-infra.git",
       "ref": "main",
       "ini": "resources/pytest_mindsdk_index_310P_2.ini",
       "environment_mode": "fixed",
@@ -47,7 +47,7 @@ cat > .nightly/context/nightly_indexsdk.json <<'NIGHTLY_CONFIG_JSON'
       "log_conf": null
     },
     "smoke3": {
-      "repository": "https://gitcode.com/Sinon_/pytest-infra_new.git",
+      "repository": "https://gitcode.com/Ascend/pytest-infra.git",
       "ref": "main",
       "ini": "resources/pytest_mindsdk_index_310P_1.ini",
       "environment_mode": "fixed",

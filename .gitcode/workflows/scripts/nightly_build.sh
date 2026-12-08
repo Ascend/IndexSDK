@@ -81,6 +81,13 @@ def build(arch):
     )
     machine = run('uname', '-m', capture=True).strip()
     require(machine == ARCHES[arch], f'Runner architecture mismatch: {machine} != {ARCHES[arch]}')
+    # shortcut: Remove this workaround once the product build keeps its output outside the shared ops tree.
+    ops_script = source / 'feature_retrieval/build/build.sh'
+    ops_contents = ops_script.read_text(encoding='utf-8')
+    legacy_ops_dir = '    local ops_build_dir="${PROJECT_SRC_PATH}/ops/build_${npu_device_type}"\n'
+    if legacy_ops_dir in ops_contents:
+        isolated_ops_dir = legacy_ops_dir.replace('/ops/build_', '/ops_build_')
+        ops_script.write_text(ops_contents.replace(legacy_ops_dir, isolated_ops_dir), encoding='utf-8')
     run('bash', 'build/build.sh', cwd=source, env=build_env)
     require(config.read_text(encoding='utf-8').strip() == 'version:' + data['version'], 'Build changed VERSION')
     target = WORK / ('build-' + arch)
