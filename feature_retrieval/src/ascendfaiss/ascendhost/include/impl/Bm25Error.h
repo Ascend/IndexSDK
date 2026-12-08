@@ -29,7 +29,9 @@
 #include "ascendhost/include/index/AscendIndexBm25.h"
 #include "common/ErrorCode.h"
 
-namespace ascend::bm25
+namespace ascend
+{
+namespace bm25
 {
 class InvalidState : public std::runtime_error
 {
@@ -130,6 +132,7 @@ APP_ERROR InvokeSdkOperation(Operation&& operation, ErrorInfo* error = nullptr) 
         return APP_ERR_INNER_ERROR;
     }
 }
-}  // namespace ascend::bm25
+}  // namespace bm25
+}  // namespace ascend
 
 #endif  // ASCEND_BM25_ERROR_H

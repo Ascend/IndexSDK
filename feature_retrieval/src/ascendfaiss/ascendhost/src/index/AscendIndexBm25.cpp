@@ -30,7 +30,9 @@
 #include "ascendhost/include/impl/Bm25ManagedIndex.h"
 #include "common/ErrorCode.h"
 
-namespace ascend::bm25
+namespace ascend
+{
+namespace bm25
 {
 Index::Index(std::vector<int64_t> termOffsets, std::vector<int32_t> postingIds, std::vector<float> termFrequencies,
              std::vector<float> documentNorms, std::vector<float> inverseFrequencies)
@@ -78,9 +80,12 @@ void ErrorInfo::Set(const char* errorMessage, int64_t aclStatusCode) noexcept
         std::strncpy(message.data(), errorMessage, message.size() - 1);
     }
 }
-}  // namespace ascend::bm25
+}  // namespace bm25
+}  // namespace ascend
 
-namespace faiss::ascend
+namespace faiss
+{
+namespace ascend
 {
 namespace
 {
@@ -255,4 +260,5 @@ AscendIndexBm25::AscendIndexBm25(const std::string& indexDirectory)
     std::lock_guard<std::mutex> operationLock(impl_->operationMutex);
     return impl_->lastError;
 }
-}  // namespace faiss::ascend
+}  // namespace ascend
+}  // namespace faiss

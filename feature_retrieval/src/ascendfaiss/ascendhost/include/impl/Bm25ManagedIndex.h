@@ -26,7 +26,9 @@
 
 #include "ascendhost/include/impl/Bm25Corpus.h"
 
-namespace ascend::bm25
+namespace ascend
+{
+namespace bm25
 {
 class ManagedIndex
 {
@@ -64,6 +66,7 @@ class ManagedIndex
     bool compactionRequested_ = false;
     std::thread compactionThread_;
 };
-}  // namespace ascend::bm25
+}  // namespace bm25
+}  // namespace ascend
 
 #endif  // ASCEND_BM25_MANAGED_INDEX_H

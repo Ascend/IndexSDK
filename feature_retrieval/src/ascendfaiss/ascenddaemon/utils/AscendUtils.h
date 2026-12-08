@@ -28,6 +28,7 @@
 #include <vector>
 
 #include "acl/acl.h"
+#include "ascenddaemon/utils/AscendOperator.h"
 #include "ascenddaemon/utils/ParallelFutureUtils.h"
 #include "ascenddaemon/utils/StaticUtils.h"
 #include "common/utils/AscendAssert.h"
@@ -90,17 +91,6 @@ class AscendMultiThreadManager
 
    private:
     static void GetMultiThreadMode(bool &multiThreadFlag);
-};
-
-class AscendOperatorManager
-{
-   public:
-    static bool Init(std::string path);
-    static bool Init(std::string path, aclError *aclStatus);
-    virtual ~AscendOperatorManager();
-
-   private:
-    AscendOperatorManager() = delete;
 };
 
 class DeviceScope

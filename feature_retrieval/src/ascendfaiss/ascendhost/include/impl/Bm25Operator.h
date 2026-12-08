@@ -29,7 +29,9 @@
 struct aclTensor;
 struct aclOpExecutor;
 
-namespace ascend::bm25
+namespace ascend
+{
+namespace bm25
 {
 // Generated custom-operator API. The library is resolved only for managed indexes.
 struct AclnnApi
@@ -75,5 +77,6 @@ struct DeviceAllocations
 void InitializeModels();
 // Descriptor creation APIs return pointers rather than ACL status codes.
 void CheckAclPointer(const void* aclPointer, const char* operation);
-}  // namespace ascend::bm25
+}  // namespace bm25
+}  // namespace ascend
 #endif  // ASCEND_BM25_OPERATOR_H

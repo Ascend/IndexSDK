@@ -19,12 +19,24 @@
 #ifndef ASCEND_OPERATOR_INCLUDED
 #define ASCEND_OPERATOR_INCLUDED
 
+#include <string>
 #include <vector>
 
 #include "ascenddaemon/utils/AscendOpDesc.h"
 
 namespace ascend
 {
+class AscendOperatorManager
+{
+   public:
+    static bool Init(std::string path);
+    static bool Init(std::string path, aclError *aclStatus);
+    virtual ~AscendOperatorManager();
+
+   private:
+    AscendOperatorManager() = delete;
+};
+
 class AscendOperator
 {
    public:

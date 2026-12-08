@@ -99,7 +99,7 @@ PlanResources::~PlanResources()
     if (!Close())
     {
         // If synchronization fails, no referenced address/handle or owner may be released.
-        APP_LOG_ERROR("BM25 cleanup: OM plan resources retained until process exit");
+        APP_LOG_ERROR("%s", "BM25 cleanup: OM plan resources retained until process exit");
         for (auto& offlineOperator : offlineOperators) (void)offlineOperator.release();
         executors.clear();
         tensors.clear();

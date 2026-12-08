@@ -23,7 +23,9 @@
 #include "acl/acl_rt.h"
 #include "ascendhost/include/impl/Bm25Error.h"
 
-namespace ascend::bm25
+namespace ascend
+{
+namespace bm25
 {
 // The caller keeps this context active for construction, Search and destruction.
 // resourceOwner retains the SDK resource proxy until all BM25 resources are freed.
@@ -58,5 +60,6 @@ class Runtime
     // retain this lease together with the device handles; no allocation in destructors.
     std::unique_ptr<std::shared_ptr<void>> resourceOwnerLease_;
 };
-}  // namespace ascend::bm25
+}  // namespace bm25
+}  // namespace ascend
 #endif  // ASCEND_BM25_RUNTIME_H

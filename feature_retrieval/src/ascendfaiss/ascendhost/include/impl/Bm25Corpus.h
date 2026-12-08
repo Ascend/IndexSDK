@@ -29,7 +29,9 @@
 
 #include "ascendhost/include/index/AscendIndexBm25.h"
 
-namespace ascend::bm25
+namespace ascend
+{
+namespace bm25
 {
 class CorpusStore;
 
@@ -129,6 +131,7 @@ class CorpusStore
     int directoryFd_ = -1;
     mutable bool publicationUncertain_ = false;
 };
-}  // namespace ascend::bm25
+}  // namespace bm25
+}  // namespace ascend
 
 #endif  // ASCEND_BM25_CORPUS_H

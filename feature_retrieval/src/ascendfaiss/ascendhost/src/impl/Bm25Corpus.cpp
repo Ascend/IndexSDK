@@ -29,20 +29,19 @@
 #include <algorithm>
 #include <array>
 #include <cerrno>
-#include <charconv>
 #include <cmath>
 #include <cstdio>
 #include <cstring>
-#include <filesystem>
 #include <limits>
 #include <map>
 #include <numeric>
-#include <string_view>
 #include <unordered_set>
 
 #include "ascendhost/include/impl/Bm25Error.h"
 
-namespace ascend::bm25
+namespace ascend
+{
+namespace bm25
 {
 namespace
 {
@@ -278,8 +277,8 @@ Corpus Corpus::BuildFiles(const faiss::ascend::Bm25FileCorpus& files, const fais
         Check(fstat(fd, &info) == 0, "Cannot inspect uploaded BM25 document: " + document.path);
         CheckArgument(S_ISREG(info.st_mode) && info.st_size >= 0, "Uploaded BM25 documents must be regular files");
         std::string text(CheckedByteSize(static_cast<uint64_t>(info.st_size), 1), '\0');
-        Check(std::fread(text.data(), 1, text.size(), input.get()) == text.size() && std::fgetc(input.get()) == EOF &&
-                  !std::ferror(input.get()),
+        Check((text.empty() || std::fread(&text[0], 1, text.size(), input.get()) == text.size()) &&
+                  std::fgetc(input.get()) == EOF && !std::ferror(input.get()),
               "Cannot read uploaded BM25 document: " + document.path);
         corpus.AddText(document.id, std::move(text));
         CheckArgument(corpus.VocabularySize() <= config.maxVocabulary && corpus.PostingCount() <= config.maxPostings,
@@ -427,8 +426,9 @@ bm25search::Queries Corpus::Encode(const std::vector<std::string>& queries) cons
 namespace
 {
 // Snapshot names carry the length of the committed prefix. A batch name carries the prefix length before the batch.
-constexpr std::string_view SNAPSHOT_PREFIX = "snapshot.", BATCH_PREFIX = "batch.";
-constexpr std::string_view FILE_SUFFIX = ".bin";
+constexpr char SNAPSHOT_PREFIX[] = "snapshot.";
+constexpr char BATCH_PREFIX[] = "batch.";
+constexpr char FILE_SUFFIX[] = ".bin";
 using FileMagic = std::array<char, 8>;
 constexpr FileMagic SNAPSHOT_MAGIC{'B', 'M', '2', '5', 'S', 'N', 'P', '2'};
 constexpr FileMagic BATCH_MAGIC{'B', 'M', '2', '5', 'A', 'D', 'D', '2'};
@@ -443,12 +443,17 @@ void CheckStorage(bool condition, const char* message)
     }
 }
 
-void CheckSystem(bool condition, const char* operation)
+void CheckSystem(bool condition, const char* operation, const char* path = nullptr)
 {
     if (!condition)
     {
         const auto error = errno;
-        throw std::runtime_error(std::string(operation) + ": " + std::strerror(error));
+        std::string message(operation);
+        if (path != nullptr)
+        {
+            message.append(" ").append(path);
+        }
+        throw std::runtime_error(message + ": " + std::strerror(error));
     }
 }
 
@@ -577,7 +582,10 @@ class BinaryFile
         const auto bytes = CheckedByteSize(Read<uint64_t>(), 1);
         RequireBytes(bytes);
         std::string value(bytes, '\0');
-        ReadBytes(value.data(), bytes);
+        if (!value.empty())
+        {
+            ReadBytes(&value[0], bytes);
+        }
         return value;
     }
 
@@ -595,9 +603,9 @@ class BinaryFile
     uint64_t checksum_ = CHECKSUM_OFFSET_BASIS;
 };
 
-std::string FileName(std::string_view prefix, size_t documentCount)
+std::string FileName(const char* prefix, size_t documentCount)
 {
-    return std::string(prefix) + std::to_string(documentCount) + std::string(FILE_SUFFIX);
+    return prefix + std::to_string(documentCount) + FILE_SUFFIX;
 }
 
 struct StoredFiles
@@ -607,33 +615,45 @@ struct StoredFiles
     std::vector<std::string> temporary;
 };
 
-void CollectFile(std::map<size_t, std::string>& records, std::string_view name, std::string_view prefix)
+void CollectFile(std::map<size_t, std::string>& records, const char* name, const char* prefix)
 {
-    if (name.compare(0, prefix.size(), prefix) != 0 || name.size() <= prefix.size() + FILE_SUFFIX.size() ||
-        name.compare(name.size() - FILE_SUFFIX.size(), FILE_SUFFIX.size(), FILE_SUFFIX) != 0)
+    constexpr size_t suffixSize = sizeof(FILE_SUFFIX) - 1;
+    constexpr size_t maxCount = INT32_MAX;
+    constexpr const char* error = "Invalid BM25 data file name";
+    const auto nameSize = std::strlen(name);
+    const auto prefixSize = std::strlen(prefix);
+    if (nameSize <= prefixSize + suffixSize || std::strncmp(name, prefix, prefixSize) != 0 ||
+        std::strcmp(name + nameSize - suffixSize, FILE_SUFFIX) != 0)
     {
         return;
     }
-    const auto begin = name.data() + prefix.size();
-    const auto end = name.data() + name.size() - FILE_SUFFIX.size();
+    const auto* begin = name + prefixSize;
+    const auto* end = name + nameSize - suffixSize;
+    CheckStorage(*begin != '0' || end - begin == 1, error);
     size_t count = 0;
-    const auto parsed = std::from_chars(begin, end, count);
-    CheckStorage(parsed.ec == std::errc() && parsed.ptr == end && count <= INT32_MAX && name == FileName(prefix, count),
-                 "Invalid BM25 data file name");
+    for (auto* digit = begin; digit != end; ++digit)
+    {
+        CheckStorage(*digit >= '0' && *digit <= '9', error);
+        const auto number = static_cast<size_t>(*digit - '0');
+        CheckStorage(count <= (maxCount - number) / 10, error);
+        count = count * 10 + number;
+    }
     records.emplace(count, name);
 }
 
-bool IsTemporaryFile(std::string_view name, std::string_view prefix)
+bool IsTemporaryFile(const char* name, const char* prefix)
 {
-    constexpr std::string_view suffix = ".bin.tmp";
-    const auto digitsBegin = prefix.size() + 1;
-    if (name.size() <= digitsBegin + suffix.size() || name.front() != '.' ||
-        name.compare(1, prefix.size(), prefix) != 0 ||
-        name.compare(name.size() - suffix.size(), suffix.size(), suffix) != 0)
+    constexpr char suffix[] = ".bin.tmp";
+    constexpr size_t suffixSize = sizeof(suffix) - 1;
+    const auto nameSize = std::strlen(name);
+    const auto prefixSize = std::strlen(prefix);
+    const auto digitsBegin = prefixSize + 1;
+    if (nameSize <= digitsBegin + suffixSize || name[0] != '.' || std::strncmp(name + 1, prefix, prefixSize) != 0 ||
+        std::strcmp(name + nameSize - suffixSize, suffix) != 0)
     {
         return false;
     }
-    return std::all_of(name.begin() + digitsBegin, name.end() - suffix.size(),
+    return std::all_of(name + digitsBegin, name + nameSize - suffixSize,
                        [](char digit) { return digit >= '0' && digit <= '9'; });
 }
 
@@ -669,18 +689,84 @@ StoredFiles ListFiles(int directoryFd, bool includeTemporary = false)
     }
 }
 
+std::string AbsoluteDirectory(const std::string& directory)
+{
+    if (directory.front() == '/')
+    {
+        return directory;
+    }
+    std::string path(256, '\0');
+    while (getcwd(&path[0], path.size()) == nullptr)
+    {
+        CheckSystem(errno == ERANGE, "Read current directory for BM25 index", directory.c_str());
+        path.resize(path.size() * 2);
+    }
+    path.resize(std::strlen(path.c_str()));
+    if (path.back() != '/')
+    {
+        path += '/';
+    }
+    return path + directory;
+}
+
+std::string ParentDirectory(const std::string& path)
+{
+    const auto end = path.find_last_not_of('/');
+    if (end == std::string::npos)
+    {
+        return "/";
+    }
+    if (end + 1 != path.size())
+    {
+        return path.substr(0, end + 1);
+    }
+    const auto parentEnd = path.find_last_not_of('/', path.rfind('/'));
+    return path.substr(0, parentEnd == std::string::npos ? 1 : parentEnd + 1);
+}
+
+bool DirectoryExists(const std::string& path)
+{
+    struct stat attributes
+    {
+    };
+    if (stat(path.c_str(), &attributes) == 0)
+    {
+        if (!S_ISDIR(attributes.st_mode))
+        {
+            throw std::runtime_error("BM25 index path is not a directory: " + path);
+        }
+        return true;
+    }
+    CheckSystem(errno == ENOENT, "Inspect BM25 index directory", path.c_str());
+    return false;
+}
+
 void EnsureDirectory(const std::string& directory)
 {
-    namespace fs = std::filesystem;
-    std::vector<fs::path> newDirectories;
-    for (auto path = fs::absolute(directory); !fs::exists(path); path = path.parent_path())
+    std::vector<std::string> newDirectories;
+    // Keep dot and dot-dot components intact so the filesystem resolves them after any symlinks.
+    for (auto path = AbsoluteDirectory(directory); !DirectoryExists(path);)
     {
         newDirectories.push_back(path);
+        auto parent = ParentDirectory(path);
+        CheckStorage(parent != path, "Missing BM25 index directory root");
+        path = std::move(parent);
     }
-    fs::create_directories(directory);
+    for (auto path = newDirectories.rbegin(); path != newDirectories.rend(); ++path)
+    {
+        // The trailing-slash path can repeat the directory just created. It still needs its parent sync below.
+        if (path != newDirectories.rbegin() && path->back() == '/')
+        {
+            continue;
+        }
+        if (mkdir(path->c_str(), 0777) != 0)
+        {
+            CheckSystem(errno == EEXIST && DirectoryExists(*path), "Create BM25 index directory", path->c_str());
+        }
+    }
     for (const auto& path : newDirectories)
     {
-        FileDescriptor parent(open(path.parent_path().c_str(), O_RDONLY | O_DIRECTORY | O_CLOEXEC),
+        FileDescriptor parent(open(ParentDirectory(path).c_str(), O_RDONLY | O_DIRECTORY | O_CLOEXEC),
                               "Open parent of BM25 index directory");
         CheckSystem(Sync(parent.Get()), "Sync parent of BM25 index directory");
     }
@@ -1064,4 +1150,5 @@ void CorpusStore::SaveBatch(const Corpus& corpus, size_t oldDocumentCount, size_
                     }
                 });
 }
-}  // namespace ascend::bm25
+}  // namespace bm25
+}  // namespace ascend
