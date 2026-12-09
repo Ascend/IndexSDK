@@ -34,7 +34,7 @@ Index SDK支持[离线安装](#离线安装)、[镜像安装](#镜像安装)、[
 |cmake|>=3.24.0|建议通过包管理安装，安装命令参考如下。<br>`sudo apt-get install -y cmake`<br>若包管理中的版本不符合最低版本要求，可自行通过源码方式安装。|
 |Python|3.10/3.11/3.12|建议通过获取源码包编译安装|
 
-参考如下命令，检查是否已安装 GCC、CMake 等依赖软件。
+参考如下命令，检查是否已安装 GCC、CMake 等依赖软件：
 
 ```bash
 gcc --version
@@ -43,7 +43,7 @@ cmake --version
 python3 --version
 ```
 
-若分别返回如下信息，说明相应软件已安装（以下回显仅为示例，请以实际情况为准）。
+若分别返回如下信息，说明相应软件已安装（以下回显仅为示例，请以实际情况为准）：
 
 ```output
 gcc 7.5.0
@@ -116,7 +116,7 @@ Python 安装好后，pip 所需依赖名称、对应版本及获取建议请参
     cat /opt/OpenBLAS/lib/cmake/openblas/OpenBLASConfigVersion.cmake | grep 'PACKAGE_VERSION "'
     ```
 
-    如果正确显示软件的版本信息，则表示安装成功。
+    如果正确显示软件的版本信息，则表示安装成功：
 
 #### 安装 Faiss
 
@@ -222,7 +222,7 @@ Python 安装好后，pip 所需依赖名称、对应版本及获取建议请参
     ```bash
     # 配置/etc/profile
     vim /etc/profile
-    # 在 /etc/profile 中添加: export LD_LIBRARY_PATH=/usr/local/lib:$LD_LIBRARY_PATH
+    # 在 /etc/profile 中添加： export LD_LIBRARY_PATH=/usr/local/lib:$LD_LIBRARY_PATH
     # /usr/local/lib 是 Faiss 的安装目录，如果安装在其他目录下，将 /usr/local/lib 替换为Faiss实际安装路径
     # 部分操作系统和环境中，Faiss 可能会安装在其他目录下。例如在 CentOS 操作系统下，路径为 /usr/local/lib64
     source /etc/profile
@@ -234,7 +234,7 @@ Python 安装好后，pip 所需依赖名称、对应版本及获取建议请参
     cat /usr/local/share/faiss/faiss-config-version.cmake |grep 'PACKAGE_VERSION "'
     ```
 
-    如果正确显示软件的版本信息，则表示安装成功。
+    如果正确显示软件的版本信息，则表示安装成功：
 
 > [!NOTE]
 > 如果在 openEuler 系统中编译 Faiss 后报错，请参见[链接 libfaiss.so 时，返回 undefined reference 错误](./07_faq.md#链接libfaissso时返回undefined-reference错误)解决。
@@ -285,7 +285,7 @@ unzip Ascend-cann-device-sdk_{version}_linux-{arch}.zip
     ./Ascend-mindxsdk-mxindex_{version}_linux-{arch}.run --check
     ```
 
-    若显示如下信息，说明软件包已通过校验。
+    若显示如下信息，说明软件包已通过校验：
 
     ```bash
     Verifying archive integrity...  100%   SHA256 checksums are OK. All good.
@@ -342,7 +342,7 @@ Index SDK 多版本 run 包在安装时支持选择激活不同 Faiss ABI 版本
 ./Ascend-mindxsdk-mxindex_{version}_linux-{arch}.run --install --install-path=<path> --platform=<npu_type> --faiss-version=1.14
 ```
 
-命令执行后返回如下信息，则表示特征检索包安装成功。
+命令执行后返回如下信息，则表示特征检索包安装成功：
 
 ```output
 Install package successfully.
@@ -358,10 +358,9 @@ mxIndex/include/ascend -> faiss/ascend
 ```
 
 > [!NOTE]
-> run 包只负责提供或切换 Index SDK 业务动态库和头文件，不会安装或替换用户环境中的 libfaiss.so。用户编译、运行应用程序时，需要将对应版本 Faiss 的 include 和 lib 目录加入编译参数和 `LD_LIBRARY_PATH`。使用 IVFRaBitQ/RaBitQ 特性时，应选择 Faiss 1.14.1；使用非 IVFRaBitQ/RaBitQ 特性且需要兼容老环境时，可选择 Faiss 1.10.x。
-> 单版本 run 包只包含一个 Faiss ABI 版本，安装脚本会校验 `--faiss-version` 和包内版本是否一致。如果用户为 Faiss 1.10.x 单版本包指定 `--faiss-version=1.14`，或为 Faiss 1.14.1 单版本包指定 `--faiss-version=1.10`，安装会报错退出。
+> run 包只负责提供或切换 Index SDK 业务动态库和头文件，不会安装或替换用户环境中的 libfaiss.so。使用 IVFRaBitQ/RaBitQ 特性时，应选择 Faiss 1.14.1；使用非 IVFRaBitQ/RaBitQ 特性且需要兼容老环境时，可选择 Faiss 1.10.x，单版本 run 包只包含一个 Faiss ABI 版本。
 
-如果应用程序直接包含 Faiss 头文件或调用 Faiss 接口，例如 `faiss::read_index`、`faiss::write_index` 或 `faiss::IndexIVFRaBitQ`，还需要在编译和运行时显式选择与 `--faiss-version` 一致的 Faiss 版本。以安装路径 `/usr/local/Ascend/` 为例：
+在编译和运行时显式选择与 `--faiss-version` 一致的 Faiss 版本。以安装路径 `/usr/local/Ascend/` 为例：
 
 ```bash
 # 切换到 Faiss 1.10.x（默认，非 IVFRaBitQ/RaBitQ 场景）
@@ -413,7 +412,7 @@ bash build/build.sh
 > - 当从 Index SDK 的 5.0.RC2 版本的开放态部署变更为 5.0.RC2 之后版本的标准态部署时，请[卸载](#卸载)开放态部署后再次部署标准态特征检索。
 > - 部署过程中，请链接 `mxIndex-{version}/host` 目录下的动态库并重新生成算子和配置算子模型文件目录环境变量。
 
-特征检索包升级操作参考以下命令执行，升级操作参数说明请参见下表。
+特征检索包升级操作参考以下命令执行，升级操作参数说明请参见下表：
 
 ```bash
 ./Ascend-mindxsdk-mxindex_{version}_linux-{arch}.run --upgrade --platform=<npu_type> --install-path=<path>
@@ -427,7 +426,7 @@ bash build/build.sh
 <tr><td width="270" valign="middle">--faiss-version=*&lt;version&gt;*</td><td valign="middle">（可选）多版本 run 包用于选择升级后激活的 Faiss ABI 版本；单版本 run 包用于校验用户选择和包内版本是否一致。支持“1.10”、“1.10.0”、“faiss1.10”、“1.14”、“1.14.1”和“faiss1.14”等取值，默认值为包内默认版本。如果升级后需要继续使用 IVFRaBitQ/RaBitQ 特性，请使用 Faiss 1.14.1 版本 run 包，或在多版本 run 包中指定“--faiss-version=1.14”。单版本 run 包无需设置该参数，如果设置为包内不包含的版本，升级会报错退出。</td></tr>
 </tbody></table>
 
-命令执行后返回如下信息，则表示特征检索包升级成功，注意参考[离线安装](#离线安装)设置环境变量LD_LIBRARY_PATH。
+命令执行后返回如下信息，则表示特征检索包升级成功，注意参考[离线安装](#离线安装)设置环境变量LD_LIBRARY_PATH：
 
 ```output
 Upgrade package successfully.

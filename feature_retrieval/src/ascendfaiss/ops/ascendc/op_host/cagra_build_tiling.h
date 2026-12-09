@@ -1,7 +1,21 @@
 /*
+ * -------------------------------------------------------------------------
+ * This file is part of the IndexSDK project.
  * Copyright (c) 2026 Huawei Technologies Co.,Ltd.
- * Licensed under Mulan PSL v2.
+ *
+ * IndexSDK is licensed under Mulan PSL v2.
+ * You can use this software according to the terms and conditions of the Mulan PSL v2.
+ * You may obtain a copy of Mulan PSL v2 at:
+ *
+ *          http://license.coscl.org.cn/MulanPSL2
+ *
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND,
+ * EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT,
+ * MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
+ * See the Mulan PSL v2 for more details.
+ * -------------------------------------------------------------------------
  */
+
 #ifndef ASCENDC_CAGRA_BUILD_TILING_H
 #define ASCENDC_CAGRA_BUILD_TILING_H
 
@@ -9,8 +23,7 @@
 
 #include "register/tilingdata_base.h"
 
-namespace optiling
-{
+namespace optiling {
 BEGIN_TILING_DATA_DEF(CagraBuildTilingData)
 TILING_DATA_FIELD_DEF(uint32_t, nodeNum);
 TILING_DATA_FIELD_DEF(uint32_t, dim);
@@ -27,6 +40,6 @@ REGISTER_TILING_DATA_CLASS(CagraNndLocalJoin, CagraBuildTilingData)
 REGISTER_TILING_DATA_CLASS(CagraNndUpdate, CagraBuildTilingData)
 REGISTER_TILING_DATA_CLASS(CagraPruneReverse, CagraBuildTilingData)
 REGISTER_TILING_DATA_CLASS(CagraMerge, CagraBuildTilingData)
-}  // namespace optiling
+} // namespace optiling
 
 #endif
