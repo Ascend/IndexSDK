@@ -117,7 +117,7 @@ stages:
           RUN_KEY: ${{ jobs.Prepare.outputs.run_key }}
           OBS_PREFIX: ${{ jobs.Prepare.outputs.obs_prefix }}
           ARCH: x86
-          TESTCASE_CONFIG: resources/pytest_mindsdk_index_310P_2.ini
+          TESTCASE_CONFIG: resources/pytest_mindsdk_index_310P_1.ini
           TESTCASE_REPOSITORY: https://gitcode.com/Ascend/pytest-infra.git
           TESTCASE_REF: main
           EXECUTOR_REF: master
@@ -135,7 +135,7 @@ stages:
           RUN_KEY: ${{ jobs.Prepare.outputs.run_key }}
           OBS_PREFIX: ${{ jobs.Prepare.outputs.obs_prefix }}
           ARCH: arm
-          TESTCASE_CONFIG: resources/pytest_mindsdk_index_310P_1.ini
+          TESTCASE_CONFIG: resources/pytest_mindsdk_index_310P_2.ini
           TESTCASE_REPOSITORY: https://gitcode.com/Ascend/pytest-infra.git
           TESTCASE_REF: main
           EXECUTOR_REF: master

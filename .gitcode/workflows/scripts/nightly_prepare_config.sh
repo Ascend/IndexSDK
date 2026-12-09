@@ -49,7 +49,7 @@ cat > .nightly/context/nightly_indexsdk.json <<'NIGHTLY_CONFIG_JSON'
     "smoke2": {
       "repository": "https://gitcode.com/Ascend/pytest-infra.git",
       "ref": "main",
-      "ini": "resources/pytest_mindsdk_index_310P_2.ini",
+      "ini": "resources/pytest_mindsdk_index_310P_1.ini",
       "environment_mode": "fixed",
       "architecture": "x86",
       "npu": "310P",
@@ -59,7 +59,7 @@ cat > .nightly/context/nightly_indexsdk.json <<'NIGHTLY_CONFIG_JSON'
     "smoke3": {
       "repository": "https://gitcode.com/Ascend/pytest-infra.git",
       "ref": "main",
-      "ini": "resources/pytest_mindsdk_index_310P_1.ini",
+      "ini": "resources/pytest_mindsdk_index_310P_2.ini",
       "environment_mode": "fixed",
       "architecture": "arm",
       "npu": "310P",
