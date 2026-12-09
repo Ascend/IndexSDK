@@ -1,4 +1,14 @@
 #!/usr/bin/env bash
+# Copyright (c) 2026 Huawei Technologies Co., Ltd.
+# IndexSDK is licensed under Mulan PSL v2.
+# You can use this software according to the terms and conditions of the Mulan PSL v2.
+# You may obtain a copy of Mulan PSL v2 at:
+#          http://license.coscl.org.cn/MulanPSL2
+# THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND,
+# EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT,
+# MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
+# See the Mulan PSL v2 for more details.
+
 set -eu
 mkdir -p .nightly/context
 cat > .nightly/context/nightly_indexsdk.json <<'NIGHTLY_CONFIG_JSON'
@@ -41,7 +51,7 @@ cat > .nightly/context/nightly_indexsdk.json <<'NIGHTLY_CONFIG_JSON'
       "ref": "main",
       "ini": "resources/pytest_mindsdk_index_310P_2.ini",
       "environment_mode": "fixed",
-      "architecture": "arm",
+      "architecture": "x86",
       "npu": "310P",
       "deploy_model": "Dislocated",
       "log_conf": null
@@ -51,7 +61,7 @@ cat > .nightly/context/nightly_indexsdk.json <<'NIGHTLY_CONFIG_JSON'
       "ref": "main",
       "ini": "resources/pytest_mindsdk_index_310P_1.ini",
       "environment_mode": "fixed",
-      "architecture": "x86",
+      "architecture": "arm",
       "npu": "310P",
       "deploy_model": "Dislocated",
       "log_conf": null
