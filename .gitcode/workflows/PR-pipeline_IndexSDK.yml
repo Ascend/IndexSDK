@@ -2,7 +2,7 @@ name: PR-pipeline_IndexSDK
 
 on:
   pull_request_target:
-    branches: [ 'master', 'release_v26.2.0', 'branch_v26.1.0', 'branch_v26.0.0' ]
+    branches: [ 'master', 'release_v26.2.0', 'branch_v26.1.0', 'branch_v26.0.0', 'release_v26.3.0' ]
     types:
       - open
       - update
