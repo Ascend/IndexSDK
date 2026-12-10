@@ -103,7 +103,7 @@
 <tr><td valign="middle">AscendIndexTS.h</td><td valign="middle">${mxIndex_install_path}/mxIndex/include/faiss/ascend/</td><td valign="middle">时空库对外接口，包括了汉明、Int8Flat、FP16Flat三种算法。</td></tr>
 <tr><td valign="middle">AscendMultiIndexSearch.h</td><td valign="middle">${mxIndex_install_path}/mxIndex/include/faiss/ascend/</td><td valign="middle">提供多Index检索的对外接口。</td></tr>
 <tr><td valign="middle">AscendNNInference.h</td><td valign="middle">${mxIndex_install_path}/mxIndex/include/faiss/ascend/</td><td valign="middle">神经网络降维对外接口。</td></tr>
-<tr><td valign="middle">AscendIndexIVFSQT.h</td><td valign="middle">${mxIndex_install_path}/mxIndex/include/faiss/ascend/custom</td><td valign="middle">包含降维算法带有模糊聚类功能的三级检索IVFSQ算法，将每个聚类簇再进行聚类，先根据一级聚类结果选出nprobe个簇，再在这些簇的所有二级聚类簇中选出l2nprobe个簇，再进行精搜。</td></tr>
+<tr><td valign="middle">AscendIndexIVFSQT.h</td><td valign="middle">${mxIndex_install_path}/mxIndex/include/faiss/ascend/custom</td><td valign="middle">包含降维算法带有模糊聚类功能的三级近似检索IVFSQ算法，将每个聚类簇再进行聚类，先根据一级聚类结果选出nprobe个簇，再在这些簇的所有二级聚类簇中选出l2nprobe个簇，再进行精搜。</td></tr>
 <tr><td valign="middle">IReduction.h</td><td valign="middle">${mxIndex_install_path}/mxIndex/include/faiss/ascend/custom</td><td valign="middle">IReduction是特征检索组件中降维方法的统一接口，目前支持<strong>PCAR</strong>和<strong>NN</strong>两种降维算法。</td></tr>
 <tr><td valign="middle">AscendIndexCagra.h</td><td valign="middle">${mxIndex_install_path}/mxIndex/include/faiss/ascend/</td><td valign="middle"><a href="./02_approximate_retrieval/18_AscendIndexCagra.md">CAGRA构图与检索接口及配置</a>，提供Init、Train/Add、Search、Reset和图导出，兼容已有图检索入口。</td></tr>
 <tr><td valign="middle">Version.h</td><td valign="middle">${mxIndex_install_path}/mxIndex/include/faiss/ascend/utils</td><td valign="middle">获取版本信息接口。</td></tr>
