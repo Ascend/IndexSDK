@@ -2,9 +2,9 @@
 
 ## 功能介绍<a name="ZH-CN_TOPIC_0000001506615005"></a>
 
-AscendIndexIVFSQT类，包含降维算法的三级检索IVFSQ算法，需要传入两个参数指明降维前后的维度信息，要求降维后维度能整除降维前的维度。适用于1000万级底库的场景。
+AscendIndexIVFSQT类，包含降维算法的三级近似检索IVFSQ算法，需要传入两个参数指明降维前后的维度信息，要求降维后维度能整除降维前的维度。适用于1000万级底库的场景。
 
-需要按照IVFSQT算子生成方式，生成三级检索所需算子。
+需要按照IVFSQT算子生成方式，生成三级近似检索所需算子。
 
 该类型带有模糊聚类功能：入桶前，使用threshold参数控制模糊程度。请根据底库容量和可用内存大小设置threshold参数值，过大的threshold会引起内存不足，导致失败。<term>Atlas 200/300/500推理产品</term>环境建议设置\[1.0, 1.1\]，<term>Atlas推理系列产品</term>环境建议设置\[1.0, 1.5\]。搜索时建议使用**batch size = 65536**。
 
@@ -404,7 +404,7 @@ AscendIndexIVFSQT类，包含降维算法的三级检索IVFSQ算法，需要传�
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>void update(bool cleanData = true);</code></strong></td></tr>
-<tr><td width="140" align="center" valign="middle">功能描述</td><td valign="middle">三级检索的第二级，在add完毕全部的底库数据后，执行search前，用于训练子桶中心并根据子桶中心入桶。</td></tr>
+<tr><td width="140" align="center" valign="middle">功能描述</td><td valign="middle">三级近似检索的第二级，在add完毕全部的底库数据后，执行search前，用于训练子桶中心并根据子桶中心入桶。</td></tr>
 <tr><td width="140" align="center" valign="middle">输入</td><td valign="middle">cleanData：是否清除中间数据，默认为“true”。</td></tr>
 <tr><td width="140" align="center" valign="middle">输出</td><td valign="middle">无</td></tr>
 <tr><td width="140" align="center" valign="middle">返回值</td><td valign="middle">无</td></tr>
@@ -417,7 +417,7 @@ AscendIndexIVFSQT类，包含降维算法的三级检索IVFSQ算法，需要传�
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>void updateTParams(int l2Probe, int l3SegmentNum);</code></strong></td></tr>
-<tr><td width="140" align="center" valign="middle">功能描述</td><td valign="middle">测试时传入三级检索所需参数。</td></tr>
+<tr><td width="140" align="center" valign="middle">功能描述</td><td valign="middle">测试时传入三级近似检索所需参数。</td></tr>
 <tr><td width="140" align="center" valign="middle">输入</td><td valign="middle"><strong><code>int l2Probe</code></strong>：二级检索选择子桶的数量，默认值为“48”。<br><strong><code>int l3SegmentNum</code></strong>：L3算子处理的段数，影响查找的base总数，默认值为“96”。</td></tr>
 <tr><td width="140" align="center" valign="middle">输出</td><td valign="middle">无</td></tr>
 <tr><td width="140" align="center" valign="middle">返回值</td><td valign="middle">无</td></tr>
