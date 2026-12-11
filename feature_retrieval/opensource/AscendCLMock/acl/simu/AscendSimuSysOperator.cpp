@@ -794,6 +794,9 @@ void simuOpInstall()
     REG_OP("DistanceMaskGenerator", simuDistanceMaskGenerator);
     REG_OP("DistanceFlatHamming", simuDistanceFlatHamming);
     REG_OP("DistanceFlatHammingWithMask", simuDistanceFlatHammingWithMask);
+    REG_OP("AscendcDistanceFlatHamming", simuDistanceFlatHamming);
+    REG_OP("AscendcDistanceFlatHammingWithMask", simuDistanceFlatHammingWithMask);
+    REG_OP("AscendcDistanceBinaryFlatHammingWithMask", simuDistanceFlatHammingWithMask);
     REG_OP("L2NormFlatSub", simuL2NormFlatSub);
     REG_OP("DistanceFlatL2At", simuDistanceFlatL2At);
     REG_OP("SubcentAccum", simuSubcentAccum);
@@ -852,6 +855,7 @@ void simuOpInstall()
     REG_OP("DistanceFlatIP", simuDistanceFlatIP);
     REG_OP("DistanceFlatIPWith950", simuDistanceFlatIPWith950);
     REG_OP("DistanceBinaryFloat", simuDistanceBinaryFloat);
+    REG_OP("AscendcDistanceBinaryFloat", simuDistanceBinaryFloat);
     REG_OP("DistanceBatchValMaskGenerator", simuDistanceBatchValMaskGenerator);
     REG_OP("AscendcDistanceBatchMaskGenerator", simuAscendcDistanceBatchMaskGenerator);
     REG_OP("AscendcDistanceBatchValMaskGenerator", simuAscendcDistanceBatchValMaskGenerator);
@@ -936,6 +940,9 @@ void simuOpUninstall()
     UNREG_OP("DistanceMaskGenerator");
     UNREG_OP("DistanceFlatHamming");
     UNREG_OP("DistanceFlatHammingWithMask");
+    UNREG_OP("AscendcDistanceFlatHamming");
+    UNREG_OP("AscendcDistanceFlatHammingWithMask");
+    UNREG_OP("AscendcDistanceBinaryFlatHammingWithMask");
     UNREG_OP("L2NormFlatSub");
     UNREG_OP("DistanceFlatL2At");
     UNREG_OP("simuSubcentAccum");
@@ -994,6 +1001,7 @@ void simuOpUninstall()
     UNREG_OP("DistanceFlatIP");
     UNREG_OP("CagraRabitq");
     UNREG_OP("DistanceBinaryFloat");
+    UNREG_OP("AscendcDistanceBinaryFloat");
     UNREG_OP("DistanceBatchValMaskGenerator");
     UNREG_OP("AscendcDistanceBatchMaskGenerator");
     UNREG_OP("AscendcDistanceBatchValMaskGenerator");

@@ -71,6 +71,7 @@ constexpr int BINARY_BYTE_SIZE = 8;
 constexpr int BIG_TOPK_START = 1024;  // 大topK值定义的起始值，即大于等于此值后即认为是大topK场景。
 constexpr int BURST_LEN_LOW = 32;
 constexpr int BURST_LEN_HIGH = 64;
+constexpr int ASCENDC_HAMMING_BURST_LEN = 128;
 constexpr int BURST_BLOCK_RATIO = 2;
 constexpr int OPTIMIZE_BATCH_THRES = 48;
 constexpr int SIZE_ALIGN = 8;
@@ -88,8 +89,7 @@ class AscendIndexBinaryFlatImpl
     AscendIndexBinaryFlatImpl(const faiss::IndexBinaryIDMap *index, AscendIndexBinaryFlatConfig config, bool usedFloat);
 
     /* Construct an empty instance that can be added to */
-    AscendIndexBinaryFlatImpl(int dims, AscendIndexBinaryFlatConfig config, bool usedFloat,
-                              bool allowAscend910 = false);
+    AscendIndexBinaryFlatImpl(int dims, AscendIndexBinaryFlatConfig config, bool usedFloat);
 
     void add_with_ids(idx_t n, const uint8_t *x, const idx_t *xids);
 
@@ -121,6 +121,8 @@ class AscendIndexBinaryFlatImpl
     inline void getIds(std::vector<idx_t> &idx) const { idx.assign(this->ids.begin(), this->ids.end()); }
 
     void copyCode(const faiss::IndexBinaryFlat *index, const idx_t *ids = nullptr);
+
+    void copyToInner(faiss::IndexBinaryFlat *index) const;
 
     void removeIdx(const std::vector<idx_t> &removeIds);
 
@@ -164,7 +166,7 @@ class AscendIndexBinaryFlatImpl
 
     void resetDistFloatCompOp();
 
-    void resetTopkCompOp();
+    void resetTopkCompOp(int distanceCoreNum = 0);
 
     void resetTopkFloatCompOp();
 
@@ -178,7 +180,7 @@ class AscendIndexBinaryFlatImpl
 
     void searchPaged(int pageIdx, int batch, AscendTensor<float16_t, DIMS_2> &queries, int topK,
                      AscendTensor<float16_t, DIMS_2> &outDistanceOnDevice,
-                     AscendTensor<idx_t, DIMS_2> &outIndicesOnDevice);
+                     AscendTensor<idx_t, DIMS_2> &outIndicesOnDevice, bool boundedScores = false);
 
     void searchBatch(int batch, const uint8_t *x, int topK, int32_t *distances, idx_t *labels);
 
@@ -188,6 +190,10 @@ class AscendIndexBinaryFlatImpl
 
     inline void largeDimSetting()
     {
+        if (isAscendA2A3)
+        {
+            return;
+        }
         zRegionHeight = 16;  // z region height shrink to 16
         burstLen = 64;       // burst length shrink to 64
     }
@@ -207,6 +213,21 @@ class AscendIndexBinaryFlatImpl
         align2 = CUBE_ALIGN;
     }
 
+    inline bool UseWidePackedLayout() const { return isAscendA2A3 || isUsedFloat; }
+
+    inline void SetStorageShape(int &reshapeDim1, int &reshapeDim2, int &align1, int &align2) const
+    {
+        if (UseWidePackedLayout())
+        {
+            SetShapeDim(reshapeDim1, reshapeDim2, align1, align2);
+        }
+    }
+
+    inline int GetDistanceCoreNum(bool floatQuery) const
+    {
+        return isAscendA2A3 ? ascendcCoreNum : (floatQuery ? CORE_NUM : 1);
+    }
+
    protected:
     int deviceId{0};
     idx_t resourceSize{BINARY_FLAT_DEFAULT_MEM};
@@ -217,6 +238,8 @@ class AscendIndexBinaryFlatImpl
     idx_t ntotal;   // < total nb of indexed vectors
     bool verbose;   // < verbosity level
     bool isUsedFloat{false};
+    bool isAscendA2A3{false};
+    int ascendcCoreNum{1};
     static bool isRemoveFast;
 
     // set if the Index does not require training, or if training is done
@@ -226,6 +249,7 @@ class AscendIndexBinaryFlatImpl
     MetricType metric_type;
 
     std::vector<idx_t> ids;
+    bool identityIds{true};
     std::unordered_map<idx_t, idx_t> label2IdxMap;
 
     std::unique_ptr<AscendResourcesProxy> pResources;
@@ -245,7 +269,7 @@ class AscendIndexBinaryFlatImpl
 
     void SeparateAdd(idx_t n, const uint8_t *x);
 
-    void CheckParam(AscendIndexBinaryFlatConfig config, bool allowAscend910 = false);
+    void CheckParam(AscendIndexBinaryFlatConfig config);
 };
 }  // namespace ascend
 }  // namespace faiss

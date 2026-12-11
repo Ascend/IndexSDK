@@ -200,6 +200,7 @@ SET(ASCENDFAISS_SRC
     ${ASCEND_PROJECT_HOME}/common/threadpool/AscendThreadPool.cpp
     ${ASCEND_PROJECT_HOME}/common/hmm/TSInt8FlatHPPCosFactoryStub.cpp
     ${CMAKE_CURRENT_LIST_DIR}/stub/hmm/HmmMock.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/stub/binaryflat/BinaryFlatTopKMock.cpp
     # for ilflat
     ${ASCEND_PROJECT_HOME}/ascenddaemon/impl_device/IndexILFlat.cpp
     ${ASCEND_PROJECT_HOME}/ascenddaemon/utils/AscendRWLock.cpp

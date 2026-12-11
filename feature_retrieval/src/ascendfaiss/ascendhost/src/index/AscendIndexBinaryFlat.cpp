@@ -17,34 +17,41 @@
  */
 
 #include "ascendhost/include/index/AscendIndexBinaryFlat.h"
+
 #include "ascendhost/include/impl/AscendIndexBinaryFlatImpl.h"
 
-namespace faiss {
-namespace ascend {
+namespace faiss
+{
+namespace ascend
+{
 void AscendIndexBinaryFlat::setRemoveFast(bool removeFast)
 {
     static std::mutex tex;
     std::unique_lock<std::mutex> lock(tex);
     static bool repeatedUse = false;
     FAISS_THROW_IF_NOT_MSG(!repeatedUse, "setRemoveFast should not be used repeatedly!");
-    if (!repeatedUse) {
+    if (!repeatedUse)
+    {
         AscendIndexBinaryFlatImpl::setRemoveFast(removeFast);
         repeatedUse = true;
     }
 }
 
 AscendIndexBinaryFlat::AscendIndexBinaryFlat(const faiss::IndexBinaryFlat *index, AscendIndexBinaryFlatConfig config,
-    bool usedFloat)
+                                             bool usedFloat)
     : IndexBinary(index == nullptr ? 0 : index->d), impl_(new AscendIndexBinaryFlatImpl(index, config, usedFloat))
 {
     impl_->Initialize();
+    copyFrom(index);
 }
 
 AscendIndexBinaryFlat::AscendIndexBinaryFlat(const faiss::IndexBinaryIDMap *index, AscendIndexBinaryFlatConfig config,
-    bool usedFloat) : IndexBinary(index == nullptr || index->index == nullptr ? 0 : index->index->d),
-    impl_(new AscendIndexBinaryFlatImpl(index, config, usedFloat))
+                                             bool usedFloat)
+    : IndexBinary(index == nullptr || index->index == nullptr ? 0 : index->index->d),
+      impl_(new AscendIndexBinaryFlatImpl(index, config, usedFloat))
 {
     impl_->Initialize();
+    copyFrom(index);
 }
 
 AscendIndexBinaryFlat::AscendIndexBinaryFlat(int dims, AscendIndexBinaryFlatConfig config, bool usedFloat)
@@ -73,7 +80,7 @@ size_t AscendIndexBinaryFlat::remove_ids(const faiss::IDSelector &sel)
 }
 
 void AscendIndexBinaryFlat::search(idx_t n, const uint8_t *x, idx_t k, int32_t *distances, idx_t *labels,
-    const SearchParameters *params) const
+                                   const SearchParameters *params) const
 {
     FAISS_THROW_IF_NOT_MSG(!params, "search params not supported for ascend index");
     impl_->search(n, x, k, distances, labels);
@@ -107,14 +114,8 @@ void AscendIndexBinaryFlat::copyFrom(const faiss::IndexBinaryIDMap *index)
     this->ntotal = binaryPtr->ntotal;
 }
 
-void AscendIndexBinaryFlat::copyTo(faiss::IndexBinaryFlat *index) const
-{
-    impl_->copyTo(index);
-}
+void AscendIndexBinaryFlat::copyTo(faiss::IndexBinaryFlat *index) const { impl_->copyTo(index); }
 
-void AscendIndexBinaryFlat::copyTo(faiss::IndexBinaryIDMap *index) const
-{
-    impl_->copyTo(index);
-}
+void AscendIndexBinaryFlat::copyTo(faiss::IndexBinaryIDMap *index) const { impl_->copyTo(index); }
 } /* namespace ascend */
 } /* namespace faiss */
