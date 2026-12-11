@@ -16,28 +16,29 @@
  * -------------------------------------------------------------------------
  */
 
+#include <gtest/gtest.h>
+
 #include <cstdlib>
 #include <functional>
 #include <iostream>
 #include <memory>
+#include <mockcpp/mockcpp.hpp>
 #include <mutex>
 #include <thread>
-#include <gtest/gtest.h>
-#include <mockcpp/mockcpp.hpp>
+
 #include "AscendIndexBinaryFlat.h"
+#include "BinaryFlatTopK.h"
 #include "Common.h"
 #include "ascenddaemon/impl/Index.h"
 #include "ascendhost/include/impl/AscendIndexBinaryFlatImpl.h"
 #include "faiss/impl/AuxIndexStructures.h"
 #include "faiss/impl/IDSelector.h"
+#include "ut/stub/binaryflat/ScopedA3Soc.h"
 
-
-namespace ascend {
-
-void StubSetRemoveFast(bool useRemoveFast)
+namespace ascend
 {
-    faiss::ascend::AscendIndexBinaryFlatImpl::isRemoveFast = useRemoveFast;
-}
+
+void StubSetRemoveFast(bool useRemoveFast) { faiss::ascend::AscendIndexBinaryFlatImpl::isRemoveFast = useRemoveFast; }
 
 void BinaryFlatUint8Test(idx_t ntotal, int dims, idx_t queryNum, idx_t k)
 {
@@ -82,7 +83,7 @@ void BinaryFlatUint8Test(idx_t ntotal, int dims, idx_t queryNum, idx_t k)
     EXPECT_EQ(index->ntotal, 0);
     std::vector<faiss::idx_t> ids(ntotal);
     std::iota(ids.begin(), ids.end(), 0);
-    auto rng = std::default_random_engine {};
+    auto rng = std::default_random_engine{};
     std::shuffle(std::begin(ids), std::end(ids), rng);
     index->add_with_ids(ntotal, features.data(), ids.data());
     EXPECT_EQ(static_cast<idx_t>(index->ntotal), ntotal);
@@ -97,16 +98,17 @@ void BinaryFlatFloatTest()
     int k = 10;
     int bitUint8 = 8;
     bool isUsedFloat = true;
-    std::vector<int> topks = { 1000 };
-    
+    std::vector<int> topks = {1000};
+
     std::vector<float> queries(queryNum * dims, 0);
-    for (size_t i = 0; i < queries.size(); i++) {
+    for (size_t i = 0; i < queries.size(); i++)
+    {
         queries[i] = drand48();
     }
     std::vector<uint8_t> featuresInt8(ntotal * dims / bitUint8);
     FeatureGenerator(featuresInt8);
- 
-    auto conf = faiss::ascend::AscendIndexBinaryFlatConfig({ 0 }, 1024 * 1024 * 1024);
+
+    auto conf = faiss::ascend::AscendIndexBinaryFlatConfig({0}, 1024 * 1024 * 1024);
     faiss::ascend::AscendIndexBinaryFlat index(dims, conf, isUsedFloat);
     index.add(ntotal, featuresInt8.data());
 
@@ -117,8 +119,9 @@ void BinaryFlatFloatTest()
 
 void BinaryFlatUint8TestWithRemoveFast(idx_t ntotal, int dims, idx_t queryNum, idx_t k)
 {
-    MOCKER_CPP(&faiss::ascend::AscendIndexBinaryFlatImpl::setRemoveFast).expects(once())
-                .will(invoke(StubSetRemoveFast));
+    MOCKER_CPP(&faiss::ascend::AscendIndexBinaryFlatImpl::setRemoveFast)
+        .expects(once())
+        .will(invoke(StubSetRemoveFast));
     MOCKER_CPP(&faiss::ascend::AscendIndexBinaryFlatImpl::removeSingle).expects(atLeast(1));
 
     auto conf = faiss::ascend::AscendIndexBinaryFlatConfig({0});
@@ -133,7 +136,7 @@ void BinaryFlatUint8TestWithRemoveFast(idx_t ntotal, int dims, idx_t queryNum, i
     int delRangeMax = 100;
     faiss::IDSelectorRange delRange(delRangeMin, delRangeMax);
     size_t indexRmedCnt = index.remove_ids(delRange);
-    std::vector<faiss::idx_t> delVec = { 0, 1, 2, 4, 6, 9 };
+    std::vector<faiss::idx_t> delVec = {0, 1, 2, 4, 6, 9};
     faiss::IDSelectorBatch delBatchs(delVec.size(), delVec.data());
     indexRmedCnt = index.remove_ids(delBatchs);
     index.reset();
@@ -148,12 +151,134 @@ TEST(TestAscendIndexUTBinaryFlat, all)
     int dims = 512;
     idx_t queryNum = 1;
     idx_t k = 10;
-    printf("Hanming\r\n");
     BinaryFlatUint8Test(ntotal, dims, queryNum, k);
-    printf("Hanming with fast remove\r\n");
     BinaryFlatUint8TestWithRemoveFast(ntotal, dims, queryNum, k);
-    printf("float\r\n");
     BinaryFlatFloatTest();
 }
 
+TEST(TestAscendIndexUTBinaryFlat, topKWorkspaceBoundaries)
+{
+    EXPECT_EQ(BinaryFlatTopK::Width(0), 0U);
+    EXPECT_EQ(BinaryFlatTopK::Width(1), 16U);
+    EXPECT_EQ(BinaryFlatTopK::Selected(128, 256), 1U);
+    EXPECT_EQ(BinaryFlatTopK::Selected(128 * 300, 256), 256U);
+    EXPECT_EQ(BinaryFlatTopK::CandidateWidth(100, 256), 256U);
+    EXPECT_EQ(BinaryFlatTopK::CandidateWidth(128 * 300, 100), 12800U);
+    EXPECT_EQ(BinaryFlatTopK::ScratchSize(128, BinaryFlatTopK::MAX_PAGE, 256) % 512, 0U);
 }
+
+class TestBinaryFlatA3Route : public ::testing::TestWithParam<bool>
+{
+};
+
+TEST_P(TestBinaryFlatA3Route, DistanceOperator)
+{
+    ScopedA3Soc soc;
+
+    constexpr idx_t ntotal = 32;
+    constexpr int dims = 256;
+    constexpr idx_t queryNum = 2;
+    constexpr idx_t k = 4;
+    auto config = faiss::ascend::AscendIndexBinaryFlatConfig({0});
+    std::vector<uint8_t> features(ntotal * dims / BITELN);
+    FeatureGenerator(features);
+
+    const bool floatQuery = GetParam();
+    faiss::ascend::AscendIndexBinaryFlat index(dims, config, floatQuery);
+    ASSERT_TRUE(index.impl_->isAscendA2A3);
+    const auto &ops = floatQuery ? index.impl_->distComputeFloatOps : index.impl_->distComputeOps;
+    ASSERT_EQ(ops.at(1)->opDesc.opType, floatQuery ? "AscendcDistanceBinaryFloat" : "AscendcDistanceFlatHamming");
+    index.add(ntotal, features.data());
+    std::vector<faiss::idx_t> labels(queryNum * k, -1);
+    if (!floatQuery)
+    {
+        std::vector<int32_t> distances(queryNum * k, -1);
+        index.search(queryNum, features.data(), k, distances.data(), labels.data());
+    }
+    else
+    {
+        std::vector<float> queries(queryNum * dims, 1.0f);
+        std::vector<float> distances(queryNum * k, -1.0f);
+        index.search(queryNum, queries.data(), k, distances.data(), labels.data());
+    }
+    EXPECT_EQ(static_cast<idx_t>(index.ntotal), ntotal);
+}
+
+INSTANTIATE_TEST_SUITE_P(BinaryFlatA3, TestBinaryFlatA3Route, ::testing::Bool());
+
+TEST(TestAscendIndexUTBinaryFlat, legacy310PDistanceDescriptors)
+{
+    ScopedA3Soc restoreSoc;
+    faiss::ascend::SocUtils::GetInstance().socAttr.socType = faiss::ascend::SocUtils::SocType::SOC_310P;
+    for (int dim : {256, 512, 1024})
+    {
+        for (bool floatQuery : {false, true})
+        {
+            faiss::ascend::AscendIndexBinaryFlat index(dim, faiss::ascend::AscendIndexBinaryFlatConfig({0}),
+                                                       floatQuery);
+            ASSERT_FALSE(index.impl_->isAscendA2A3);
+            const int height = dim == 1024 ? 16 : 32;
+            for (auto batch : faiss::ascend::BATCH_SIZES)
+            {
+                const auto &desc = index.impl_->distComputeOps.at(batch)->opDesc;
+                ASSERT_EQ(desc.opType, "DistanceFlatHamming");
+                const std::vector<int64_t> expected{262144 / height, dim / 32, height, 4};
+                ASSERT_EQ(aclGetTensorDescNumDims(desc.inputDesc.at(1)), expected.size());
+                for (size_t axis = 0; axis < expected.size(); ++axis)
+                {
+                    int64_t size = 0;
+                    ASSERT_EQ(aclGetTensorDescDimV2(desc.inputDesc.at(1), axis, &size), ACL_SUCCESS);
+                    EXPECT_EQ(size, expected[axis]);
+                }
+                EXPECT_EQ(index.impl_->distComputeFloatOps.at(batch)->opDesc.opType, "DistanceBinaryFloat");
+            }
+            index.impl_->ids = {10, 20};
+            uint16_t scores[] = {0, 0x5c00, 0xfbff};
+            faiss::idx_t labels[] = {1, 0, -1};
+            int32_t distances[3] = {};
+            index.impl_->postProcess(static_cast<faiss::idx_t>(1), 3, scores, distances, labels);
+            EXPECT_EQ(std::vector<int32_t>(distances, distances + 3),
+                      (std::vector<int32_t>{dim / 2, (dim - 256) / 2, (dim + 65504) / 2}));
+            EXPECT_EQ(std::vector<faiss::idx_t>(labels, labels + 3), (std::vector<faiss::idx_t>{20, 10, -1}));
+        }
+    }
+}
+
+TEST(TestAscendIndexUTBinaryFlat, a3CpuConstructorsInitializeBeforeCopy)
+{
+    ScopedA3Soc soc;
+    constexpr idx_t count = 17;
+    auto config = faiss::ascend::AscendIndexBinaryFlatConfig({0});
+    for (int dim : {256, 512, 1024})
+    {
+        std::vector<uint8_t> codes(count * dim / BITELN);
+        for (size_t i = 0; i < codes.size(); ++i)
+        {
+            codes[i] = static_cast<uint8_t>(i * 37 + i / (dim / BITELN));
+        }
+        faiss::IndexBinaryFlat source(dim);
+        source.add(count, codes.data());
+        faiss::ascend::AscendIndexBinaryFlat index(&source, config);
+        faiss::IndexBinaryFlat restored(dim);
+        index.copyTo(&restored);
+        EXPECT_EQ(restored.ntotal, count);
+        // Mock TransdataRaw returns zeros; this UT covers initialization and metadata, not device bytes.
+        EXPECT_EQ(restored.xb.size(), codes.size());
+        EXPECT_EQ(restored.d, dim);
+
+        source.reset();
+        faiss::IndexBinaryIDMap mapped(&source);
+        std::vector<faiss::idx_t> ids(count);
+        std::iota(ids.begin(), ids.end(), 1000);
+        mapped.add_with_ids(count, codes.data(), ids.data());
+        faiss::ascend::AscendIndexBinaryFlat mappedIndex(&mapped, config);
+        faiss::IndexBinaryFlat restoredCodes(dim);
+        faiss::IndexBinaryIDMap restoredMap(&restoredCodes);
+        mappedIndex.copyTo(&restoredMap);
+        EXPECT_EQ(restoredMap.id_map, ids);
+        EXPECT_EQ(restoredCodes.xb.size(), codes.size());
+        EXPECT_EQ(restoredMap.ntotal, count);
+    }
+}
+
+}  // namespace ascend

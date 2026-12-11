@@ -22,6 +22,7 @@
 #include <numeric>
 
 #include "AscendTensor.h"
+#include "BinaryFlatTopK.h"
 #include "common/utils/CommonUtils.h"
 #include "common/utils/SocUtils.h"
 #include "faiss/impl/FaissAssert.h"
@@ -94,7 +95,7 @@ bool FiltersAllowAllTokens(const faiss::ascend::AttrFilter *attrFilter, uint32_t
 TSBinaryFlat::TSBinaryFlat(int deviceId, uint32_t dim, uint32_t tokenNum, uint64_t resources, uint32_t customAttrLen,
                            uint32_t customAttrBlockSize)
     : TSBase(tokenNum, customAttrLen, customAttrBlockSize),
-      AscendIndexBinaryFlatImpl(dim, faiss::ascend::AscendIndexBinaryFlatConfig({deviceId}, resources), false, true)
+      AscendIndexBinaryFlatImpl(dim, faiss::ascend::AscendIndexBinaryFlatConfig({deviceId}, resources), false)
 {
     useAscendcHamming = faiss::ascend::SocUtils::GetInstance().IsAscend910B();
     if (useAscendcHamming)
@@ -164,7 +165,7 @@ void TSBinaryFlat::initializeAscendcHammingResources()
     AscendIndexBinaryFlatImpl::pResources = std::make_unique<AscendResourcesProxy>();
     AscendIndexBinaryFlatImpl::pResources->setTempMemory(resourceSize);
     AscendIndexBinaryFlatImpl::pResources->initialize();
-    resetTopkCompOp();
+    resetTopkCompOp(1);
 }
 
 void TSBinaryFlat::initializeAscendcExtraValResources()
@@ -180,15 +181,14 @@ void TSBinaryFlat::initializeAscendcExtraValResources()
 void TSBinaryFlat::resetAscendcMaskDistCompOp()
 {
     using namespace faiss::ascend;
-    const std::string opTypeName = "AscendcDistanceFlatHammingWithMask";
+    const std::string opTypeName = "AscendcDistanceBinaryFlatHammingWithMask";
     const int coreNum = SocUtils::GetInstance().GetCoreNum();
     auto resetOp = [&](int batch, bool shareMask)
     {
         IndexTypeIdx indexType =
             shareMask ? IndexTypeIdx::ASCENDC_ITI_HAMMING_SHARE_MASK : IndexTypeIdx::ASCENDC_ITI_HAMMING_MASK;
         std::vector<int64_t> queryShape{batch, code_size};
-        std::vector<int64_t> baseShape{BLOCK_SIZE / zRegionHeight, hammingShapeDim2(), zRegionHeight,
-                                       HAMMING_CUBE_ALIGN};
+        std::vector<int64_t> baseShape{BLOCK_SIZE / CUBE_ALIGN, code_size / CUBE_ALIGN, CUBE_ALIGN, CUBE_ALIGN};
         std::vector<int64_t> sizeShape{coreNum, ACTUAL_NUM_SIZE};
         std::vector<int64_t> maskShape{shareMask ? 1 : batch, utils::divUp(BLOCK_SIZE, BINARY_BYTE_SIZE)};
         std::vector<int64_t> baseMaskShape{1, utils::divUp(BLOCK_SIZE, BINARY_BYTE_SIZE)};
@@ -333,6 +333,7 @@ APP_ERROR TSBinaryFlat::delFeatureWithLabels(int64_t n, const int64_t *labels)
 void TSBinaryFlat::removeLabels(const std::vector<int64_t> &removeIds)
 {
     FAISS_THROW_IF_NOT_MSG(this->ntotal > 0, "no data need to delete");
+    identityIds = false;
     int lastIdx = this->ntotal - 1;
     if (enableSaveHostMemory)
     {
@@ -428,6 +429,13 @@ APP_ERROR TSBinaryFlat::getBaseByRange(uint32_t offset, uint32_t num, int64_t *l
 
 void TSBinaryFlat::queryVectorByIdx(int64_t idx, uint8_t *dis) const
 {
+    if (useAscendcHamming)
+    {
+        std::vector<uint8_t> code;
+        getVectors(static_cast<uint32_t>(idx), 1, code);
+        std::copy(code.begin(), code.end(), dis);
+        return;
+    }
     int reshapeDim2 = d / faiss::ascend::CUBE_ALIGN;
     size_t total = static_cast<size_t>(idx);
     size_t offsetInBlock = total % faiss::ascend::BLOCK_SIZE;
@@ -484,6 +492,13 @@ void TSBinaryFlat::searchPagedWithMasks(int pageIdx, int batch, const uint8_t *x
     int lastBlockFeatures = ((this->ntotal % BLOCK_SIZE) == 0 ? BLOCK_SIZE : (this->ntotal % BLOCK_SIZE));
     int blockNum = ((pageIdx == totalPages - 1) ? lastPageBlocks : pageBlocks);
 
+    const int64_t pageOffset = static_cast<int64_t>(pageIdx) * fullPageFeatures;
+    const int computeNum = std::min<int64_t>(this->ntotal - pageOffset, fullPageFeatures);
+    const bool deviceSelection = useAscendcHamming && BinaryFlatTopK::IsAvailable() &&
+                                 batch <= static_cast<int>(BinaryFlatTopK::MAX_BATCH) &&
+                                 fullPageFeatures <= static_cast<int>(BinaryFlatTopK::MAX_PAGE) && topK <= 256 &&
+                                 topK <= this->ntotal && burstLen == 128;
+
     AscendTensor<uint8_t, DIMS_2> queries(mem, {batch, this->code_size}, stream);
     auto ret =
         aclrtMemcpy(queries.data(), queries.getSizeInBytes(), x, batch * this->code_size, ACL_MEMCPY_HOST_TO_DEVICE);
@@ -527,10 +542,10 @@ void TSBinaryFlat::searchPagedWithMasks(int pageIdx, int batch, const uint8_t *x
         pageBaseMask = std::move(tmpPageBaseMask);
     }
 
-    AscendTensor<uint8_t, DIMS_1> fallbackBaseMask;
+    AscendTensor<uint8_t, DIMS_2> fallbackBaseMask;
     if (useAscendcHamming && !useBaseMask)
     {
-        AscendTensor<uint8_t, DIMS_1> allValidBaseMask(mem, {hammingMaskSize}, stream);
+        AscendTensor<uint8_t, DIMS_2> allValidBaseMask(mem, {1, hammingMaskSize}, stream);
         ret = aclrtMemset(allValidBaseMask.data(), allValidBaseMask.getSizeInBytes(), 0xff,
                           allValidBaseMask.getSizeInBytes());
         FAISS_THROW_IF_NOT_FMT(ret == ACL_SUCCESS, "Failed to initialize fallback Hamming base mask: %d", ret);
@@ -578,11 +593,17 @@ void TSBinaryFlat::searchPagedWithMasks(int pageIdx, int batch, const uint8_t *x
         FAISS_THROW_IF_NOT_MSG(ret == ACL_SUCCESS, "Failed to copy hamming opsize to device");
     }
 
-    runTopkCompute(distResult, maxDistResult, opSize, opFlag, attrsInput, outDistanceOnDevice, outIndicesOnDevice,
-                   streamAicpu);
+    if (!deviceSelection)
+    {
+        runTopkCompute(distResult, maxDistResult, opSize, opFlag, attrsInput, outDistanceOnDevice, outIndicesOnDevice,
+                       streamAicpu);
+    }
 
     int reshapeDim1 = utils::divUp(BLOCK_SIZE, zRegionHeight);
     int reshapeDim2 = hammingShapeDim2();
+    int align1 = zRegionHeight;
+    int align2 = HAMMING_CUBE_ALIGN;
+    SetStorageShape(reshapeDim1, reshapeDim2, align1, align2);
     auto &distOpSize = useAscendcHamming ? ascendcOpSize : opSize;
     auto &distOpFlag = useAscendcHamming ? ascendcOpFlag : opFlag;
 
@@ -590,7 +611,7 @@ void TSBinaryFlat::searchPagedWithMasks(int pageIdx, int batch, const uint8_t *x
     {
         int baseShapedIdx = pageIdx * pageBlocks + i;
         AscendTensor<uint8_t, DIMS_4> shaped(baseShaped[baseShapedIdx]->data(),
-                                             {reshapeDim1, reshapeDim2, zRegionHeight, HAMMING_CUBE_ALIGN});
+                                             {reshapeDim1, reshapeDim2, align1, align2});
         auto mask = masks[i].view();
         auto dist = distResult[i].view();
         auto maxDist = maxDistResult[i].view();
@@ -616,7 +637,7 @@ void TSBinaryFlat::searchPagedWithMasks(int pageIdx, int batch, const uint8_t *x
         {
             runDistMaskCompute(batch, this->shareAttrFilter, input, output, stream);
         }
-        if (useAscendcHamming)
+        if (useAscendcHamming && !deviceSelection)
         {
             auto *topkFlag = opFlag.data() + static_cast<size_t>(i) * FLAG_SIZE;
             ret = aclrtMemcpyAsync(topkFlag, FLAG_SIZE * sizeof(uint16_t), topkReadyFlag.data(),
@@ -631,6 +652,14 @@ void TSBinaryFlat::searchPagedWithMasks(int pageIdx, int batch, const uint8_t *x
     ret = synchronizeStream(streamAicpu);
     FAISS_THROW_IF_NOT_FMT(ret == ACL_SUCCESS, "synchronizeStream aicpu stream failed: %i\n", ret);
 
+    if (deviceSelection)
+    {
+        AscendTensor<uint8_t, DIMS_1> scratch(
+            mem, {static_cast<int>(BinaryFlatTopK::ScratchSize(batch, computeNum, topK))}, stream);
+        BinaryFlatTopK::Select(distResult.data(), maxDistResult.data(), outDistanceOnDevice.data(),
+                               outIndicesOnDevice.data(), scratch.data(), batch, computeNum, topK, pageOffset, stream,
+                               coreNum);
+    }
     APP_LOG_INFO("TSBinaryFlat searchPagedWithMasks operation end.\n");
 }
 
