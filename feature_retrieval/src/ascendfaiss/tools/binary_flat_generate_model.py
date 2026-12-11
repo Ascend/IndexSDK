@@ -122,37 +122,57 @@ def generate_distance_binary_float_json(query_num, dim, shape_para, file_path):
     utils.generate_op_config(distance_binary_float_json_obj, file_path)
 
 
-def generate_ascendc_masked_hamming_distance_json(core_num, query_nums, dim, z_region_height, burst_length, file_path):
-    masked_hamming_distance_json_obj = []
+def add_ascendc_outputs(generator, query_num, core_num):
+    generator.add_output("ND", [query_num, _BLOCK_SIZE], "float16")
+    generator.add_output("ND", [query_num, _BLOCK_SIZE // _BURST_LENGTH * 2], "float16")
+    generator.add_output("ND", [core_num, 16], "uint16")
+
+
+def generate_ascendc_binary_flat_json(core_num, query_nums, dim, file_path, query_type):
+    binary_flat_json_obj = []
+    code_size = dim // _BIT_OF_UINT8
+    shaped_shape = [
+        _BLOCK_SIZE // _CUBE_ALIGN,
+        code_size // _CUBE_ALIGN,
+        _CUBE_ALIGN,
+        _CUBE_ALIGN,
+    ]
+    size_shape = [core_num, 8]
     for query_num in query_nums:
-        for mask_batch in (query_num, 1):
-            generator = OpJsonGenerator("AscendcDistanceFlatHammingWithMask")
-            generator.add_input("ND", [query_num, dim // _BIT_OF_UINT8], "uint8")
-            generator.add_input(
-                "ND",
-                [_BLOCK_SIZE // z_region_height, dim // _CUBE_ALIGN, z_region_height, _CUBE_ALIGN_HAMMING],
-                "uint8",
-            )
-            generator.add_input("ND", [core_num, 8], "uint32")
-            generator.add_input("ND", [mask_batch, (_BLOCK_SIZE + _BIT_OF_UINT8 - 1) // _BIT_OF_UINT8], "uint8")
-            generator.add_input("ND", [1, (_BLOCK_SIZE + _BIT_OF_UINT8 - 1) // _BIT_OF_UINT8], "uint8")
-            generator.add_output("ND", [query_num, _BLOCK_SIZE], "float16")
-            generator.add_output("ND", [query_num, _BLOCK_SIZE // burst_length * 2], "float16")
-            generator.add_output("ND", [core_num, 16], "uint16")
-            masked_hamming_distance_json_obj.append(generator.generate_obj())
-    utils.generate_op_config(masked_hamming_distance_json_obj, file_path)
+        if query_type == "uint8":
+            generator = OpJsonGenerator("AscendcDistanceFlatHamming")
+            generator.add_input("ND", [query_num, code_size], "uint8")
+            generator.add_input("ND", shaped_shape, "uint8")
+            generator.add_input("ND", size_shape, "uint32")
+            add_ascendc_outputs(generator, query_num, core_num)
+            binary_flat_json_obj.append(generator.generate_obj())
+
+            for mask_batch in (query_num, 1):
+                generator = OpJsonGenerator("AscendcDistanceBinaryFlatHammingWithMask")
+                generator.add_input("ND", [query_num, code_size], "uint8")
+                generator.add_input("ND", shaped_shape, "uint8")
+                generator.add_input("ND", size_shape, "uint32")
+                generator.add_input("ND", [mask_batch, (_BLOCK_SIZE + _BIT_OF_UINT8 - 1) // _BIT_OF_UINT8], "uint8")
+                generator.add_input("ND", [1, (_BLOCK_SIZE + _BIT_OF_UINT8 - 1) // _BIT_OF_UINT8], "uint8")
+                add_ascendc_outputs(generator, query_num, core_num)
+                binary_flat_json_obj.append(generator.generate_obj())
+
+        else:
+            generator = OpJsonGenerator("AscendcDistanceBinaryFloat")
+            generator.add_input("ND", [query_num, dim], "float16")
+            generator.add_input("ND", shaped_shape, "uint8")
+            generator.add_input("ND", size_shape, "uint32")
+            add_ascendc_outputs(generator, query_num, core_num)
+            binary_flat_json_obj.append(generator.generate_obj())
+
+    utils.generate_op_config(binary_flat_json_obj, file_path)
 
 
-def generate_ascendc_hamming_offline_model(args, config_path, soc_version, z_region_height, burst_length):
-    if args.query_type != "uint8":
-        raise ValueError("AscendC hamming only supports uint8 query type")
-
+def generate_ascendc_binary_flat_offline_model(args, config_path, soc_version):
     core_num = utils.get_core_num_by_npu_type(args.core_num, args.npu_type)
-    op_name = "ascendc_distance_flat_hamming_with_mask_d{}_pid{}".format(args.dim, args.process_id)
+    op_name = "ascendc_binary_flat_{}_d{}_pid{}".format(args.query_type, args.dim, args.process_id)
     file_path = os.path.join(config_path, '{}.json'.format(op_name))
-    generate_ascendc_masked_hamming_distance_json(
-        core_num, _QUERY_NUMS, args.dim, z_region_height, burst_length, file_path
-    )
+    generate_ascendc_binary_flat_json(core_num, _QUERY_NUMS, args.dim, file_path, args.query_type)
     utils.run_generate_model_task(args, [(op_name, soc_version)])
 
 
@@ -161,6 +181,7 @@ def generate_hamming_offline_model():
     args = arg_parse()
     dim = args.dim
     qtype = args.query_type
+    utils.check_param_range(qtype, ["uint8", "float"], "query_type")
     utils.check_param_range(dim, [256, 512, 1024], "dim")
     soc_version = utils.get_soc_version_from_npu_type(args.npu_type)
     dim_align = _CUBE_ALIGN
@@ -182,7 +203,7 @@ def generate_hamming_offline_model():
     work_dir = '.'
     config_path = utils.get_config_path(work_dir)
     if args.npu_type.find("910") != -1:
-        generate_ascendc_hamming_offline_model(args, config_path, soc_version, z_region_height, burst_length)
+        generate_ascendc_binary_flat_offline_model(args, config_path, soc_version)
         return
 
     hamming_op_name = "distance_compute_op{}_pid{}"
