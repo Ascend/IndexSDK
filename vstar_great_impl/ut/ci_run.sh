@@ -32,8 +32,8 @@ ASAN_LOG_DIR=./output/
 function modify_source_code_for_ut() {
     sed -i '/if (!ASCEND_310_SOC) {/,/^    }$/d' ../mix-index/src/npu/common/utils/MemorySpace.cpp
     # Remove the limit on the base library size
-    sed -i '/ASCEND_THROW_IF_NOT_FMT((NTOTAL_MIN <= n) && (n <= NTOTAL_MAX),/,/input base size.*NTOTAL_MAX);/d' ../mix-index/src/npu/IndexGreat.cpp
-    sed -i '/ASCEND_THROW_IF_NOT_FMT((NTOTAL_MIN <= n) && (n <= NTOTAL_MAX),/,/input base size.*NTOTAL_MAX);/d' ../mix-index/src/npu/NpuIndexVStar.cpp
+    sed -i '/ASCEND_THROW_IF_NOT_FMT((NTOTAL_MIN <= n) && (n <= NTOTAL_MAX)/,/NTOTAL_MAX);/d' ../mix-index/src/npu/IndexGreat.cpp
+    sed -i '/ASCEND_THROW_IF_NOT_FMT((NTOTAL_MIN <= n) && (n <= NTOTAL_MAX)/,/NTOTAL_MAX);/d' ../mix-index/src/npu/NpuIndexVStar.cpp
     # Remove the limit on the number of queries
     sed -i '/ASCEND_THROW_IF_NOT_MSG(params\.queryData\.size() >= params\.n \* static_cast<size_t>(dim)/,/Queries vector must have at least n \* dim elements\.\\n");/d' ../mix-index/src/npu/IndexGreat.cpp
     sed -i '/ASCEND_THROW_IF_NOT_MSG(params\.queryData\.size() >= params\.n \* static_cast<size_t>(dim)/,/Queries vector must have at least n \* dim elements\.\\n");/d' ../mix-index/src/npu/NpuIndexVStar.cpp

@@ -10,7 +10,6 @@
  * See the Mulan PSL v2 for more details.
  */
 
-
 #include <unistd.h>
 #include <cstdlib>
 #include <string>
@@ -18,7 +17,8 @@
 #include <limits.h>
 #include "Utils.h"
 
-TEST(IndexGreat, AKMode) {
+TEST(IndexGreat, AKMode)
+{
     int dim;
     int nTotal;
     auto index = CreateIndexGreat("AKMode");
@@ -36,7 +36,7 @@ TEST(IndexGreat, AKMode) {
     index->AddVectors(baseData);
 
     index->WriteIndex(AModeIndexPath, KModeIndexPath);
-    
+
     std::vector<float> queryData = GenRandData(g_dim, 10);
 
     // batchsize > 1；KQueryNum <= KModeMaxSearch
@@ -83,7 +83,8 @@ TEST(IndexGreat, AKMode) {
     std::remove(KModeIndexPath.c_str());
 }
 
-TEST(IndexGreat, AKMode_SearchWithMask) {
+TEST(IndexGreat, AKMode_SearchWithMask)
+{
     int dim;
     int nTotal;
     auto index = CreateIndexGreat("AKMode");
@@ -145,14 +146,15 @@ TEST(IndexGreat, AKMode_SearchWithMask) {
     std::remove(codebook_path.c_str());
 }
 
-TEST(IndexGreat, KMode) {
+TEST(IndexGreat, KMode)
+{
     int nb;
     int dim;
     auto index = CreateIndexGreat("KMode");
     nb = index->GetNTotal();
 
     std::string KModeIndexPath = "../kmode.index";
-    
+
     std::vector<float> baseData = GenRandData(g_dim, 256);
 
     index->AddVectors(baseData);
@@ -208,7 +210,8 @@ TEST(IndexGreat, KMode) {
     std::remove(KModeIndexPath.c_str());
 }
 
-TEST(IndexGreat, KMode_SearchWithMask) {
+TEST(IndexGreat, KMode_SearchWithMask)
+{
     auto index = CreateIndexGreat("KMode");
 
     // 加载底库数据
@@ -258,15 +261,15 @@ TEST(IndexGreat, KMode_SearchWithMask) {
     index->Reset();
 }
 
-
-TEST(IndexGreat, KMode_AddVectorsWithIds) {
+TEST(IndexGreat, KMode_AddVectorsWithIds)
+{
     // KMode
     auto index = CreateIndexGreat("KMode");
 
     std::vector<float> baseData = GenRandData(g_dim, 256);
     int dim = index->GetDim();
     size_t num_vectors = baseData.size() / dim;
-    
+
     std::vector<int64_t> ids(num_vectors);
     for (size_t i = 0; i < num_vectors; ++i) {
         ids[i] = 1000 + i;
@@ -275,14 +278,15 @@ TEST(IndexGreat, KMode_AddVectorsWithIds) {
     index->AddVectorsWithIds(baseData, ids);
 }
 
-TEST(IndexGreat, AKMode_AddVectorWithIds) {
+TEST(IndexGreat, AKMode_AddVectorWithIds)
+{
     // AKMode
     auto index = CreateIndexGreat("AKMode");
 
     std::vector<float> baseData = GenRandData(g_dim, 256);
     int dim = index->GetDim();
     size_t num_vectors = baseData.size() / dim;
-    
+
     std::vector<int64_t> ids(num_vectors);
     for (size_t i = 0; i < num_vectors; ++i) {
         ids[i] = 1000 + i;
@@ -327,37 +331,97 @@ TEST(IndexGreat, AKMode_AddVectorWithIds) {
     for (size_t i = 0, j = 0; i < nq; i += batchSize, j++) {
         index->SearchWithMask(searchparams, mask);
     }
-    
+
     std::remove(codebook_path.c_str());
 }
 
-TEST(IndexGreat, KMode_initialize) {
-    std::vector<int> deviceList {0};
+TEST(IndexGreat, KMode_initialize)
+{
+    std::vector<int> deviceList{ 0 };
     auto index = std::make_shared<ascendSearchacc::IndexGreat>("KMode", deviceList, true);
 }
 
-TEST(IndexGreat, AKMode_initilaize) {
-    std::vector<int> deviceList {0};
+TEST(IndexGreat, AKMode_initilaize)
+{
+    std::vector<int> deviceList{ 0 };
     auto index = std::make_shared<ascendSearchacc::IndexGreat>("AKMode", deviceList, true);
 }
 
-TEST(IndexGreat, Error_initialize_1) {
-    std::vector<int> deviceList {0};
+TEST(IndexGreat, Error_initialize_1)
+{
+    std::vector<int> deviceList{ 0 };
     try {
         auto index = std::make_shared<ascendSearchacc::IndexGreat>("GMode", deviceList, true);
         FAIL() << "Expected AscendException but no exception was thrown";
-    } catch (const ascendSearchacc::AscendException& e) {
+    } catch (const ascendSearchacc::AscendException &e) {
         std::string errorMsg(e.what());
         EXPECT_NE(errorMsg.find("Search Mode mismatched. Choose between 'KMode' and 'AKMode'."), std::string::npos);
     }
 }
 
-TEST(IndexGreat, Error_initialize_2) {
+TEST(IndexGreat, Error_initialize_2)
+{
     try {
         auto index = CreateIndexGreat("GMode");
         FAIL() << "Expected AscendException but no exception was thrown";
-    } catch (const ascendSearchacc::AscendException& e) {
+    } catch (const ascendSearchacc::AscendException &e) {
         std::string errorMsg(e.what());
         EXPECT_NE(errorMsg.find("Search Mode mismatched. Choose between 'KMode' and 'AKMode'."), std::string::npos);
     }
+}
+
+TEST(IndexGreat, idMapKeepsMinusOneForEmptyResult)
+{
+    auto index = CreateIndexGreat("KMode");
+
+    const size_t numVectors = 256;
+    const int64_t realIdBase = 1000;
+    std::vector<float> baseData = GenRandData(g_dim, numVectors);
+    std::vector<int64_t> ids(numVectors);
+    for (size_t i = 0; i < numVectors; i++) {
+        ids[i] = realIdBase + static_cast<int64_t>(i); // real ids never contain 0
+    }
+    index->AddVectorsWithIds(baseData, ids);
+
+    ascendSearchacc::IndexGreatSearchParams params;
+    params.mode = "KMode";
+    params.ef = 150;
+    index->SetSearchParams(params);
+
+    const int nq = 4;
+    const int topK = 10;
+    std::vector<float> queryData = GenRandData(g_dim, nq);
+    std::vector<float> dists(nq * topK);
+    std::vector<int64_t> labels(nq * topK, 0);
+
+    // every vector is filtered out, all slots must stay -1 instead of being mapped to the real id 0
+    size_t maskDim = (numVectors + 7) / 8;
+    std::vector<uint8_t> mask(nq * maskDim, 0);
+    ascendSearchacc::SearchImplParams maskParams(nq, queryData, topK, dists, labels);
+    index->SearchWithMask(maskParams, mask);
+    for (size_t i = 0; i < labels.size(); i++) {
+        EXPECT_EQ(labels[i], -1) << "mask search, slot=" << i;
+    }
+    // a failed reverse lookup must not insert a new entry into the virtual->real id map
+    EXPECT_EQ(index->idMap.count(-1), 0u);
+
+    // topK > ntotal leaves empty slots as well, they must stay -1
+    const int largeTopK = 300;
+    std::vector<float> distsLarge(nq * largeTopK);
+    std::vector<int64_t> labelsLarge(nq * largeTopK, 0);
+    ascendSearchacc::SearchImplParams largeParams(nq, queryData, largeTopK, distsLarge, labelsLarge);
+    index->Search(largeParams);
+
+    bool hasEmptySlot = false;
+    for (size_t i = 0; i < labelsLarge.size(); i++) {
+        if (labelsLarge[i] == -1) {
+            hasEmptySlot = true;
+            continue;
+        }
+        EXPECT_GE(labelsLarge[i], realIdBase) << "slot=" << i;
+        EXPECT_LT(labelsLarge[i], realIdBase + static_cast<int64_t>(numVectors)) << "slot=" << i;
+    }
+    EXPECT_TRUE(hasEmptySlot);
+
+    index->Reset();
 }
