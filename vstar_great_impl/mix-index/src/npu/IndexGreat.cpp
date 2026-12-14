@@ -43,13 +43,13 @@
 #include "npu/common/utils/AscendAssert.h"
 
 namespace ascendSearchacc {
-    
+
 namespace {
-    constexpr size_t KModeMaxSearch = 260;
-    const std::vector<int> validDim = {128, 256, 512, 1024};
-    constexpr uint64_t NTOTAL_MAX = 1e8;
-    constexpr uint64_t NTOTAL_MIN = 1e4;
-}
+constexpr size_t KModeMaxSearch = 260;
+const std::vector<int> validDim = { 128, 256, 512, 1024 };
+constexpr uint64_t NTOTAL_MAX = 1e8;
+constexpr uint64_t NTOTAL_MIN = 1e4;
+} // namespace
 
 IndexGreat::IndexGreat(const std::string mode, const IndexGreatInitParams &params)
 {
@@ -59,27 +59,28 @@ IndexGreat::IndexGreat(const std::string mode, const IndexGreatInitParams &param
         "Invalid dim: Should be in [128, 256, 512, 1024]; your dim is %d.\n", params.KInitParams.dim);
 
     // R is limited to be between 50 and 100 inclusively
-    ASCEND_THROW_IF_NOT_FMT(ascendsearch::R_MIN <= params.KInitParams.R &&
-                            params.KInitParams.R <= ascendsearch::R_MAX,
+    ASCEND_THROW_IF_NOT_FMT(ascendsearch::R_MIN <= params.KInitParams.R && params.KInitParams.R <= ascendsearch::R_MAX,
         "Invalid degree: Should be between 50 and 100 inclusively; your R is %d.\n", params.KInitParams.R);
 
-    ASCEND_THROW_IF_NOT_FMT(16 <= params.KInitParams.convPQM && // greater than 16
-                            params.KInitParams.convPQM % 8 == 0 && // divisible by 8
-                            dim % params.KInitParams.convPQM == 0, // divides dim
+    ASCEND_THROW_IF_NOT_FMT(16 <= params.KInitParams.convPQM &&        // greater than 16
+                                params.KInitParams.convPQM % 8 == 0 && // divisible by 8
+                                dim % params.KInitParams.convPQM == 0, // divides dim
         "Invalid convPQM: Should be 1) greater than or equal to 16; 2) divisible by 8;"
-        "3) divides dim; your conPQM is %d.\n", params.KInitParams.convPQM);
+        "3) divides dim; your conPQM is %d.\n",
+        params.KInitParams.convPQM);
 
     // evaluationType should be either 0 or 1
     ASCEND_THROW_IF_NOT_FMT(params.KInitParams.evaluationType == faiss::METRIC_L2 ||
-                            params.KInitParams.evaluationType == faiss::METRIC_INNER_PRODUCT,
+                                params.KInitParams.evaluationType == faiss::METRIC_INNER_PRODUCT,
         "Invalid evaluationType: Should be 0 or 1; your evaluationType is %d.\n", params.KInitParams.evaluationType);
 
     // between 200 and 400 inclusively
     ASCEND_THROW_IF_NOT_FMT(ascendsearch::EF_CONSTRUCTION_MIN <= params.KInitParams.efConstruction &&
-                            params.KInitParams.efConstruction <= ascendsearch::EF_CONSTRUCTION_MAX &&
-                            params.KInitParams.efConstruction % 10 == 0, // divisible by 10
+                                params.KInitParams.efConstruction <= ascendsearch::EF_CONSTRUCTION_MAX &&
+                                params.KInitParams.efConstruction % 10 == 0, // divisible by 10
         "Invalid efConstruction: Should be 1) between 200 and 400 inclusively;"
-        "2) divisible by 10; your efConstruction is %d.\n", params.KInitParams.efConstruction);
+        "2) divisible by 10; your efConstruction is %d.\n",
+        params.KInitParams.efConstruction);
 
     this->verbose = params.verbose;
     if (mode == "AKMode") {
@@ -103,8 +104,8 @@ IndexGreat::IndexGreat(const std::string mode, const IndexGreatInitParams &param
         this->convPQM = params.KInitParams.convPQM;
         this->evaluationType = params.KInitParams.evaluationType;
         this->efConstruction = params.KInitParams.efConstruction;
-        indexHNSW = std::make_unique<ascendsearch::IndexHNSWGraphPQHybrid>(dim, R, convPQM,
-            ascendsearch::DEFAULT_INDEX_PQ_BITS, (faiss::MetricType)evaluationType);
+        indexHNSW = std::make_unique<ascendsearch::IndexHNSWGraphPQHybrid>(
+            dim, R, convPQM, ascendsearch::DEFAULT_INDEX_PQ_BITS, (faiss::MetricType)evaluationType);
         ASCEND_THROW_IF_NOT_MSG(indexHNSW != nullptr, "indexHNSW is a nullptr.\n");
         indexHNSW->verbose = verbose;
         indexHNSW->innerGraph.efConstruction = efConstruction;
@@ -125,7 +126,7 @@ IndexGreat::IndexGreat(const std::string mode, const IndexGreatInitParams &param
         this->evaluationType = params.KInitParams.evaluationType;
         this->efConstruction = params.KInitParams.efConstruction;
         indexHNSW = std::make_unique<ascendsearch::IndexHNSWGraphPQHybrid>(dim, R, convPQM, 8, // 8 mean 8bits
-                                                                           (faiss::MetricType)evaluationType);
+            (faiss::MetricType)evaluationType);
         ASCEND_THROW_IF_NOT_MSG(indexHNSW != nullptr, "indexHNSW is a nullptr.\n");
         indexHNSW->verbose = verbose;
         indexHNSW->innerGraph.efConstruction = efConstruction;
@@ -150,9 +151,9 @@ IndexGreat::IndexGreat(const std::string mode, const std::vector<int> &deviceLis
         ASCEND_THROW_IF_NOT_MSG(deviceList.size() == 1, "Invalid deviceList size, must have a size of 1.\n");
         if (verbose) {
             printf("You are creating an IndexGreat instance in AKMode without specifying explicit parameters."
-                " Currently you are using device %d.\n",
+                   " Currently you are using device %d.\n",
                 deviceList[0]);
-            }
+        }
         indexVStar = std::make_unique<NpuIndexVStar>(deviceList);
         ASCEND_THROW_IF_NOT_MSG(indexVStar != nullptr, "indexVStar is a nullptr.\n");
         if (verbose) {
@@ -167,7 +168,7 @@ IndexGreat::IndexGreat(const std::string mode, const std::vector<int> &deviceLis
         this->KMode = true;
         if (verbose) {
             printf("You are creating an IndexGreat instance in KMode without specifying explicit parameters."
-                " If you inputted any deviceList parameter, it will not be used.\n");
+                   " If you inputted any deviceList parameter, it will not be used.\n");
         }
         indexHNSW = std::make_unique<ascendsearch::IndexHNSWGraphPQHybrid>();
         ASCEND_THROW_IF_NOT_MSG(indexHNSW != nullptr, "indexHNSW is a nullptr.\n");
@@ -181,9 +182,8 @@ IndexGreat::IndexGreat(const std::string mode, const std::vector<int> &deviceLis
 
 void IndexGreat::LoadIndex(const std::string &indexPath)
 {
-    ASCEND_THROW_IF_NOT_MSG(KMode,
-        "Currently in AKMode: Please pass in your index paths for both modes"
-        " using the 2-parameter LoadIndex instead.\n");
+    ASCEND_THROW_IF_NOT_MSG(KMode, "Currently in AKMode: Please pass in your index paths for both modes"
+                                   " using the 2-parameter LoadIndex instead.\n");
     ascendSearchacc::checkSoftLink(indexPath);
     // 将判断流程是否继续的布尔值全部置成false，如果LoadIndex失败则阻止流程继续进行
     paramsChecked = false;
@@ -194,7 +194,7 @@ void IndexGreat::LoadIndex(const std::string &indexPath)
     nTotal = (uint64_t)(indexHNSW->GetNTotal());
     dim = (int)(indexHNSW->GetDim());
     idMap = indexHNSW->GetIdMap();
-    for (auto &idPair: idMap) {
+    for (auto &idPair : idMap) {
         int64_t realId = idPair.first;
         int64_t virtualId = idPair.second;
         idMapReverse.insert(std::make_pair(virtualId, realId)); // 在idMap的基础上，对idMapReverse进行重建
@@ -235,7 +235,7 @@ void IndexGreat::LoadIndex(const std::string &AModeindexPath, const std::string 
     subSpaceDimL1 = indexVStar->innerHSP->GetSubDimL1();
     subSpaceDimL2 = indexVStar->innerHSP->GetSubDimL2();
     idMap = indexHNSW->GetIdMap();
-    for (auto &idPair: idMap) {
+    for (auto &idPair : idMap) {
         int64_t realId = idPair.first;
         int64_t virtualId = idPair.second;
         idMapReverse.insert(std::make_pair(virtualId, realId)); // 在idMap的基础上，对idMapReverse进行重建
@@ -254,14 +254,13 @@ void IndexGreat::LoadIndex(const std::string &AModeindexPath, const std::string 
 
 void IndexGreat::WriteIndex(const std::string &indexPath)
 {
-    ASCEND_THROW_IF_NOT_MSG(KMode,
-        "Currently in AKMode: Please pass in your index paths for both modes"
-        " using the 2-parameter WriteIndex instead.\n");
+    ASCEND_THROW_IF_NOT_MSG(KMode, "Currently in AKMode: Please pass in your index paths for both modes"
+                                   " using the 2-parameter WriteIndex instead.\n");
     ASCEND_THROW_IF_NOT_MSG(paramsChecked,
         "No valid parameters found; If you created a Great instance without specifying parameters,"
         " please make sure you have loaded the index.\n");
-    ASCEND_THROW_IF_NOT_MSG(indexCreated,
-                            "Base vectors not added; Please add base vectors first to create the index first.\n");
+    ASCEND_THROW_IF_NOT_MSG(
+        indexCreated, "Base vectors not added; Please add base vectors first to create the index first.\n");
     indexHNSW->SaveIndex(indexPath);
     if (verbose) {
         printf("Finished writing KMode index.\n");
@@ -270,14 +269,14 @@ void IndexGreat::WriteIndex(const std::string &indexPath)
 
 void IndexGreat::WriteIndex(const std::string &AModeindexPath, const std::string &KModeindexPath)
 {
-    ASCEND_THROW_IF_NOT_MSG(AKMode,
-        "Currently in KMode: Please pass in your index path for KMode using the single WriteIndex instead.\n");
+    ASCEND_THROW_IF_NOT_MSG(
+        AKMode, "Currently in KMode: Please pass in your index path for KMode using the single WriteIndex instead.\n");
     ASCEND_THROW_IF_NOT_MSG(paramsChecked,
         "No valid parameters found; If you created a Great instance without specifying parameters,"
         " please make sure you have loaded the index.\n");
     ASCEND_THROW_IF_NOT_MSG(codebookAdded, "No valid codebook data; Please add codebooks first.\n");
-    ASCEND_THROW_IF_NOT_MSG(indexCreated,
-                            "Base vectors not added; Please add base vectors first to create the index first.\n");
+    ASCEND_THROW_IF_NOT_MSG(
+        indexCreated, "Base vectors not added; Please add base vectors first to create the index first.\n");
     indexVStar->WriteIndex(AModeindexPath);
     if (verbose) {
         printf("Finished writing AMode index...\n");
@@ -291,8 +290,7 @@ void IndexGreat::WriteIndex(const std::string &AModeindexPath, const std::string
 APP_ERROR IndexGreat::AddCodeBooks(const std::string &codeBooksPath)
 {
     ASCEND_THROW_IF_NOT_MSG(AKMode, "AddCodeBooks only supported in AKMode.\n");
-    ASCEND_THROW_IF_NOT_MSG(
-        paramsChecked,
+    ASCEND_THROW_IF_NOT_MSG(paramsChecked,
         "No valid parameters found; if you created a Great instance without specifying parameters,"
         " please make sure you have loaded the index.\n");
     if (verbose) {
@@ -307,8 +305,7 @@ APP_ERROR IndexGreat::AddCodeBooks(const std::string &codeBooksPath)
 
 APP_ERROR IndexGreat::AddVectors(const std::vector<float> &baseRawData)
 {
-    ASCEND_THROW_IF_NOT_MSG(
-        paramsChecked,
+    ASCEND_THROW_IF_NOT_MSG(paramsChecked,
         "No valid parameters found; If you created a Great instance without specifying parameters,"
         " please make sure you have loaded the index.\n");
     if (AKMode) {
@@ -316,13 +313,14 @@ APP_ERROR IndexGreat::AddVectors(const std::vector<float> &baseRawData)
     }
 
     ASCEND_THROW_IF_NOT_MSG(!baseRawData.empty(), "base vector cannot be empty.\n");
-    ASCEND_THROW_IF_NOT_MSG(baseRawData.size() % static_cast<size_t>(dim) == 0, "base vector's size must be a multiple of dim.\n");
+    ASCEND_THROW_IF_NOT_MSG(
+        baseRawData.size() % static_cast<size_t>(dim) == 0, "base vector's size must be a multiple of dim.\n");
 
     uint64_t n = baseRawData.size() / static_cast<size_t>(dim);
 
     ASCEND_THROW_IF_NOT_MSG(nTotal == 0, "Progressive Add is currently not supported.\n");
-    ASCEND_THROW_IF_NOT_FMT((NTOTAL_MIN <= n) && (n <= NTOTAL_MAX),
-        "input base size %llu should be in [%llu, %llu].", n, NTOTAL_MIN, NTOTAL_MAX);
+    ASCEND_THROW_IF_NOT_FMT((NTOTAL_MIN <= n) && (n <= NTOTAL_MAX), "input base size %llu should be in [%llu, %llu].",
+        n, NTOTAL_MIN, NTOTAL_MAX);
 
     int err = 0;
     nTotal += n;
@@ -331,7 +329,7 @@ APP_ERROR IndexGreat::AddVectors(const std::vector<float> &baseRawData)
             printf("Adding base vector to AKMode Index...\n");
         }
         if (verbose) {
-            printf("Intializing Vstar base: this may take some time...\n");
+            printf("Initializing Vstar base: this may take some time...\n");
         }
         indexVStar->AddVectorsTmp(baseRawData, false);
         indexHNSW->train(n, baseRawData.data());
@@ -348,7 +346,7 @@ APP_ERROR IndexGreat::AddVectors(const std::vector<float> &baseRawData)
     return err;
 }
 
-APP_ERROR IndexGreat::AddVectorsWithIds(const std::vector<float> &baseRawData, const std::vector<int64_t>& ids)
+APP_ERROR IndexGreat::AddVectorsWithIds(const std::vector<float> &baseRawData, const std::vector<int64_t> &ids)
 {
     ASCEND_THROW_IF_NOT_MSG(paramsChecked,
         "No valid parameters found; If you created a Great instance without specifying parameters,"
@@ -358,21 +356,21 @@ APP_ERROR IndexGreat::AddVectorsWithIds(const std::vector<float> &baseRawData, c
     }
 
     ASCEND_THROW_IF_NOT_MSG(!baseRawData.empty(), "base vector cannot be empty.\n");
-    ASCEND_THROW_IF_NOT_MSG(baseRawData.size() % static_cast<size_t>(dim) == 0, "base vector's size must be a multiple of dim.\n");
-    
+    ASCEND_THROW_IF_NOT_MSG(
+        baseRawData.size() % static_cast<size_t>(dim) == 0, "base vector's size must be a multiple of dim.\n");
+
     size_t n = baseRawData.size() / static_cast<size_t>(dim);
 
     ASCEND_THROW_IF_NOT_MSG(nTotal == 0, "Progressive Add is currently not supported.\n");
-    ASCEND_THROW_IF_NOT_FMT((NTOTAL_MIN <= n) && (n <= NTOTAL_MAX),
-        "input base size %llu should be in [%llu, %llu].", n, NTOTAL_MIN, NTOTAL_MAX);
+    ASCEND_THROW_IF_NOT_FMT((NTOTAL_MIN <= n) && (n <= NTOTAL_MAX), "input base size %llu should be in [%llu, %llu].",
+        n, NTOTAL_MIN, NTOTAL_MAX);
 
     ASCEND_THROW_IF_NOT_FMT(ids.size() == n,
-                            "ids's and baseRawData's sizes do not match: id's size is %llu, baseRawData's size is %llu",
-                            ids.size(), n);
+        "ids's and baseRawData's sizes do not match: id's size is %llu, baseRawData's size is %llu", ids.size(), n);
     for (size_t i = 0; i < n; i++) {
         idMap[i] = ids[i];
         ASCEND_THROW_IF_NOT_MSG(idMapReverse.find(ids[i]) == idMapReverse.end(),
-                                "Unique mapping between virtual and real id is required.\n");
+            "Unique mapping between virtual and real id is required.\n");
         idMapReverse[ids[i]] = static_cast<int64_t>(i);
     }
     indexHNSW->SetIdMap(idMap);
@@ -381,15 +379,14 @@ APP_ERROR IndexGreat::AddVectorsWithIds(const std::vector<float> &baseRawData, c
 
 APP_ERROR IndexGreat::Search(const SearchImplParams &params)
 {
-    ASCEND_THROW_IF_NOT_MSG(
-        paramsChecked,
+    ASCEND_THROW_IF_NOT_MSG(paramsChecked,
         "No valid parameters found; If you created a Great instance without specifying parameters,"
         " please make sure you have loaded the index.\n");
     if (AKMode) {
         ASCEND_THROW_IF_NOT_MSG(codebookAdded, "No valid codebook data; Please add codebooks first.\n");
     }
-    ASCEND_THROW_IF_NOT_MSG(indexCreated,
-                            "Base vectors not added; Please add base vectors first to create the index first.\n");
+    ASCEND_THROW_IF_NOT_MSG(
+        indexCreated, "Base vectors not added; Please add base vectors first to create the index first.\n");
     ASCEND_THROW_IF_NOT_MSG(setSearchParamsSucceed, "Setting Search Parameter failed.\n");
 
     if (params.topK != topKGreat) {
@@ -402,13 +399,13 @@ APP_ERROR IndexGreat::Search(const SearchImplParams &params)
     }
     {
         ASCEND_THROW_IF_NOT_MSG((0 < params.n) && (params.n <= 10000),
-                                "SearchSize Must be greater than 0 and less than or equal to 10000.\n");
+            "SearchSize Must be greater than 0 and less than or equal to 10000.\n");
         ASCEND_THROW_IF_NOT_MSG(params.queryData.size() >= params.n * static_cast<size_t>(dim),
-                                "Queries vector must have at least n * dim elements.\n");
+            "Queries vector must have at least n * dim elements.\n");
         ASCEND_THROW_IF_NOT_MSG(params.dists.size() >= params.n * static_cast<size_t>(topKGreat),
-                                "Dist vector must have at least n * topK vacancies.\n");
+            "Dist vector must have at least n * topK vacancies.\n");
         ASCEND_THROW_IF_NOT_MSG(params.labels.size() >= params.n * static_cast<size_t>(topKGreat),
-                                "Label vector must have at least n * topK vacancies.\n");
+            "Label vector must have at least n * topK vacancies.\n");
     }
 
     // assign all values in labels to -1 so that the result is compatiable with searchWithMask of Vstar
@@ -418,8 +415,8 @@ APP_ERROR IndexGreat::Search(const SearchImplParams &params)
     if (AKMode) {
         if (params.n == 1) {
             // if batchSize == 1, use KMode only
-            indexHNSW->search(params.n, params.queryData.data(), params.topK, params.dists.data(),
-                              params.labels.data());
+            indexHNSW->search(
+                params.n, params.queryData.data(), params.topK, params.dists.data(), params.labels.data());
         } else {
             size_t AQueryNum = static_cast<size_t>(params.n * mixSearchRatio);
             size_t KQueryNum = params.n - AQueryNum;
@@ -427,40 +424,37 @@ APP_ERROR IndexGreat::Search(const SearchImplParams &params)
 
             SearchImplParams paramsAMode(AQueryNum, params.queryData, params.topK, params.dists, params.labels);
             threadPools.emplace_back(
-                static_cast<APP_ERROR (NpuIndexVStar::*)(const SearchImplParams&)>(&NpuIndexVStar::Search),
-                indexVStar.get(), paramsAMode
-            );
+                static_cast<APP_ERROR (NpuIndexVStar::*)(const SearchImplParams &)>(&NpuIndexVStar::Search),
+                indexVStar.get(), paramsAMode);
             if (KQueryNum <= KModeMaxSearch) {
-                threadPools.emplace_back(
-                    (&ascendsearch::IndexHNSWGraphPQHybrid::search),
-                    indexHNSW.get(), KQueryNum, params.queryData.data() + AQueryNum * dim,
-                    params.topK,
-                    params.dists.data() + AQueryNum * params.topK,
-                    params.labels.data() + AQueryNum * params.topK,
+                threadPools.emplace_back((&ascendsearch::IndexHNSWGraphPQHybrid::search), indexHNSW.get(), KQueryNum,
+                    params.queryData.data() + AQueryNum * dim, params.topK,
+                    params.dists.data() + AQueryNum * params.topK, params.labels.data() + AQueryNum * params.topK,
                     nullptr);
             } else {
-                threadPools.emplace_back(
-                    (&ascendSearchacc::IndexGreat::SearchBatchImpl),
-                    this, KQueryNum, params.queryData.data() + AQueryNum * dim, params.topK,
-                    params.dists.data() + AQueryNum * params.topK,
-                    params.labels.data() + AQueryNum * params.topK);
+                threadPools.emplace_back((&ascendSearchacc::IndexGreat::SearchBatchImpl), this, KQueryNum,
+                    params.queryData.data() + AQueryNum * dim, params.topK,
+                    params.dists.data() + AQueryNum * params.topK, params.labels.data() + AQueryNum * params.topK);
             }
-            for (auto& thread:threadPools) {
+            for (auto &thread : threadPools) {
                 thread.join();
             }
         }
     }
     if (KMode) {
         if (params.n <= KModeMaxSearch) {
-            indexHNSW->search(params.n, params.queryData.data(), params.topK, params.dists.data(),
-                              params.labels.data());
+            indexHNSW->search(
+                params.n, params.queryData.data(), params.topK, params.dists.data(), params.labels.data());
         } else {
             SearchBatchImpl(params.n, params.queryData.data(), params.topK, params.dists.data(), params.labels.data());
         }
     }
     if (idMap.size() > 0) {
         for (size_t i = 0; i < params.n * params.topK; i++) {
-            params.labels[i] = idMap[params.labels[i]];  // map the virtual id back into real base id
+            int64_t virtualId = params.labels[i];
+            // only remap a valid virtual id that really exists in the map, empty slots keep the -1 sentinel
+            auto it = (virtualId >= 0) ? idMap.find(virtualId) : idMap.end();
+            params.labels[i] = (it == idMap.end()) ? -1 : it->second; // map the virtual id back into real base id
         }
     }
     return err;
@@ -468,15 +462,14 @@ APP_ERROR IndexGreat::Search(const SearchImplParams &params)
 
 APP_ERROR IndexGreat::SearchWithMask(const SearchImplParams &params, const std::vector<uint8_t> &mask)
 {
-    ASCEND_THROW_IF_NOT_MSG(
-        paramsChecked,
+    ASCEND_THROW_IF_NOT_MSG(paramsChecked,
         "No valid parameters found; If you created a Great instance without specifying parameters,"
         " please make sure you have loaded the index.\n");
     if (AKMode) {
         ASCEND_THROW_IF_NOT_MSG(codebookAdded, "No valid codebook data; Please add codebooks first.\n");
     }
-    ASCEND_THROW_IF_NOT_MSG(indexCreated,
-                            "Base vectors not added; Please add base vectors first to create the index first.\n");
+    ASCEND_THROW_IF_NOT_MSG(
+        indexCreated, "Base vectors not added; Please add base vectors first to create the index first.\n");
     ASCEND_THROW_IF_NOT_MSG(setSearchParamsSucceed, "Setting Search Parameter failed.\n");
     size_t maskDim = (nTotal + 7) / 8;
 
@@ -490,30 +483,28 @@ APP_ERROR IndexGreat::SearchWithMask(const SearchImplParams &params, const std::
     }
     {
         ASCEND_THROW_IF_NOT_MSG((0 < params.n) && (params.n <= 10000),
-                                "SearchSize Must be greater than 0 and less than or equal to 10000.\n");
+            "SearchSize Must be greater than 0 and less than or equal to 10000.\n");
         ASCEND_THROW_IF_NOT_MSG(params.queryData.size() >= params.n * static_cast<size_t>(dim),
-                                "Queries vector must have at least n * dim elements.\n");
+            "Queries vector must have at least n * dim elements.\n");
         ASCEND_THROW_IF_NOT_MSG(params.dists.size() >= params.n * static_cast<size_t>(topKGreat),
-                                "Dist vector must have at least n * topK vacancies.\n");
+            "Dist vector must have at least n * topK vacancies.\n");
         ASCEND_THROW_IF_NOT_MSG(params.labels.size() >= params.n * static_cast<size_t>(topKGreat),
-                                "Label vector must have at least n * topK vacancies.\n");
-        ASCEND_THROW_IF_NOT_MSG(mask.size() >= params.n * maskDim,
-                                "Mask Vector must have at least Ceil(NTotal/8) elements.\n");
+            "Label vector must have at least n * topK vacancies.\n");
+        ASCEND_THROW_IF_NOT_MSG(
+            mask.size() >= params.n * maskDim, "Mask Vector must have at least Ceil(NTotal/8) elements.\n");
     }
 
     // assign all values in labels to -1 so that the result is compatiable with searchWithMask of Vstar
     std::fill(params.labels.begin(), params.labels.end(), -1);
-    
+
     int err = 0;
-    const uint8_t* mask_data = mask.data();
+    const uint8_t *mask_data = mask.data();
     if (AKMode) {
         if (params.n == 1) {
-            ascendsearch::HNSWGraphPQHybridSearchWithMaskParams HNSW_MaskParam(params.n, params.queryData.data(),
-                                                                               params.topK,
-                                                                               const_cast<uint8_t *>(mask_data),
-                                                                               maskDim, 0, nTotal);
+            ascendsearch::HNSWGraphPQHybridSearchWithMaskParams HNSW_MaskParam(
+                params.n, params.queryData.data(), params.topK, const_cast<uint8_t *>(mask_data), maskDim, 0, nTotal);
             indexHNSW->SearchWithMask(HNSW_MaskParam, params.dists.data(), params.labels.data());
-        } else {  // AK-mixed
+        } else { // AK-mixed
             size_t AQueryNum = static_cast<size_t>(params.n * mixSearchRatio);
             size_t KQueryNum = params.n - AQueryNum;
             std::vector<std::thread> threadPools;
@@ -521,48 +512,46 @@ APP_ERROR IndexGreat::SearchWithMask(const SearchImplParams &params, const std::
             SearchImplParams paramsAMode(AQueryNum, params.queryData, params.topK, params.dists, params.labels);
 
             threadPools.emplace_back(
-                static_cast<APP_ERROR (NpuIndexVStar::*)(const SearchImplParams&,
-                    const std::vector<uint8_t>&)>(&NpuIndexVStar::Search),
-                indexVStar.get(), paramsAMode, mask
-            );
+                static_cast<APP_ERROR (NpuIndexVStar::*)(const SearchImplParams &, const std::vector<uint8_t> &)>(
+                    &NpuIndexVStar::Search),
+                indexVStar.get(), paramsAMode, mask);
             if (KQueryNum <= KModeMaxSearch) {
                 ascendsearch::HNSWGraphPQHybridSearchWithMaskParams HNSW_MaskParam(KQueryNum,
                     params.queryData.data() + AQueryNum * static_cast<size_t>(dim), params.topK,
                     const_cast<uint8_t *>(mask_data) + AQueryNum * maskDim, maskDim, 0, nTotal);
-                threadPools.emplace_back(
-                    (&ascendsearch::IndexHNSWGraphPQHybrid::SearchWithMask), indexHNSW.get(), HNSW_MaskParam,
-                    params.dists.data() + AQueryNum * params.topK, params.labels.data() + AQueryNum * params.topK);
+                threadPools.emplace_back((&ascendsearch::IndexHNSWGraphPQHybrid::SearchWithMask), indexHNSW.get(),
+                    HNSW_MaskParam, params.dists.data() + AQueryNum * params.topK,
+                    params.labels.data() + AQueryNum * params.topK);
             } else {
-                threadPools.emplace_back(
-                    (&ascendSearchacc::IndexGreat::SearchBatchImplMask), this, KQueryNum,
+                threadPools.emplace_back((&ascendSearchacc::IndexGreat::SearchBatchImplMask), this, KQueryNum,
                     params.queryData.data() + AQueryNum * dim, mask_data, params.topK,
                     params.dists.data() + AQueryNum * params.topK, params.labels.data() + AQueryNum * params.topK);
             }
-            for (auto& thread:threadPools) {
+            for (auto &thread : threadPools) {
                 thread.join();
             }
         }
     }
     if (KMode) {
         if (params.n <= KModeMaxSearch) {
-            ascendsearch::HNSWGraphPQHybridSearchWithMaskParams HNSW_MaskParam(params.n, params.queryData.data(),
-                                                                               params.topK,
-                                                                               const_cast<uint8_t *>(mask_data),
-                                                                               maskDim, 0, nTotal);
+            ascendsearch::HNSWGraphPQHybridSearchWithMaskParams HNSW_MaskParam(
+                params.n, params.queryData.data(), params.topK, const_cast<uint8_t *>(mask_data), maskDim, 0, nTotal);
             indexHNSW->SearchWithMask(HNSW_MaskParam, params.dists.data(), params.labels.data());
         } else {
-            SearchBatchImplMask(params.n, params.queryData.data(), mask_data, params.topK, params.dists.data(),
-                                params.labels.data());
+            SearchBatchImplMask(
+                params.n, params.queryData.data(), mask_data, params.topK, params.dists.data(), params.labels.data());
         }
     }
     if (idMap.size() > 0) {
         for (size_t i = 0; i < params.n * params.topK; i++) {
-            params.labels[i] = idMap[params.labels[i]];  // map the virtual id back into real base id
+            int64_t virtualId = params.labels[i];
+            // only remap a valid virtual id that really exists in the map, empty slots keep the -1 sentinel
+            auto it = (virtualId >= 0) ? idMap.find(virtualId) : idMap.end();
+            params.labels[i] = (it == idMap.end()) ? -1 : it->second; // map the virtual id back into real base id
         }
     }
     return err;
 }
-
 
 void IndexGreat::SetSearchParams(const IndexGreatSearchParams &params)
 {
@@ -626,10 +615,7 @@ IndexGreatSearchParams IndexGreat::GetSearchParams() const
     return IndexGreatSearchParams{};
 }
 
-int IndexGreat::GetDim() const
-{
-    return dim;
-}
+int IndexGreat::GetDim() const { return dim; }
 
 uint64_t IndexGreat::GetNTotal() const
 {
@@ -675,17 +661,17 @@ void IndexGreat::SearchBatchImpl(size_t n, const float *queryData, int topK, flo
     }
 }
 
-void IndexGreat::SearchBatchImplMask(size_t n, const float *queryData, const uint8_t* mask, int topK,
-                                     float *dists, int64_t *labels)
+void IndexGreat::SearchBatchImplMask(
+    size_t n, const float *queryData, const uint8_t *mask, int topK, float *dists, int64_t *labels)
 {
     size_t maskDim = (nTotal + 7) / 8;
     for (size_t i = 0; i < n; i += KModeMaxSearch) {
         int64_t searchable = static_cast<int64_t>(std::min(n - i, KModeMaxSearch));
-        ascendsearch::HNSWGraphPQHybridSearchWithMaskParams HNSW_MaskParam(searchable, queryData + i * static_cast<size_t>(dim), topK,
-                                                                           const_cast<uint8_t *>(mask) + i * maskDim,
-                                                                           maskDim, 0, nTotal);
+        ascendsearch::HNSWGraphPQHybridSearchWithMaskParams HNSW_MaskParam(searchable,
+            queryData + i * static_cast<size_t>(dim), topK, const_cast<uint8_t *>(mask) + i * maskDim, maskDim, 0,
+            nTotal);
         indexHNSW->SearchWithMask(HNSW_MaskParam, dists + i * topK, labels + i * topK);
     }
 }
 
-}  // namespace ascendSearchacc
+} // namespace ascendSearchacc
