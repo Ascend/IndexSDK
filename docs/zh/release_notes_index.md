@@ -2,7 +2,10 @@
 
 ## 关键特性
 
-新增了IVFPQ索引在Ascend 950PR系列产品上的支持。
+- Flat算法支持IDSelector过滤检索，数据量级（10万+），向量维度（4096），TOPK=30，度量方式为内积（IP）。
+- Cagra构图算法适配NPU加速。
+- Flat和Int8Flat算法适配Ascend 950PR系列产品。
+- IVFRabitQ算法支持检索过滤功能。
 
 ## 版本配套说明
 
@@ -15,7 +18,7 @@
 </tr>
 <tr><th class="firstcol" valign="top" width="25%"><p>产品版本</p>
 </th>
-<td class="cellrowborder" valign="top" width="75%"><p>26.2.0</p>
+<td class="cellrowborder" valign="top" width="75%"><p>26.3.0</p>
 </td>
 </tr>
 <tr><th class="firstcol" valign="top" width="25%"><p>版本类型</p>
@@ -43,17 +46,17 @@
 </thead>
 <tbody><tr><td class="cellrowborder" valign="top" width="25%"><p>Index SDK</p>
 </td>
-<td class="cellrowborder" valign="top" width="75%"><p>26.2.0</p>
+<td class="cellrowborder" valign="top" width="75%"><p>26.3.0</p>
 </td>
 </tr>
 <tr><td class="cellrowborder" valign="top" width="25%"><p>Ascend HDK</p>
 </td>
-<td class="cellrowborder" valign="top" width="75%"><p>26.2.0</p>
+<td class="cellrowborder" valign="top" width="75%"><p>26.3.0</p>
 </td>
 </tr>
 <tr><td class="cellrowborder" valign="top" width="25%"><p>CANN</p>
 </td>
-<td class="cellrowborder" valign="top" width="75%"><p>9.2.0</p>
+<td class="cellrowborder" valign="top" width="75%"><p>9.3.0</p>
 </td>
 </tr>
 </tbody>
@@ -67,9 +70,8 @@
 
 **表 2** Index SDK与CANN版本兼容
 
-<table style="table-layout: fixed; width: 900px; text-align:center">
+<table style="table-layout: fixed; width: 750px; text-align:center">
   <colgroup>
-    <col style="width: 150px">
     <col style="width: 150px">
     <col style="width: 150px">
     <col style="width: 150px">
@@ -79,30 +81,20 @@
   <thead>
     <tr>
       <th rowspan="2">Index SDK</th>
-      <th colspan="5">CANN版本</th>
+      <th colspan="4">CANN版本</th>
     </tr>
     <tr>
-      <th>8.3.RC1</th>
-      <th>8.5.0</th>
       <th>9.0.0</th>
       <th>9.1.0</th>
       <th>9.2.0</th>
+      <th>9.3.0</th>
     </tr>
   </thead>
   <tbody>
     <tr>
-      <td>7.3.0</td>
-      <td>Y</td>
-      <td>Y</td>
-      <td>/</td>
-      <td>/</td>
-      <td>/</td>
-    </tr>
-    <tr>
       <td>26.0.0</td>
       <td>Y</td>
-      <td>Y</td>
-      <td>Y</td>
+      <td>/</td>
       <td>/</td>
       <td>/</td>
     </tr>
@@ -110,13 +102,18 @@
       <td>26.1.0</td>
       <td>Y</td>
       <td>Y</td>
-      <td>Y</td>
-      <td>Y</td>
-      <td>Y</td>
+      <td>/</td>
+      <td>/</td>
     </tr>
     <tr>
       <td>26.2.0</td>
       <td>Y</td>
+      <td>Y</td>
+      <td>Y</td>
+      <td>/</td>
+    </tr>
+    <tr>
+      <td>26.3.0</td>
       <td>Y</td>
       <td>Y</td>
       <td>Y</td>
@@ -127,9 +124,8 @@
 
 **表 3** Index SDK与Ascend HDK版本兼容
 
-<table style="table-layout: fixed; width: 900px; text-align:center">
+<table style="table-layout: fixed; width: 750px; text-align:center">
   <colgroup>
-    <col style="width: 150px">
     <col style="width: 150px">
     <col style="width: 150px">
     <col style="width: 150px">
@@ -139,30 +135,20 @@
   <thead>
     <tr>
       <th rowspan="2">Index SDK</th>
-      <th colspan="5">Ascend HDK版本</th>
+      <th colspan="4">Ascend HDK版本</th>
     </tr>
     <tr>
-      <th>25.3.0</th>
-      <th>25.5.0</th>
       <th>26.0.0</th>
       <th>26.1.0</th>
       <th>26.2.0</th>
+      <th>26.3.0</th>
     </tr>
   </thead>
   <tbody>
     <tr>
-      <td>7.3.0</td>
-      <td>Y</td>
-      <td>Y</td>
-      <td>/</td>
-      <td>/</td>
-      <td>/</td>
-    </tr>
-    <tr>
       <td>26.0.0</td>
       <td>Y</td>
-      <td>Y</td>
-      <td>Y</td>
+      <td>/</td>
       <td>/</td>
       <td>/</td>
     </tr>
@@ -170,13 +156,18 @@
       <td>26.1.0</td>
       <td>Y</td>
       <td>Y</td>
-      <td>Y</td>
-      <td>Y</td>
-      <td>Y</td>
+      <td>/</td>
+      <td>/</td>
     </tr>
     <tr>
       <td>26.2.0</td>
       <td>Y</td>
+      <td>Y</td>
+      <td>Y</td>
+      <td>/</td>
+    </tr>
+    <tr>
+      <td>26.3.0</td>
       <td>Y</td>
       <td>Y</td>
       <td>Y</td>
@@ -187,7 +178,7 @@
 
 ## 版本使用注意事项
 
-新开发的IVFPQ索引算法兼容CANN 8.5.0及以上版本，低于CANN 8.5.0的版本不在适配范围内。
+无。
 
 ## 更新说明
 
@@ -195,7 +186,10 @@
 
 **Index SDK**
 
-- IVFPQ索引支持Ascend 950PR系列产品
+- Flat算法支持IDSelector过滤检索，数据量级（10万+），向量维度（4096），TOPK=30，度量方式为内积（IP）。
+- Cagra构图算法适配NPU加速。
+- Flat和Int8Flat算法适配Ascend 950PR系列产品。
+- IVFRabitQ算法支持检索过滤功能。
 
 ### 关键特性变更
 
@@ -207,11 +201,13 @@
 
 **Index SDK**
 
-- 不涉及业务接口变更。
+- 新增AscendIndexFlat::search_with_selector接口，支持批内共享IDSelector过滤，优化Bitmap接入；支持单设备及多设备完整副本。
+- 修改AscendIndexFlatConfig：构造函数新增默认参数`bool isShard = true`及成员`shard`，false启用完整副本；多设备副本依赖已有的`MX_INDEX_MULTITHREAD=1`。
 
 ### 已解决的问题
 
-无。
+- 修复FastDeleteFeatureByIndice接口调用后复用已删除位置添加特征内存上涨的问题。
+- 修复TS-INT8Cos场景get接口获取结果有误的问题。
 
 ### 遗留问题
 
@@ -237,11 +233,11 @@
 </th>
 </tr>
 </thead>
-<tbody><tr><td class="cellrowborder" valign="top" width="25%"><p>《Index SDK 26.2.0用户指南》</p>
+<tbody><tr><td class="cellrowborder" valign="top" width="25%"><p>《Index SDK 26.3.0用户指南》</p>
 </td>
 <td class="cellrowborder" valign="top" width="50%"><p>主要包括Index SDK的使用流程、算法介绍、算子生成说明、API接口说明以及其他常用的操作。</p>
 </td>
-<td class="cellrowborder" valign="top" width="25%"><p>详见《<a href="01_introduction.md#软件架构">Index SDK 26.2.0用户指南</a>》。</p>
+<td class="cellrowborder" valign="top" width="25%"><p>详见《<a href="00_menu_indexsdk.md">Index SDK 26.3.0用户指南</a>》。</p>
 </td>
 </tr>
 </tbody>
@@ -259,4 +255,4 @@
 
 | 文档版本 | 发布日期 | 修改说明 |
 | --- | --- | --- |
-| 01 | 2026-09-30 | 第一次正式发布。 |
+| 01 | 2026-12-15 | 第一次正式发布。 |
