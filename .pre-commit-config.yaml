@@ -106,7 +106,10 @@ repos:
         entry: clang-tidy
         language: system
         files: ^feature_retrieval/src/ascendfaiss/.*\.(cpp|cc|cxx|c)$
-        exclude: "(test/|tools/|ut/|ops([^/]+)?/)"
+        # AscendC device kernels require the device toolchain; keep the Host wrapper checked.
+        # Validate these kernels with the AscendC build; host clang-tidy cannot parse __aicore__.
+        exclude: >-
+          (test/|tools/|ut/|ops([^/]+)?/)|^feature_retrieval/src/ascendfaiss/ascendhost/src/binaryflat_topk/binary_flat_topk_(prepare|gather|labels|merge)\.cpp$
         args:
             - --config-file=.clang-tidy
             - --quiet
