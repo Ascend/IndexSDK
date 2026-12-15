@@ -68,6 +68,14 @@ IF(HITEST)
     SET_PROPERTY(GLOBAL PROPERTY RULE_LAUNCH_LINK hitestwrapper)
 ENDIF()
 
+OPTION(ENABLE_BINARYFLAT_DEVICE_TOPK "Build A2/A3 BinaryFlat device TopK (requires AscendC and ACLNN)" OFF)
+IF(ENABLE_BINARYFLAT_DEVICE_TOPK)
+    IF(SOC_VERSION MATCHES "[Aa]scend310")
+        MESSAGE(FATAL_ERROR "BinaryFlat device TopK requires an A2/A3 target; disable it for 310P builds")
+    ENDIF()
+    ADD_SUBDIRECTORY(src/binaryflat_topk)
+ENDIF()
+
 IF(BUILD_ASCEND_SEARCH)
     set(ASCEND_SEARCH_HOME_LIB_DIR "${ASCEND_SEARCH_HOME}/lib")
     set(IVFSP_HOME_INC_DIR "${ASCEND_SEARCH_HOME}/IVFSP/include")
@@ -184,6 +192,7 @@ SET(ASCENDFAISS_HOST_SRC
     ${CMAKE_CURRENT_LIST_DIR}/../ascendhost/src/impl/HeteroBlockGroupMgrImpl.cpp
     ${CMAKE_CURRENT_LIST_DIR}/../ascendhost/src/impl/AscendClusteringImpl.cpp
     ${CMAKE_CURRENT_LIST_DIR}/../ascendhost/src/impl/AscendIndexBinaryFlatImpl.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/../ascendhost/src/binaryflat_topk/binary_flat_topk.cpp
     ${CMAKE_CURRENT_LIST_DIR}/../ascendhost/src/impl/TSBase.cpp
     ${CMAKE_CURRENT_LIST_DIR}/../ascendhost/src/impl/TSBinaryFlat.cpp
     ${CMAKE_CURRENT_LIST_DIR}/../ascendhost/src/impl/TSInt8FlatCos.cpp
@@ -259,9 +268,13 @@ ADD_LIBRARY(${TARGET_LIBRARY}  SHARED  ${ASCENDFAISS_HOST_SRC})
 GET_FILENAME_COMPONENT(ASCENDFAISS_DIR   ${CMAKE_CURRENT_LIST_DIR}/..  ABSOLUTE)
 redefine_file_macro(${TARGET_LIBRARY}  ${ASCENDFAISS_DIR})
 IF(BUILD_ASCEND_SEARCH)
-    TARGET_LINK_LIBRARIES(${TARGET_LIBRARY}  faiss  ascendcl  c_sec  pthread ascendsearch acl_op_compiler)
+    TARGET_LINK_LIBRARIES(${TARGET_LIBRARY} faiss ascendcl c_sec pthread ascendsearch acl_op_compiler)
 ELSE()
-    TARGET_LINK_LIBRARIES(${TARGET_LIBRARY}  faiss ascendcl  c_sec  pthread acl_op_compiler)
+    TARGET_LINK_LIBRARIES(${TARGET_LIBRARY} faiss ascendcl c_sec pthread acl_op_compiler)
+ENDIF()
+IF(ENABLE_BINARYFLAT_DEVICE_TOPK)
+    TARGET_COMPILE_DEFINITIONS(${TARGET_LIBRARY} PRIVATE ENABLE_BINARYFLAT_DEVICE_TOPK)
+    TARGET_LINK_LIBRARIES(${TARGET_LIBRARY} binary_flat_topk opapi nnopbase)
 ENDIF()
 IF(BUILD_OCK)
     TARGET_LINK_LIBRARIES(${TARGET_LIBRARY} ock_vsa_hpp ock_hcps_pier ock_hmm)
