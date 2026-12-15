@@ -35,7 +35,7 @@ stages:
             run: |
               set -eu
               image_tag="$(TZ=Asia/Shanghai date +%Y%m%d%H%M%S)"
-              run_key="${ATOMGIT_RUN_NUMBER}-$(od -An -N16 -tx1 /dev/urandom | tr -d ' \n')"
+              run_key="${image_tag:0:8}.${ATOMGIT_RUN_NUMBER:?ATOMGIT_RUN_NUMBER is required}"
               obs_prefix="obs://mindcluster/IndexSDK/actions_daily/${VERSION}/${run_key}"
               output_file="$(printenv ATOMGIT_OUTPUT)"
               printf 'image_tag=%s\nobs_prefix=%s\nrun_key=%s\n' "$image_tag" "$obs_prefix" "$run_key" >> "$output_file"

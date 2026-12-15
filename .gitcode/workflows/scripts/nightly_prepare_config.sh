@@ -198,7 +198,7 @@ def verify_checkout(repository, ref, destination):
 def context():
     value = read_json(WORK / 'context/context.json')
     require(
-        value['product'] == 'IndexSDK' and re.fullmatch(r'[0-9]+-[0-9a-f]{32}', value['run_key']),
+        value['product'] == 'IndexSDK' and re.fullmatch(r'[0-9]{8}\.[0-9]+', value['run_key']),
         'Invalid run identity',
     )
     require(re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9._-]*', value['version']), 'Invalid version')
@@ -231,7 +231,7 @@ def validate_manifest(manifest, data, arch):
         parent, filename = item['object_uri'].rsplit('/', 1)
         require(
             filename == item['filename']
-            and parent == f"{data['obs_prefix']}/{arch}",
+            and parent == data['obs_prefix'],
             'Object outside this run',
         )
 

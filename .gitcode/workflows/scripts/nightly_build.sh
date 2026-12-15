@@ -15,6 +15,7 @@ import shutil
 import sys
 import time
 from pathlib import Path
+from zipfile import ZIP_DEFLATED, ZipFile
 
 sys.path.insert(0, '.nightly/context')
 from nightly_common import (
@@ -57,7 +58,7 @@ def package_manifest(data, arch, output, target):
     )
     checksum = target / (expected + '.sha256sum')
     checksum.write_text(f'{digest}  {expected}\n', encoding='utf-8')
-    prefix = f"{data['obs_prefix']}/{arch}"
+    prefix = data['obs_prefix']
     files = [package, metadata, checksum]
     manifest = {
         **identity(data),
@@ -67,6 +68,14 @@ def package_manifest(data, arch, output, target):
         ],
     }
     return manifest, files
+
+
+def package_artifacts(arch, files, manifest):
+    artifacts = WORK / ('artifacts-' + arch)
+    artifacts.mkdir(parents=True, exist_ok=True)
+    with ZipFile(artifacts / f'artifacts_IndexSDK_{arch}.zip', 'w', compression=ZIP_DEFLATED) as archive:
+        for file in [*files, manifest]:
+            archive.write(file, arcname=file.name)
 
 
 def build(arch):
@@ -107,8 +116,9 @@ def build(arch):
     upload.mkdir(parents=True, exist_ok=True)
     for file in files:
         shutil.copy2(file, upload / file.name)
+    package_artifacts(arch, [upload / file.name for file in files], target / 'manifest.json')
     with Path(os.environ['ATOMGIT_OUTPUT']).open('a', encoding='utf-8') as stream:
-        stream.write('object_prefix=' + data['obs_prefix'].removeprefix('obs://mindcluster/') + '/' + arch + '/\n')
+        stream.write('object_prefix=' + data['obs_prefix'].removeprefix('obs://mindcluster/') + '/\n')
 
 
 build(os.environ['ARCH'])

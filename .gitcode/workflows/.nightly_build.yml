@@ -80,11 +80,12 @@ jobs:
           if-no-files-found: error
           overwrite: true
           fail-on-error: true
-      - name: 上传安装包清单
+      - name: 上传构建制品
         uses: upload-artifact
         with:
           name: nightly-build-${{ inputs.ARCH }}
-          path: .nightly/build-${{ inputs.ARCH }}/
+          path: .nightly/artifacts-${{ inputs.ARCH }}/artifacts_IndexSDK_${{ inputs.ARCH }}.zip
+          if-no-files-found: error
           overwrite: true
       - name: 上传本轮配置和公共工具
         if: ${{ inputs.ARCH == 'x86' }}
