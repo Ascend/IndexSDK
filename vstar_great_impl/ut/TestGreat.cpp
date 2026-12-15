@@ -15,6 +15,7 @@
 #include <string>
 #include <iostream>
 #include <limits.h>
+#include <cmath>
 #include "Utils.h"
 
 TEST(IndexGreat, AKMode)
@@ -424,4 +425,48 @@ TEST(IndexGreat, idMapKeepsMinusOneForEmptyResult)
     EXPECT_TRUE(hasEmptySlot);
 
     index->Reset();
+}
+
+TEST(IndexGreat, AKMode_AddUnalignedPageCount)
+{
+    // 260 is not a multiple of CUBE_ALIGN (16), so at least one L1 page holds a count that is not
+    // CUBE_ALIGN aligned, because the sum of the counts of all pages is 260. ZzFormatReshape copies
+    // whole CUBE_ALIGN rows, so such a page used to read past the end of pageDataTmp.
+    auto index = CreateIndexGreat("AKMode");
+
+    std::string codebook_path = "../codebook.bin";
+    CreateCodebook(codebook_path);
+    index->AddCodeBooks(codebook_path);
+
+    const int nb = 260;
+    std::vector<float> baseData = GenRandData(g_dim, nb);
+    index->AddVectors(baseData);
+    EXPECT_EQ(index->GetNTotal(), static_cast<uint64_t>(nb));
+
+    const int nq = 10;
+    const int topK = 10;
+    std::vector<float> queryData = GenRandData(g_dim, nq);
+    std::vector<float> dists(nq * topK);
+    std::vector<int64_t> labels(nq * topK, -2);
+
+    // setting search hyperparameters
+    ascendSearchacc::IndexGreatSearchParams params;
+    params.mode = "AKMode";
+    params.nProbeL1 = 72;
+    params.nProbeL2 = 64;
+    params.l3SegmentNum = 512;
+    params.ef = 150;
+    index->SetSearchParams(params);
+
+    ascendSearchacc::SearchImplParams searchparams(nq, queryData, topK, dists, labels);
+    index->Search(searchparams);
+
+    // the padded rows of a page must never be returned as results: a label is either -1 or a valid id
+    for (size_t i = 0; i < labels.size(); i++) {
+        EXPECT_TRUE(labels[i] == -1 || (labels[i] >= 0 && labels[i] < nb)) << "invalid label " << labels[i];
+        EXPECT_TRUE(std::isfinite(dists[i])) << "invalid distance " << dists[i];
+    }
+
+    index->Reset();
+    std::remove(codebook_path.c_str());
 }
