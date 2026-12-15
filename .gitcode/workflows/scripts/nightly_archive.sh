@@ -10,33 +10,47 @@
 # See the Mulan PSL v2 for more details.
 
 set -eu
-python3 - "$1" <<'PY'
+python3 - <<'PY'
+import json
 import os
+import shutil
 import sys
+import tempfile
 from pathlib import Path
+from zipfile import ZipFile
 
 sys.path.insert(0, '.nightly/context')
-from nightly_common import ARCHES, WORK, context, read_json, require, sha256, validate_manifest
+from nightly_common import ARCHES, WORK, context, identity, require, sha256, validate_manifest
 
 data = context()
-items = []
-for arch in ARCHES:
-    manifest = read_json(WORK / ('build-' + arch) / 'manifest.json')
-    validate_manifest(manifest, data, arch)
-    items.extend((arch, item) for item in manifest['objects'])
-if sys.argv[1] == 'prepare':
-    with Path(os.environ['ATOMGIT_OUTPUT']).open('a', encoding='utf-8') as output:
-        output.write('keys<<ARCHIVE_KEYS\n')
-        output.writelines(item['object_uri'].removeprefix('obs://mindcluster/') + '\n' for _, item in items)
-        output.write('ARCHIVE_KEYS\n')
-        output.write(f"object_prefix=actions_version_snapshot/IndexSDK/{data['version']}/{data['run_key']}/\n")
-elif sys.argv[1] == 'verify':
-    for arch, item in items:
-        source = WORK / 'archive/download' / item['filename']
-        require(sha256(source) == item['sha256'], 'Archive checksum mismatch: ' + item['filename'])
-        target = WORK / 'archive/upload' / arch / item['filename']
-        target.parent.mkdir(parents=True, exist_ok=True)
-        source.replace(target)
-else:
-    raise ValueError('Expected prepare or verify')
+destination = WORK / 'archive'
+destination.mkdir(parents=True, exist_ok=True)
+with tempfile.TemporaryDirectory(dir=destination) as temporary:
+    staged = Path(temporary) / 'upload'
+    for arch in ARCHES:
+        package = WORK / ('build-' + arch) / f'artifacts_IndexSDK_{arch}.zip'
+        with ZipFile(package) as archive:
+            names = archive.namelist()
+            require(names.count('manifest.json') == 1, 'Expected exactly one package manifest')
+            manifest = json.loads(archive.read('manifest.json'))
+            validate_manifest(manifest, data, arch)
+            require(all(manifest.get(key) == value for key, value in identity(data).items()),
+                    'Archive build identity mismatch')
+            expected = {'manifest.json', *(item['filename'] for item in manifest['objects'])}
+            require(len(names) == len(expected) and set(names) == expected, 'Unexpected archive file set')
+            for item in manifest['objects']:
+                filename = item['filename']
+                require(archive.getinfo(filename).file_size > 0, 'Empty archive artifact: ' + filename)
+                target = staged / filename
+                require(not target.exists(), 'Duplicate archive artifact: ' + filename)
+                target.parent.mkdir(parents=True, exist_ok=True)
+                with archive.open(filename) as source, target.open('wb') as output:
+                    shutil.copyfileobj(source, output)
+                require(sha256(target) == item['sha256'], 'Archive checksum mismatch: ' + filename)
+    upload = destination / 'upload'
+    if upload.exists():
+        shutil.rmtree(upload)
+    staged.replace(upload)
+with Path(os.environ['ATOMGIT_OUTPUT']).open('a', encoding='utf-8') as output:
+    output.write(f"object_prefix=actions_version_snapshot/IndexSDK/{data['version']}/{data['run_key']}/\n")
 PY

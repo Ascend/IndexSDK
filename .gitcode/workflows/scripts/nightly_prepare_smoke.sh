@@ -15,7 +15,7 @@ node <<'JS'
 const fs = require('fs');
 const { GROUP: group, VERSION: version, RUN_KEY: run, OBS_PREFIX: prefix, ARCH: arch, TESTCASE_CONFIG: config } = process.env;
 if (!['smoke1', 'smoke2', 'smoke3'].includes(group) || !['arm', 'x86'].includes(arch) ||
-    !/^[0-9]+-[0-9a-f]{32}$/.test(run || '') || !/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(version || '') ||
+    !/^[0-9]{8}\.[0-9]+$/.test(run || '') || !/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(version || '') ||
     prefix !== `obs://mindcluster/IndexSDK/actions_daily/${version}/${run}` || !fs.existsSync(config)) {
   throw new Error('Invalid smoke inputs');
 }
@@ -50,8 +50,8 @@ if ((source.match(method) || []).length !== 1) throw new Error('IndexSDK downloa
 source = source.replace(method, (_, signature) => signature + body + '\n');
 fs.writeFileSync(library, source);
 fs.mkdirSync('nightly_packages', { recursive: true });
-const key = `${prefix.slice('obs://mindcluster/'.length)}/${arch}/${filename}`;
+const key = `${prefix.slice('obs://mindcluster/'.length)}/${filename}`;
 fs.appendFileSync(process.env.ATOMGIT_OUTPUT, `keys<<SMOKE_PACKAGE_KEYS\n${key}\n${key}.sha256sum\nSMOKE_PACKAGE_KEYS\n`);
-console.log(`Prepared package: ${prefix}/${arch}/${filename}`);
+console.log(`Prepared package: ${prefix}/${filename}`);
 console.log(`Smoke configuration: ${config}`);
 JS

@@ -30,9 +30,9 @@ def prepare():
     source_ref = os.environ['SOURCE_REF']
     commit = verify_checkout(repository, source_ref, WORK / 'work-build/IndexSDK')
     run_key = os.environ['RUN_KEY']
-    require(re.fullmatch(number + r'-[0-9a-f]{32}', run_key), 'Run number mismatch')
     image_tag = os.environ['IMAGE_TAG']
     require(re.fullmatch(r'[0-9]{14}', image_tag), 'Invalid image timestamp')
+    require(run_key == image_tag[:8] + '.' + number, 'Run date or number mismatch')
     data = {
         'schema_version': 1,
         'product': 'IndexSDK',
