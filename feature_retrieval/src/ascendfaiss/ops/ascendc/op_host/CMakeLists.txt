@@ -18,6 +18,13 @@ set(ops_srcs
     ${CMAKE_CURRENT_LIST_DIR}/ascendc_l2_norm.cpp
     ${CMAKE_CURRENT_LIST_DIR}/distance_flat_ip.cpp
     ${CMAKE_CURRENT_LIST_DIR}/distance_flat_l2.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/distance_compute_qc.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/distance_compute_qcip.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/distance_compute_qcip_reduce.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/distance_ivfsp_l2_mins.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/ivf_cid_filter3.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/corr_compute.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/fp_to_fp16.cpp
     ${CMAKE_CURRENT_LIST_DIR}/op_host_common.cpp
     ${CMAKE_CURRENT_LIST_DIR}/ascendc_dist_int8_flat_l2.cpp
     ${CMAKE_CURRENT_LIST_DIR}/distance_flat_l2_mins_at_fp32.cpp
