@@ -89,11 +89,16 @@ jobs:
           path: nightly_packages/
           enable-checkpoint: false
           fail-on-error: true
+      - name: Prepare pytest workspace name
+        id: workspace
+        shell: bash
+        run: |
+          printf 'name=indexsdk-%s-%s\n' "$GROUP" "${RUN_KEY//./-}" >> "$ATOMGIT_OUTPUT"
       - name: Run pytest smoke tests
         id: smoke
         uses: openlibing/test-action/pytest-orch@v1.0.13
         with:
-          workspace: indexsdk-${{ inputs.GROUP }}-${{ inputs.RUN_KEY }}
+          workspace: ${{ steps.workspace.outputs.name }}
           testcase-config-file: ${{ inputs.TESTCASE_CONFIG }}
           executor-branch: ${{ inputs.EXECUTOR_REF }}
           scheduler-secret: ${{ secrets.SCHEDULER_SECRET }}
@@ -102,7 +107,7 @@ jobs:
           max-workers: '2'
           image-label: ${{ inputs.IMAGE_LABEL }}
           skip-venv: 'true'
-          archive-log-dir: /tmp/pytest-orch/indexsdk-${{ inputs.GROUP }}-${{ inputs.RUN_KEY }}/archive/cases
+          archive-log-dir: /tmp/pytest-orch/${{ steps.workspace.outputs.name }}/archive/cases
           obs-bucket-name: mindcluster
           obs-server: obs.cn-north-4.myhuaweicloud.com
           obs-base-url: https://mindcluster.obs.cn-north-4.myhuaweicloud.com/IndexSDK/nightly_smoke_log/${{ inputs.RUN_KEY }}/${{ inputs.GROUP }}
@@ -162,7 +167,7 @@ jobs:
           CASE_ENV_LOG: ${{ steps.smoke.outputs.case-env-log }}
           CASE_LOGS_FAIL: ${{ steps.smoke.outputs.case-logs-fail }}
           CASE_ENV_LOG_FAIL: ${{ steps.smoke.outputs.case-env-log-fail }}
-          LOG_WORKSPACE: /tmp/pytest-orch/indexsdk-${{ inputs.GROUP }}-${{ inputs.RUN_KEY }}
+          LOG_WORKSPACE: /tmp/pytest-orch/${{ steps.workspace.outputs.name }}
         shell: bash
         run: |
           for d in "$CASE_LOGS" "$CASE_ENV_LOG" "$CASE_LOGS_FAIL" "$CASE_ENV_LOG_FAIL"; do
