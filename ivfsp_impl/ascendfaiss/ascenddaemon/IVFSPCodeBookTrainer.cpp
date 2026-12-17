@@ -23,7 +23,7 @@ namespace ascendSearch
 
 namespace
 {
-constexpr int CORE_NUM = 8;
+using faiss::ascendSearch::SocUtils;
 constexpr int CUBE_ALIGN = 16;
 constexpr int FLAG_SIZE = 16;                                          //  = 256 / (sizeof(uint16_t) * 8)
 constexpr uint64_t MAX_LEARN_DATA_SIZE = 100LLU * 1024 * 1024 * 1024;  // 限制码本训练数据最大为100GB
@@ -86,10 +86,13 @@ IVFSPCodeBookTrainer::IVFSPCodeBookTrainer(const IVFSPCodeBookTrainerInitParam &
 
     ASCEND_THROW_IF_NOT_MSG(ResetDistanceComputeQC() == APP_ERR_OK,
                             "[IVFSPCodeBookTrainer] reset DistanceComputeQC failed.\n");
-    ASCEND_THROW_IF_NOT_MSG(ResetMatmulComputeQC() == APP_ERR_OK,
-                            "[IVFSPCodeBookTrainer] reset MatmulComputeQC failed.\n");
-    ASCEND_THROW_IF_NOT_MSG(ResetMatmulComputeCB() == APP_ERR_OK,
-                            "[IVFSPCodeBookTrainer] reset MatmulComputeCB failed.\n");
+    if (!faiss::ascendSearch::SocUtils::GetInstance().IsAscend910B())
+    {
+        ASCEND_THROW_IF_NOT_MSG(ResetMatmulComputeQC() == APP_ERR_OK,
+                                "[IVFSPCodeBookTrainer] reset MatmulComputeQC failed.\n");
+        ASCEND_THROW_IF_NOT_MSG(ResetMatmulComputeCB() == APP_ERR_OK,
+                                "[IVFSPCodeBookTrainer] reset MatmulComputeCB failed.\n");
+    }
     ASCEND_THROW_IF_NOT_MSG(ResetCorrCompute() == APP_ERR_OK, "[IVFSPCodeBookTrainer] reset CorrCompute failed.\n");
 }
 
@@ -214,10 +217,16 @@ void IVFSPCodeBookTrainer::ReshapeCodeBook()
     std::vector<float> codeBookFp32Transposed;
     Transpose(codeBookFp32, codeBookFp32Transposed, dim, nonzeroNum * nlist);
 
-    std::vector<float> codeBookFp32Reshaped;
-    ZzFormatReshape(codeBookFp32Transposed, codeBookFp32Reshaped, nonzeroNum * nlist, dim);
-
-    Fp32ToFp16(codeBookFp32Reshaped, codeBookReshaped);
+    if (faiss::ascendSearch::SocUtils::GetInstance().IsAscend910B())
+    {
+        Fp32ToFp16(codeBookFp32Transposed, codeBookReshaped);
+    }
+    else
+    {
+        std::vector<float> codeBookFp32Reshaped;
+        ZzFormatReshape(codeBookFp32Transposed, codeBookFp32Reshaped, nonzeroNum * nlist, dim);
+        Fp32ToFp16(codeBookFp32Reshaped, codeBookReshaped);
+    }
 }
 
 void IVFSPCodeBookTrainer::CalNonzeroIdx(std::vector<float16_t> &learnDataPerBatch)
@@ -233,17 +242,25 @@ void IVFSPCodeBookTrainer::CalNonzeroIdx(std::vector<float16_t> &learnDataPerBat
 
     /* 输入准备 */
     auto learnDataPerBatchNPU = CreateTensorAndAllocDeviceMem(mem, {batchSize, dim}, learnDataPerBatch.data());
-    auto codeBookReshapedNPU = CreateTensorAndAllocDeviceMem(
-        mem, {utils::divUp(nonzeroNum * nlist, CUBE_ALIGN), utils::divUp(dim, CUBE_ALIGN), CUBE_ALIGN, CUBE_ALIGN},
-        codeBookReshaped.data());
     std::vector<float16_t> nlistOfZeros(nlist, 0);
     auto nlistOfZerosNPU = CreateTensorAndAllocDeviceMem(mem, {nlist}, nlistOfZeros.data());
 
     /* 输出准备 */
     AscendTensor<float16_t, DIMS_2> distNPU(mem, {batchSize, nlist}, defaultStream);
-    AscendTensor<uint16_t, DIMS_2> flagNPU(mem, {CORE_NUM, FLAG_SIZE}, defaultStream);
+    AscendTensor<uint16_t, DIMS_2> flagNPU(mem, {SocUtils::GetIVFSPCoreNum(), FLAG_SIZE}, defaultStream);
 
-    RunDistanceComputeQC(learnDataPerBatchNPU, codeBookReshapedNPU, nlistOfZerosNPU, distNPU, flagNPU);
+    if (faiss::ascendSearch::SocUtils::GetInstance().IsAscend910B())
+    {
+        auto codeBookNPU = CreateTensorAndAllocDeviceMem(mem, {nonzeroNum * nlist, dim}, codeBookReshaped.data());
+        RunDistanceComputeQC(learnDataPerBatchNPU, codeBookNPU, nlistOfZerosNPU, distNPU, flagNPU);
+    }
+    else
+    {
+        auto codeBookNPU = CreateTensorAndAllocDeviceMem(
+            mem, {utils::divUp(nonzeroNum * nlist, CUBE_ALIGN), utils::divUp(dim, CUBE_ALIGN), CUBE_ALIGN, CUBE_ALIGN},
+            codeBookReshaped.data());
+        RunDistanceComputeQC(learnDataPerBatchNPU, codeBookNPU, nlistOfZerosNPU, distNPU, flagNPU);
+    }
     ret = aclrtSynchronizeStream(defaultStream);
     ASCEND_THROW_IF_NOT_FMT(ret == ACL_SUCCESS, "aclrtSynchronizeStream aicore stream failed, error = %d.\n", ret);
 
@@ -387,7 +404,9 @@ void IVFSPCodeBookTrainer::UpdateCodeBookImpl()
     for (int k = 0; k < nlist; ++k)
     {
         LogProgress("Update Codebook", k, nlist);
-        PadCurrNListDataWithZeros(learnDataByNList[k]);  // 为当前nlist内的数据补0用于算子输入
+        // CorrCompute multiplies the full codeNum dimension. Keep unused rows zero so padding
+        // contributes nothing to the correlation matrix.
+        PadCurrNListDataWithZeros(learnDataByNList[k]);
         UpdateCodeBookAcl(learnDataByNList[k], k);
         std::vector<float16_t>().swap(learnDataByNList[k]);  // 该nlist处理完后，清空按桶分布的底库数据并清空内存
     }
@@ -400,21 +419,23 @@ void IVFSPCodeBookTrainer::UpdateCodeBookAcl(const std::vector<float16_t> &learn
     {
         return;
     }
+    ASCEND_THROW_IF_NOT_MSG(learnDataPerNList.size() == static_cast<size_t>(codeNum) * dim,
+                            "CorrCompute input must contain codeNum zero-padded rows.\n");
 
     auto &mem = resources->getMemoryManager();
     int ret = 0;
 
-    std::vector<float16_t> learnDataPerNListNz;
-    NzFormatReshape(learnDataPerNList, learnDataPerNListNz, codeNum, dim);
+    std::vector<float16_t> learnDataPerNListFormatted;
+    NzFormatReshape(learnDataPerNList, learnDataPerNListFormatted, codeNum, dim);
 
     /* 数据准备 */
     auto learnDataPerNListNzNPU = CreateTensorAndAllocDeviceMem(
-        mem, {1, utils::divUp(codeNum, CUBE_ALIGN), dim, CUBE_ALIGN}, learnDataPerNListNz.data());
-    std::vector<uint64_t> actualNum(CORE_NUM, 0);
+        mem, {1, utils::divUp(codeNum, CUBE_ALIGN), dim, CUBE_ALIGN}, learnDataPerNListFormatted.data());
+    std::vector<uint64_t> actualNum(SocUtils::GetIVFSPCoreNum(), 0);
     actualNum[0] = codeNum;
-    auto actualNumNPU = CreateTensorAndAllocDeviceMem(mem, {CORE_NUM}, actualNum.data());
+    auto actualNumNPU = CreateTensorAndAllocDeviceMem(mem, {SocUtils::GetIVFSPCoreNum()}, actualNum.data());
     AscendTensor<float16_t, DIMS_2> svdInputNPU(mem, {dim, dim}, defaultStream);
-    AscendTensor<uint16_t, DIMS_2> flagNPU(mem, {CORE_NUM, FLAG_SIZE}, defaultStream);
+    AscendTensor<uint16_t, DIMS_2> flagNPU(mem, {SocUtils::GetIVFSPCoreNum(), FLAG_SIZE}, defaultStream);
 
     RunCorrCompute(learnDataPerNListNzNPU, actualNumNPU, svdInputNPU, flagNPU);
     ret = aclrtSynchronizeStream(defaultStream);
@@ -612,8 +633,9 @@ void IVFSPCodeBookTrainer::NzFormatReshape(const std::vector<T> &src, std::vecto
     }
 }
 
+template <int CodeBookDims>
 void IVFSPCodeBookTrainer::RunDistanceComputeQC(AscendTensor<float16_t, DIMS_2> &query,
-                                                AscendTensor<float16_t, DIMS_4> &codebookFormatted,
+                                                AscendTensor<float16_t, CodeBookDims> &codebookFormatted,
                                                 AscendTensor<float16_t, DIMS_1> &bucket,
                                                 AscendTensor<float16_t, DIMS_2> &dist,
                                                 AscendTensor<uint16_t, DIMS_2> &flag)
@@ -677,11 +699,19 @@ APP_ERROR IVFSPCodeBookTrainer::ResetDistanceComputeQC()
     AscendOpDesc desc("DistanceComputeQC");
     APP_LOG_INFO("[IVFSPCodeBookTrainer] Resetting DistanceComputeQC...\n");
     std::vector<int64_t> queryShape({batchSize, dim});
-    std::vector<int64_t> codeBookFormattedShape(
-        {utils::divUp(nonzeroNum * nlist, CUBE_ALIGN), utils::divUp(dim, CUBE_ALIGN), CUBE_ALIGN, CUBE_ALIGN});
+    std::vector<int64_t> codeBookFormattedShape;
+    if (faiss::ascendSearch::SocUtils::GetInstance().IsAscend910B())
+    {
+        codeBookFormattedShape = {nonzeroNum * nlist, dim};
+    }
+    else
+    {
+        codeBookFormattedShape = {utils::divUp(nonzeroNum * nlist, CUBE_ALIGN), utils::divUp(dim, CUBE_ALIGN),
+                                  CUBE_ALIGN, CUBE_ALIGN};
+    }
     std::vector<int64_t> bucketShape({nlist});
     std::vector<int64_t> distShape({batchSize, nlist});
-    std::vector<int64_t> flagShape({CORE_NUM, FLAG_SIZE});
+    std::vector<int64_t> flagShape({SocUtils::GetIVFSPCoreNum(), FLAG_SIZE});
 
     desc.addInputTensorDesc(ACL_FLOAT16, queryShape.size(), queryShape.data(), ACL_FORMAT_ND);
     desc.addInputTensorDesc(ACL_FLOAT16, codeBookFormattedShape.size(), codeBookFormattedShape.data(), ACL_FORMAT_ND);
@@ -689,6 +719,10 @@ APP_ERROR IVFSPCodeBookTrainer::ResetDistanceComputeQC()
     desc.addOutputTensorDesc(ACL_FLOAT16, distShape.size(), distShape.data(), ACL_FORMAT_ND);
     desc.addOutputTensorDesc(ACL_UINT16, flagShape.size(), flagShape.data(), ACL_FORMAT_ND);
 
+    if (faiss::ascendSearch::SocUtils::GetInstance().IsAscend910B())
+    {
+        ACL_REQUIRE_OK(aclopSetAttrInt(desc.opAttr, "flag_core_num", SocUtils::GetIVFSPCoreNum()));
+    }
     distQCOp.reset();
     distQCOp = CREATE_UNIQUE_PTR(AscendOperator, desc);
     APPERR_RETURN_IF_NOT_LOG(distQCOp->init(), APP_ERR_ACL_OP_LOAD_MODEL_FAILED,
@@ -703,9 +737,10 @@ APP_ERROR IVFSPCodeBookTrainer::ResetMatmulComputeQC()
     std::vector<int64_t> codeBookShape({nonzeroNum, dim});
     std::vector<int64_t> queryFormattedShape(
         {utils::divUp(codeNum, CUBE_ALIGN), utils::divUp(dim, CUBE_ALIGN), CUBE_ALIGN, CUBE_ALIGN});
-    std::vector<int64_t> actualNumsShape({CORE_NUM, CORE_NUM});  // 对应SP.py脚本中的actual_nums变量
+    std::vector<int64_t> actualNumsShape(
+        {SocUtils::GetIVFSPCoreNum(), SocUtils::GetIVFSPCoreNum()});  // 对应SP.py脚本中的actual_nums变量
     std::vector<int64_t> querySubdimShape({nonzeroNum, codeNum});
-    std::vector<int64_t> flagShape({CORE_NUM, FLAG_SIZE});
+    std::vector<int64_t> flagShape({SocUtils::GetIVFSPCoreNum(), FLAG_SIZE});
 
     desc.addInputTensorDesc(ACL_FLOAT16, codeBookShape.size(), codeBookShape.data(), ACL_FORMAT_ND);
     desc.addInputTensorDesc(ACL_FLOAT16, queryFormattedShape.size(), queryFormattedShape.data(), ACL_FORMAT_ND);
@@ -727,9 +762,10 @@ APP_ERROR IVFSPCodeBookTrainer::ResetMatmulComputeCB()
     std::vector<int64_t> codeBookShape({dim, nonzeroNum});
     std::vector<int64_t> querySubdimFormattedShape(
         {utils::divUp(codeNum, CUBE_ALIGN), utils::divUp(nonzeroNum, CUBE_ALIGN), CUBE_ALIGN, CUBE_ALIGN});
-    std::vector<int64_t> actualNumsShape({CORE_NUM, CORE_NUM});  // 对应SP.py脚本中的actual_nums变量
-    std::vector<int64_t> queryRestoredShape({dim, codeNum});     // 还原出的query, shape为: dim * queryNum
-    std::vector<int64_t> flagShape({CORE_NUM, FLAG_SIZE});
+    std::vector<int64_t> actualNumsShape(
+        {SocUtils::GetIVFSPCoreNum(), SocUtils::GetIVFSPCoreNum()});  // 对应SP.py脚本中的actual_nums变量
+    std::vector<int64_t> queryRestoredShape({dim, codeNum});          // 还原出的query, shape为: dim * queryNum
+    std::vector<int64_t> flagShape({SocUtils::GetIVFSPCoreNum(), FLAG_SIZE});
 
     desc.addInputTensorDesc(ACL_FLOAT16, codeBookShape.size(), codeBookShape.data(), ACL_FORMAT_ND);
     desc.addInputTensorDesc(ACL_FLOAT16, querySubdimFormattedShape.size(), querySubdimFormattedShape.data(),
@@ -750,9 +786,9 @@ APP_ERROR IVFSPCodeBookTrainer::ResetCorrCompute()
     AscendOpDesc desc("CorrCompute");
     APP_LOG_INFO("[IVFSPCodeBookTrainer] Resetting CorrCompute...\n");
     std::vector<int64_t> queryFormattedShape({1, utils::divUp(codeNum, CUBE_ALIGN), dim, CUBE_ALIGN});
-    std::vector<int64_t> actualNumShape({CORE_NUM});  // 对应SP.py脚本中的actual_num变量
+    std::vector<int64_t> actualNumShape({SocUtils::GetIVFSPCoreNum()});  // 对应SP.py脚本中的actual_num变量
     std::vector<int64_t> SVDInputShape({dim, dim});
-    std::vector<int64_t> flagShape({CORE_NUM, FLAG_SIZE});
+    std::vector<int64_t> flagShape({SocUtils::GetIVFSPCoreNum(), FLAG_SIZE});
 
     desc.addInputTensorDesc(ACL_FLOAT16, queryFormattedShape.size(), queryFormattedShape.data(), ACL_FORMAT_ND);
     desc.addInputTensorDesc(ACL_UINT64, actualNumShape.size(), actualNumShape.data(), ACL_FORMAT_ND);

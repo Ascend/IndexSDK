@@ -28,6 +28,7 @@ nlist=1024
 dim=256
 nonzero_num=32
 device=0
+npu_type=310P
 codebook_batch_size=32768
 learn_data_path=${CURRENT_DIR}/../learn.bin
 codebook_output_dir=~/codebook_dir
@@ -45,6 +46,7 @@ python3 ivfsp_train_codebook.py \
 --nonzero_num $nonzero_num \
 --num_iter $num_iter \
 --device $device \
+--npu_type $npu_type \
 --batch_size $batch_size \
 --code_num $codebook_batch_size \
 --ratio $ratio \

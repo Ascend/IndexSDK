@@ -17,58 +17,45 @@ MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
 See the Mulan PSL v2 for more details.
 -------------------------------------------------------------------------
 """
+
+# pylint: disable=broad-exception-raised
 import argparse
 from SP import SubSpaceClusterACL, read_file
 import numpy as np
 
 
+SUPPORTED_NPU_TYPES = (
+    "310P",
+    "910B1",
+    "910B2",
+    "910B3",
+    "910B4",
+    "910_9392",
+    "910_9382",
+    "910_9372",
+    "910_9362",
+    "A3",
+)
+
+
 def get_args():
     parser = argparse.ArgumentParser(description="Arguments")
-    parser.add_argument('--nlist',
-                        type=int,
-                        required=True,
-                        help="centroids number")
-    parser.add_argument("--dim",
-                        type=int,
-                        required=True,
-                        help="Feature dimension")
-    parser.add_argument("--nonzero_num",
-                        type=int,
-                        required=True,
-                        help="Non-zero dimension after dimension reduction")
-    parser.add_argument("--num_iter",
-                        type=int,
-                        default=20,
-                        help="train iteration num")
-    parser.add_argument("--device",
-                        type=int,
-                        default=0,
-                        required=True,
-                        help="NPU device id")
-    parser.add_argument("--batch_size",
-                        type=int,
-                        default=32768,
-                        help="code train batch size")
-    parser.add_argument("--code_num",
-                        type=int,
-                        required=True,
-                        help="codebook feature code access batch size")
-    parser.add_argument("--ratio",
-                        type=float,
-                        default=1.0,
-                        help="Sampling rate of the original feature code")
-    parser.add_argument("--learn_data_path",
-                        type=str,
-                        required=True,
-                        help="Feature code learn data file path")
-    parser.add_argument("--codebook_output_dir",
-                        type=str,
-                        required=True,
-                        help="Directory to which the codebook is output")
-    parser.add_argument("--train_model_dir",
-                        type=str,
-                        required=True,
-                        help="Directory where the train OM is located")
+    parser.add_argument('--nlist', type=int, required=True, help="centroids number")
+    parser.add_argument("--dim", type=int, required=True, help="Feature dimension")
+    parser.add_argument("--nonzero_num", type=int, required=True, help="Non-zero dimension after dimension reduction")
+    parser.add_argument("--num_iter", type=int, default=20, help="train iteration num")
+    parser.add_argument("--device", type=int, default=0, required=True, help="NPU device id")
+    parser.add_argument(
+        "--npu_type", type=str, choices=SUPPORTED_NPU_TYPES, default="310P", help="NPU type, 310P by default"
+    )
+    parser.add_argument("--batch_size", type=int, default=32768, help="code train batch size")
+    parser.add_argument("--code_num", type=int, required=True, help="codebook feature code access batch size")
+    parser.add_argument("--ratio", type=float, default=1.0, help="Sampling rate of the original feature code")
+    parser.add_argument("--learn_data_path", type=str, required=True, help="Feature code learn data file path")
+    parser.add_argument(
+        "--codebook_output_dir", type=str, required=True, help="Directory to which the codebook is output"
+    )
+    parser.add_argument("--train_model_dir", type=str, required=True, help="Directory where the train OM is located")
     return parser.parse_args()
 
 
@@ -105,23 +92,25 @@ def run():
     update_codebook_batch_size = args.code_num
     feature_type = [-1, dim]
     learn = read_file(learn_data_path, dtype=np.float32, shape=feature_type)
-    codebook = np.transpose(
-        learn[np.random.choice(np.arange(len(learn)), k * nonzero_num, replace=False)])
-    sp = SubSpaceClusterACL(dim=dim,
-                            k=k,
-                            block_size=nonzero_num,
-                            model_dir=train_model_dir,
-                            batch_size=batch_size,
-                            update_codebook_batch_size=update_codebook_batch_size,
-                            verbose=True,
-                            eps=0.0,
-                            device=device,
-                            codebook=codebook)
+    codebook = np.transpose(learn[np.random.choice(np.arange(len(learn)), k * nonzero_num, replace=False)])
+    sp = SubSpaceClusterACL(
+        dim=dim,
+        k=k,
+        block_size=nonzero_num,
+        model_dir=train_model_dir,
+        batch_size=batch_size,
+        update_codebook_batch_size=update_codebook_batch_size,
+        verbose=True,
+        eps=0.0,
+        device=device,
+        codebook=codebook,
+        npu_type=args.npu_type,
+    )
     idx = np.random.choice(np.arange(len(learn)), int(ratio * len(learn)), replace=False)
-    sp.train(base=learn[idx], num_iter=num_iter,
-             codebook_dir=codebook_output_dir)
+    sp.train(base=learn[idx], num_iter=num_iter, codebook_dir=codebook_output_dir)
     sp.models.release_resource()
     pass
+
 
 if __name__ == "__main__":
     run()
