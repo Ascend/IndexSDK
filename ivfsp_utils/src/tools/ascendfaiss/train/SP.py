@@ -17,6 +17,9 @@ MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
 See the Mulan PSL v2 for more details.
 -------------------------------------------------------------------------
 """
+
+# fmt: off
+# pylint: disable=too-many-lines,broad-exception-raised,useless-object-inheritance,possibly-used-before-assignment,unspecified-encoding
 import os
 import stat
 import time
@@ -589,7 +592,7 @@ class MultiNet(object):
 
 class SPACL(object):
     def __init__(self, k, dim, dim2, qcl2_batch_size, qc_batch_size, cb_batch_size,
-                 ata_batch_size, device_id, model_dir, is_debug=False):
+                 ata_batch_size, device_id, model_dir, is_debug=False, npu_type="310P"):
         self.device_id = device_id      # int
         self.model_dir = model_dir    # string
         self.is_debug = is_debug
@@ -608,9 +611,16 @@ class SPACL(object):
         self.qc_batch_size = qc_batch_size
         self.cb_batch_size = cb_batch_size
         self.ata_batch_size = ata_batch_size
-        self.op_names = ["DistanceComputeQC", "MatmulCompute", "MatmulCompute", "CorrCompute"]
+        self.use_builtin_matmul = npu_type != "310P"
+        matmul_op_name = "MatMulV2" if self.use_builtin_matmul else "MatmulCompute"
+        self.op_names = ["DistanceComputeQC", matmul_op_name, matmul_op_name, "CorrCompute"]
         self.modelidx2id = {}
         self.init_resource()
+        ata_actual_num_dims = acl.mdl.get_input_dims(self.model_descs[3], 1)[0]
+        self.ata_core_num = ata_actual_num_dims["dims"][0]
+        if not self.use_builtin_matmul:
+            matmul_actual_num_dims = acl.mdl.get_input_dims(self.model_descs[1], 2)[0]
+            self.matmul_core_num = matmul_actual_num_dims["dims"][0]
 
     def release_resource(self):
         if self.is_debug:
@@ -709,6 +719,10 @@ class SPACL(object):
     def check_qc_op(self, model_desc):
         input_size = acl.mdl.get_num_inputs(model_desc)
         output_size = acl.mdl.get_num_outputs(model_desc)
+        expected_input_size = 2 if self.use_builtin_matmul else 3
+        expected_output_size = 1 if self.use_builtin_matmul else 2
+        if input_size != expected_input_size or output_size != expected_output_size:
+            return False
         for i in range(input_size):
             dims_msg = acl.mdl.get_input_dims(model_desc, i)[0]
             if i == 0:
@@ -718,7 +732,10 @@ class SPACL(object):
                 else:
                     return False
             elif i == 1:
-                if dims_msg["dimCount"] == 4:
+                if self.use_builtin_matmul:
+                    if dims_msg["dimCount"] != 2 or dims_msg["dims"] != [self.dim, self.qc_batch_size]:
+                        return False
+                elif dims_msg["dimCount"] == 4:
                     if dims_msg["dims"][0] != int(self.qc_batch_size // 16) or dims_msg["dims"][1] != int(
                             self.dim // 16) or dims_msg["dims"][2] != 16 or dims_msg["dims"][3] != 16:
                         return False
@@ -740,6 +757,10 @@ class SPACL(object):
     def check_cb_op(self, model_desc):
         input_size = acl.mdl.get_num_inputs(model_desc)
         output_size = acl.mdl.get_num_outputs(model_desc)
+        expected_input_size = 2 if self.use_builtin_matmul else 3
+        expected_output_size = 1 if self.use_builtin_matmul else 2
+        if input_size != expected_input_size or output_size != expected_output_size:
+            return False
         for i in range(input_size):
             dims_msg = acl.mdl.get_input_dims(model_desc, i)[0]
             if i == 0:
@@ -749,7 +770,10 @@ class SPACL(object):
                 else:
                     return False
             elif i == 1:
-                if dims_msg["dimCount"] == 4:
+                if self.use_builtin_matmul:
+                    if dims_msg["dimCount"] != 2 or dims_msg["dims"] != [self.dim2, self.cb_batch_size]:
+                        return False
+                elif dims_msg["dimCount"] == 4:
                     if dims_msg["dims"][0] != int(self.cb_batch_size // 16) or dims_msg["dims"][1] != int(
                             self.dim2 // 16) or dims_msg["dims"][2] != 16 or dims_msg["dims"][3] != 16:
                         return False
@@ -1024,7 +1048,7 @@ def recall(query_results, gt, recall_cutoffs, gt_cut=1):
 
 class SubSpaceClusterACL:
     def __init__(self, dim, k, block_size, model_dir, batch_size=1024, update_codebook_batch_size=10240,
-                 seed=10, eps=1e-10, verbose=False, codebook=None, device=0, logger=None):
+                 seed=10, eps=1e-10, verbose=False, codebook=None, device=0, logger=None, npu_type="310P"):
         self.dim = dim
         self.k = k
         self.block_size = block_size
@@ -1059,7 +1083,8 @@ class SubSpaceClusterACL:
                             cb_batch_size=update_codebook_batch_size,
                             ata_batch_size=update_codebook_batch_size,
                             model_dir=model_dir,
-                            device_id=device
+                            device_id=device,
+                            npu_type=npu_type
                             )
 
 
@@ -1122,7 +1147,9 @@ class SubSpaceClusterACL:
             start_time = time.time()
 
             batch_base = np.zeros((update_codebook_batch_size, self.dim), np.float16)
-            actual_nums = np.zeros((8, 8)).astype(np.uint32)
+            actual_nums = np.empty((0, 0), dtype=np.uint32)
+            if not self.models.use_builtin_matmul:
+                actual_nums = np.zeros((self.models.matmul_core_num, 8), dtype=np.uint32)
 
             for id_ in tqdm(range(self.k), desc='update_codebook:'):
                 msk = np.where(nonzero_idx == id_)[0]
@@ -1137,33 +1164,32 @@ class SubSpaceClusterACL:
                     for i in range(batch_block_num):
                         batch_base[:, :] = 0.
 
-                        actual_nums[0][0] = update_codebook_batch_size
                         batch_base[:min(update_codebook_batch_size, len(msk) - i * update_codebook_batch_size), :] = \
                             sub_base[i * update_codebook_batch_size:(i + 1) * update_codebook_batch_size, :]
 
-                        batch_base_reshape = \
-                            batch_base.reshape(update_codebook_batch_size // 16,
-                                               16, self.dim // 16, 16).transpose(0, 2, 1, 3)
-
-                        sub_codes, _ = \
-                            self.models.run(1, [self.codebook[:,
-                                                id_ * self.block_size:(id_ + 1) *
-                                                                     self.block_size].T.astype(np.float16),
-                                                batch_base_reshape, actual_nums])
-                        sub_codes = sub_codes.T
-
-                        sub_codes_reshape = \
-                            sub_codes[:update_codebook_batch_size].reshape(update_codebook_batch_size // 16,
-                                                                           16,
-                                                                           self.block_size // 16,
-                                                                           16).transpose(0, 2, 1, 3)
-                        actual_nums[0][0] = update_codebook_batch_size
-
-                        cb, _ = \
-                            self.models.run(2,
-                                            [self.codebook[:,
-                                             id_ * self.block_size:(id_ + 1) * self.block_size].astype(np.float16),
-                                             sub_codes_reshape, actual_nums])
+                        codebook_block = self.codebook[:,
+                                                       id_ * self.block_size:(id_ + 1) * self.block_size]
+                        if self.models.use_builtin_matmul:
+                            sub_codes, = self.models.run(
+                                1, [codebook_block.T.astype(np.float16),
+                                    np.ascontiguousarray(batch_base.T)])
+                            cb, = self.models.run(
+                                2, [codebook_block.astype(np.float16),
+                                    np.ascontiguousarray(sub_codes)])
+                        else:
+                            actual_nums[0][0] = update_codebook_batch_size
+                            batch_base_reshape = batch_base.reshape(
+                                (update_codebook_batch_size // 16, 16, self.dim // 16, 16)
+                            ).transpose(0, 2, 1, 3)
+                            sub_codes, _ = self.models.run(
+                                1, [codebook_block.T.astype(np.float16), batch_base_reshape, actual_nums])
+                            sub_codes = sub_codes.T
+                            sub_codes_reshape = sub_codes[:update_codebook_batch_size].reshape(
+                                (update_codebook_batch_size // 16, 16, self.block_size // 16, 16)
+                            ).transpose(0, 2, 1, 3)
+                            actual_nums[0][0] = update_codebook_batch_size
+                            cb, _ = self.models.run(
+                                2, [codebook_block.astype(np.float16), sub_codes_reshape, actual_nums])
 
                         loss += \
                             np.sum(((batch_base -
@@ -1211,13 +1237,12 @@ class SubSpaceClusterACL:
         self.codebook[:, k_i * self.block_size:k_i * self.block_size + sigma_num] = U[:, :self.block_size]
 
     def update_codebook_acl(self, sub_base, k_i, return_sigma=False):
-        actual_num = np.zeros((8,), dtype=np.uint64)
+        actual_num = np.zeros((self.models.ata_core_num,), dtype=np.uint64)
         actual_num[0] = sub_base.shape[0]
 
-        output, _ = \
-            self.models.run(3,
-                            [sub_base.T.reshape((1, self.dim,
-                                                 int(actual_num[0] // 16), 16)).transpose(0, 2, 1, 3), actual_num])
+        packed = np.ascontiguousarray(
+            sub_base.T.reshape((1, self.dim, int(actual_num[0] // 16), 16)).transpose(0, 2, 1, 3))
+        output, _ = self.models.run(3, [packed, actual_num])
 
         try:
             U, S, _ = np.linalg.svd(output.astype(np.float32), full_matrices=0)
@@ -1237,7 +1262,7 @@ class SubSpaceClusterACL:
         def _save_exists():
             bin_write_exists(bin_filename, self.blank, self.codebook.astype(np.float32).T, self.version_major,
                       self.version_medium, self.version_minor, self.dim, self.block_size, self.k)
-            
+
         def _save_not_exists():
             bin_write_not_exists(bin_filename, self.blank, self.codebook.astype(np.float32).T, self.version_major,
                       self.version_medium, self.version_minor, self.dim, self.block_size, self.k)
@@ -1254,12 +1279,12 @@ class SubSpaceClusterACL:
         # save npy 文件
         np.save(npy_filename, self.codebook)
         os.chmod(npy_filename, 0o640)
-        
+
         if not os.path.exists(bin_filename):
             _save_not_exists()
         else:
             _save_exists()
-        
+
         return 0
 
     # 保留
@@ -1283,7 +1308,6 @@ class SubSpaceClusterACL:
 
 
 def islink_recursive(filename):
-    file_name = filename.rstrip(os.sep)
     parts = filename.split(os.sep)
     if not parts:
         return False
@@ -1295,7 +1319,7 @@ def islink_recursive(filename):
     return False
 
 
-# 如果文件存在，保存逻辑                
+# 如果文件存在，保存逻辑
 def bin_write_exists(fname, blank_data, codebook_data, version_major, version_medium, version_minor,
               dim, nonzeroNum, nlist):
     flags = os.O_WRONLY | os.O_CREAT
@@ -1311,17 +1335,17 @@ def bin_write_exists(fname, blank_data, codebook_data, version_major, version_me
             raise ValueError(f"{fname} cannot be exeuctable by 'Others'.")
         # 校验是否可写
         if not os.access(fname, os.W_OK):
-            raise ValueError(f'Current user do not hava access to write path {fname}.')
+            raise ValueError(f'Current user does not have access to write path {fname}.')
         # 迭代校验该路径及其父目录的软连接
         if islink_recursive(fname):
-            raise ValueError(f'Provided file name {fname} or one of its parent directories has softlink.')  
+            raise ValueError(f'Provided file name {fname} or one of its parent directories has softlink.')
         # 校验属主
         if file_info.st_uid != os.geteuid():
             raise ValueError(f'The owner of {fname} and current user do not match.')
         # 校验最大大小
         if file_info.st_size > MAX_SIZE:
             raise ValueError(f'The size of {fname} exceeds maximum possible codebook size.')
-        
+
         # 将文件原本的内容清0
         fout.seek(0)
         fout.truncate(0)
@@ -1344,23 +1368,22 @@ def bin_write_exists(fname, blank_data, codebook_data, version_major, version_me
             for c in line:
                 fout.write(struct.pack('f', c))
 
- 
-# 如果文件不存在，保存逻辑          
+
+# 如果文件不存在，保存逻辑
 def bin_write_not_exists(fname, blank_data, codebook_data, version_major, version_medium, version_minor,
               dim, nonzeroNum, nlist):
     flags = os.O_WRONLY | os.O_CREAT
     modes = stat.S_IRUSR | stat.S_IWUSR | stat.S_IRGRP | stat.S_IROTH
     with os.fdopen(os.open(fname, flags, modes), 'wb') as fout:
-        file_info = os.stat(fout.fileno())
         # 校验是否可写
         if not os.access(fname, os.W_OK):
-            raise ValueError(f'Current user do not hava access to write path {fname}.')
+            raise ValueError(f'Current user does not have access to write path {fname}.')
         # 迭代校验该路径及其父目录的软连接
         if islink_recursive(fname):
             raise ValueError(f'Provided file name {fname} or one of its parent directories has softlink.')
         # 赋予640权限
         os.fchmod(fout.fileno(), 0o640)
-        
+
         fout.write(struct.pack('c', b"C"))
         fout.write(struct.pack('c', b"D"))
         fout.write(struct.pack('c', b"B"))
