@@ -10,7 +10,6 @@
  * See the Mulan PSL v2 for more details.
  */
 
-
 #include <unistd.h>
 #include <cstdlib>
 #include <string>
@@ -18,7 +17,8 @@
 #include <limits.h>
 #include "Utils.h"
 
-TEST(IndexVstar, singlesearch) {
+TEST(IndexVstar, singlesearch)
+{
     auto index = CreateIndexVstar();
 
     std::string codebook_path = "../codebook.bin";
@@ -27,7 +27,7 @@ TEST(IndexVstar, singlesearch) {
     index->AddCodeBooks(codebook_path);
 
     std::string IndexPath = "../Vstar_128_mixed.index";
-    
+
     std::vector<float> baseData = GenRandData(g_dim, 256);
     index->AddVectors(baseData);
 
@@ -70,7 +70,7 @@ TEST(IndexVstar, singlesearch) {
     // masksearch
     std::cout << "mask single search start" << std::endl;
     size_t maskDim = (nb + 7) / 8;
-    std::vector<uint8_t>mask(nb * maskDim, 0);
+    std::vector<uint8_t> mask(nb * maskDim, 0);
 
     for (size_t i = 0; i < 100; i++) {
         index->Search(params, mask);
@@ -79,7 +79,7 @@ TEST(IndexVstar, singlesearch) {
     int64_t vector_id_to_delete = 1;
     index->DeleteVectors(vector_id_to_delete);
 
-    std::vector<int64_t> ids_to_delete = {2, 3, 4};
+    std::vector<int64_t> ids_to_delete = { 2, 3, 4 };
     index->DeleteVectors(ids_to_delete);
 
     int64_t start_id = 5;
@@ -90,7 +90,8 @@ TEST(IndexVstar, singlesearch) {
     std::remove(IndexPath.c_str());
 }
 
-TEST(IndexVstar, multisearch) {
+TEST(IndexVstar, multisearch)
+{
     size_t multiIndexNum = 2;
     std::vector<std::shared_ptr<ascendSearchacc::NpuIndexVStar>> indexes;
 
@@ -132,8 +133,8 @@ TEST(IndexVstar, multisearch) {
 
     std::cout << "After creating searcmImplParams..." << std::endl;
 
-    std::vector<ascendSearchacc::NpuIndexVStar*> raw_indexes;
-    for (const auto& index_ptr : indexes) {
+    std::vector<ascendSearchacc::NpuIndexVStar *> raw_indexes;
+    for (const auto &index_ptr : indexes) {
         if (index_ptr) {
             raw_indexes.push_back(index_ptr.get());
         } else {
@@ -150,7 +151,8 @@ TEST(IndexVstar, multisearch) {
     std::remove(IndexPath.c_str());
 }
 
-TEST(IndexVstar, multisaerchwithmask) {
+TEST(IndexVstar, multisaerchwithmask)
+{
     size_t multiIndexNum = 2;
     std::vector<std::shared_ptr<ascendSearchacc::NpuIndexVStar>> indexes;
 
@@ -197,8 +199,8 @@ TEST(IndexVstar, multisaerchwithmask) {
 
     std::cout << "After creating searcmImplParams..." << std::endl;
 
-    std::vector<ascendSearchacc::NpuIndexVStar*> raw_indexes;
-    for (const auto& index_ptr : indexes) {
+    std::vector<ascendSearchacc::NpuIndexVStar *> raw_indexes;
+    for (const auto &index_ptr : indexes) {
         if (index_ptr) {
             raw_indexes.push_back(index_ptr.get());
         } else {
@@ -215,10 +217,11 @@ TEST(IndexVstar, multisaerchwithmask) {
     std::remove(IndexPath.c_str());
 }
 
-TEST(IndexVstar, AddVectorsWithIds) {
+TEST(IndexVstar, AddVectorsWithIds)
+{
     auto index = CreateIndexVstar();
     auto index2 = CreateIndexVstar();
-    
+
     std::string codebook_path = "../codebook.bin";
     CreateCodebook(codebook_path);
 
@@ -229,13 +232,13 @@ TEST(IndexVstar, AddVectorsWithIds) {
 
     int dim = index->GetDim();
     size_t num_vectors = baseData.size() / dim;
-    
+
     std::vector<int64_t> ids(num_vectors);
     for (size_t i = 0; i < num_vectors; i++) {
         ids[i] = 1000 + i;
     }
     index->AddVectorsWithIds(baseData, ids);
-    
+
     std::string IndexPath = "../Vstar_mixed_with_ids.index";
     index->WriteIndex(IndexPath);
     index->LoadIndex(IndexPath);
@@ -277,6 +280,51 @@ TEST(IndexVstar, AddVectorsWithIds) {
     index->Reset();
     std::remove(codebook_path.c_str());
     std::remove(IndexPath.c_str());
+}
+
+TEST(IndexVstar, SearchWithMaskAfterDelete)
+{
+    // deleting vectors never renumbers the remaining ids, so ntotal shrinks to 1 while the last
+    // bucket still holds id 255. A masked search must treat such an id as not filtered instead of
+    // indexing the 1-bit bitmap with id / 8, which is out of the ceil(ntotal / 8) row bounds.
+    auto index = CreateIndexVstar();
+
+    std::string codebook_path = "../codebook.bin";
+    CreateCodebook(codebook_path);
+    index->AddCodeBooks(codebook_path);
+
+    int nb = 256;
+    std::vector<float> baseData = GenRandData(g_dim, nb);
+    index->AddVectors(baseData);
+    ASSERT_EQ(index->GetNTotal(), static_cast<uint64_t>(nb));
+
+    index->DeleteVectors(static_cast<int64_t>(0), static_cast<int64_t>(nb - 2));
+    ASSERT_EQ(index->GetNTotal(), 1u);
+
+    // query with the surviving base vector, so the bucket holding id 255 is always probed
+    int nq = 4;
+    int topK = 10;
+    std::vector<float> queryData;
+    for (int i = 0; i < nq; i++) {
+        queryData.insert(queryData.end(), baseData.begin() + static_cast<size_t>(nb - 1) * g_dim,
+            baseData.begin() + static_cast<size_t>(nb) * g_dim);
+    }
+    std::vector<float> dists(nq * topK);
+    std::vector<int64_t> labels(nq * topK, -1);
+    ascendSearchacc::SearchImplParams params(nq, queryData, topK, dists, labels);
+
+    // one bitmap byte per query is all the mask contract requires now
+    size_t maskDim = (index->GetNTotal() + 7) / 8;
+    std::vector<uint8_t> mask(nq * maskDim, 0);
+    index->Search(params, mask);
+
+    for (int i = 0; i < nq * topK; i++) {
+        EXPECT_TRUE(labels[i] == -1 || (labels[i] >= 0 && labels[i] < nb)) << "unexpected label " << labels[i];
+        EXPECT_TRUE(std::isfinite(dists[i])) << "unexpected distance " << dists[i];
+    }
+
+    index->Reset();
+    std::remove(codebook_path.c_str());
 }
 
 int main(int argc, char **argv)

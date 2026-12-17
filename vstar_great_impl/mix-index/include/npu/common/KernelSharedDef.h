@@ -16,7 +16,6 @@
  * -------------------------------------------------------------------------
  */
 
-
 #ifndef IVFSP_KERNELSHAREDDEF_H
 #define IVFSP_KERNELSHAREDDEF_H
 
@@ -56,6 +55,7 @@ enum class TopkIvfSpL2AttrIdx {
     TOPK_L2_ATTR_BUCKET_NUM_IDX,
     TOPK_L2_ATTR_DIM_STORE_IDX,
     TOPK_L2_ATTR_SEG_NUM_IDX,
+    TOPK_L2_ATTR_MASK_BIT_BYTES_IDX,
     TOPK_L2_ATTR_IDX_COUNT,
 };
 
@@ -76,6 +76,6 @@ enum class TopkIvfSpL3AttrIdx {
     TOPK_L3_ATTR_SEG_NUM_IDX,
     TOPK_L3_ATTR_IDX_COUNT,
 };
-}  // namespace ascendSearchacc
+} // namespace ascendSearchacc
 
-#endif  // IVFSP_KERNELSHAREDDEF_H
+#endif // IVFSP_KERNELSHAREDDEF_H

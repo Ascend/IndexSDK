@@ -939,14 +939,13 @@ bool NpuIndexIVFHSP::CalculateOffsetL3WithMask(const std::vector<NpuIndexIVFHSP 
                 if (offset > 0) {
                     auto ret = memcpy_s(realIds.data(), sizeof(int64_t) * offset, idStart, sizeof(int64_t) * offset);
                     ASCEND_THROW_IF_NOT_FMT(ret == ACL_SUCCESS, "Mem operator error %d", static_cast<int>(ret));
+                    // an id left over from removed vectors may exceed ntotal, never index mask with it
+                    const size_t maskDim = (static_cast<size_t>(indexes[i]->ntotal) + 7) / 8;
                     for (uint64_t m = 0; m < offset; m++) {
                         uint64_t realIdX = realIds[m] / 8;
                         uint64_t realIdY = realIds[m] % 8;
-                        if (mask[realIdX] & (1 << realIdY)) {
-                            indexes[i]->maskByteCpu[outNormL2Offset[k * 2] + m] = 1;
-                        } else {
-                            indexes[i]->maskByteCpu[outNormL2Offset[k * 2] + m] = 0;
-                        }
+                        bool masked = (realIdX < maskDim) && ((mask[realIdX] & (1 << realIdY)) != 0);
+                        indexes[i]->maskByteCpu[outNormL2Offset[k * 2] + m] = masked ? 1 : 0;
                     }
                 }
             }
@@ -2432,6 +2431,10 @@ void NpuIndexIVFHSP::RunL2TopKWithMaskOp(AscendTensor<uint8_t, DIMS_1> &maskBitN
         op = l2TopKWithMaskOps[batch].get();
     }
     ASCEND_THROW_IF_NOT(op);
+
+    // the bitmap row size follows the current ntotal and may differ from the one fixed when the op was created
+    attr[static_cast<int>(TopkIvfSpL2AttrIdx::TOPK_L2_ATTR_MASK_BIT_BYTES_IDX)] =
+        static_cast<int64_t>((ntotal + 7) / 8);
 
     // prepare for input data's buffer
     std::vector<const aclDataBuffer *> topkOpInput;
