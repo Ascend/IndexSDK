@@ -16,7 +16,6 @@
  * -------------------------------------------------------------------------
  */
 
-
 #ifndef AICPU_KERNEL_TENSOR_H
 #define AICPU_KERNEL_TENSOR_H
 
@@ -24,8 +23,7 @@
 #include "cpu_kernel.h"
 
 namespace aicpu {
-template <typename T>
-class KernelTensor {
+template <typename T> class KernelTensor {
 public:
     KernelTensor() = delete;
 
@@ -78,8 +76,16 @@ public:
         return data_ + dim0 * strides_[0] + dim1 * strides_[1] + dim2 * strides_[2] + dim3 * strides_[3];
     }
 
+    int64_t GetDimSize(size_t i) const
+    {
+        if (i >= dims_.size()) {
+            return 0;
+        }
+        return dims_[i];
+    }
+
 private:
-// public:
+    // public:
     T *data_;
 
     size_t dim_;
