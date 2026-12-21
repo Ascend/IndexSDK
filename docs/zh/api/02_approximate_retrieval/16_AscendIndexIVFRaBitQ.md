@@ -41,7 +41,7 @@ AscendIndexIVFRaBitQ利用IVF进行加速，是二级近似检索算法。
 <tr><td width="140" align="center" valign="middle">约束说明</td><td valign="middle">无</td></tr>
 </tbody></table>
 
-## operate=接口<a name="ZH-CN_TOPIC_0000002513157724"></a>
+## operator=接口<a name="ZH-CN_TOPIC_0000002513157724"></a>
 
 <a name="table7235918388_3"></a>
 
@@ -99,8 +99,8 @@ AscendIndexIVFRaBitQ利用IVF进行加速，是二级近似检索算法。
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>void copyTo(faiss::IndexIVFRaBitQ *index) const</code></strong></td></tr>
-<tr><td width="140" align="center" valign="middle">功能描述</td><td valign="middle">提供一个cpu侧IndexIVFRaBitQ索引，将Device侧已训练好的数据下载到cpu索引中以持久化，调用AscendIndexIVFRaBitQImpl中的相关接口实现。</td></tr>
-<tr><td width="140" align="center" valign="middle">输入</td><td valign="middle"><strong><code>faiss::IndexIVFRaBitQ *index</code></strong>：训练好的cpu侧IndexIVFRaBitQ索引。</td></tr>
+<tr><td width="140" align="center" valign="middle">功能描述</td><td valign="middle">提供一个CPU侧IndexIVFRaBitQ索引，将Device侧已训练好的数据下载到CPU索引中以持久化，调用AscendIndexIVFRaBitQImpl中的相关接口实现。</td></tr>
+<tr><td width="140" align="center" valign="middle">输入</td><td valign="middle"><strong><code>faiss::IndexIVFRaBitQ *index</code></strong>：训练好的CPU侧IndexIVFRaBitQ索引。</td></tr>
 <tr><td width="140" align="center" valign="middle">输出</td><td valign="middle">无</td></tr>
 <tr><td width="140" align="center" valign="middle">返回值</td><td valign="middle">无</td></tr>
 <tr><td width="140" align="center" valign="middle">约束说明</td><td valign="middle">● 此处指针“index”需要为非空指针。<br>● 调用此接口持久化数据前应按照正常流程创建AscendIndexIVFRaBitQ对象并训练入库。</td></tr>

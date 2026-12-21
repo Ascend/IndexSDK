@@ -256,7 +256,7 @@ int main(int argc, char **argv)
 
 1. 生成要运行的算法所需要的算子。算法介绍请参考[算法介绍](./05_user_guide.md#算法介绍)。
 2. 将以下依赖的库传输到Device侧。
-    - openblas：/opt/OpenBLAS/lib
+    - OpenBLAS：/opt/OpenBLAS/lib
     - Faiss：/usr/local/faiss/lib
     - 运行态toolkit so：/usr/local/AscendMiniOSRun/acllib/lib64和/usr/local/AscendMiniOSRun/aarch64-linux/data
     - 检索 so：`${MX_INDEX_HOME}/mxIndex/host/lib`，其中 `${MX_INDEX_HOME}` 为 Index SDK 的安装目录。
@@ -277,7 +277,7 @@ int main(int argc, char **argv)
     export ASCEND_OPP_PATH=./
     ```
 
-4. 登录到Device侧，运行用例。执行命令：./IndexILDemo
+4. 登录到Device侧，运行用例。执行命令：./IndexILDemo。
 
 ## 修订记录<a name="ZH-CN_TOPIC_0000001682175202"></a>
 

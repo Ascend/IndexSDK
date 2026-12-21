@@ -72,7 +72,7 @@
     - [ExtraValAttr](./api/03_attribute_filtering-based_retrieval/03_ExtraValAttr.md)
     - [ExtraValFilter](./api/03_attribute_filtering-based_retrieval/04_ExtraValFilter.md)
     - [FeatureAttr](./api/03_attribute_filtering-based_retrieval/05_FeatureAttr.md)
-  - [多 Index 批量检索](./api/04_multi-index_batch_retrieval/01_multi-index_batch_retrieval.md)
+  - [多Index批量检索](./api/04_multi-index_batch_retrieval/01_multi-index_batch_retrieval.md)
   - [其他功能](./api/05_more_functions/01_IReduction.md)
     - [IReduction](./api/05_more_functions/01_IReduction.md)
     - [AscendNNInference](./api/05_more_functions/02_AscendNNInference.md)

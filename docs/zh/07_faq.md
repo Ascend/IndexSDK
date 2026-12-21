@@ -1,6 +1,6 @@
 # FAQ<a name="ZH-CN_TOPIC_0000001506414777"></a>
 
-本文档收录了Index SDK的常见问题及解答。您也可以查阅 [GitCode Issues](https://gitcode.com/Ascend/IndexSDK/issues) 获取更多问题解决方案。若仍未找到答案，欢迎[新建 Issue](https://gitcode.com/Ascend/IndexSDK/issues/create/choose) 提问。
+本文档收录了Index SDK的常见问题及解答。也可以查阅 [GitCode Issues](https://gitcode.com/Ascend/IndexSDK/issues) 获取更多问题解决方案。若仍未找到答案，欢迎[新建 Issue](https://gitcode.com/Ascend/IndexSDK/issues/create/choose) 提问。
 
 ## 升级Faiss 1.10.0常见问题<a name="ZH-CN_TOPIC_0000002248120594"></a>
 
@@ -52,7 +52,7 @@
 
         显示当前的CMake版本：
 
-        ```text
+        ```output
         cmake version 3.24.0
         ```
 
@@ -90,7 +90,7 @@
 
         显示当前的CMake版本：
 
-        ```text
+        ```output
         cmake version 3.24.0
         ```
 
@@ -221,11 +221,11 @@ export LD_PRELOAD=/path/to/libunified_dlog.so${LD_PRELOAD:+:$LD_PRELOAD}
 
 问题原因一：可参见《CANN 软件安装》中的“[执行ATC转换或模型训练时，报错：fatal error: 'cstdint' file not found](https://www.hiascend.com/document/detail/zh/CANNCommunityEdition/910/softwareinst/instg/instg_0086.html)”章节中的“可能原因”部分。
 
-问题原因二：在部分特定系统中，该问题源于操作系统发行版的工具链命名差异。昇腾 CANN 软件栈在构建算子时，默认会去查找标准的 aarch64-linux-gnu 工具链目录以获取 C++ 标准库头文件。然而，在部分特定操作系统（kylin、openEuler、ctyunos）中，为了区分特定的系统 ABI，其工具链目录被重命名（例如 aarch64-kylin-linux）。由于 CANN 编译器未在默认路径中找到对应的头文件，从而导致编译中断。
+问题原因二：在部分特定系统中，该问题源于操作系统发行版的工具链命名差异。昇腾 CANN 软件栈在构建算子时，默认会去查找标准的 aarch64-linux-gnu 工具链目录以获取 C++ 标准库头文件。然而，在部分特定操作系统（Kylin、openEuler、ctyunos）中，为了区分特定的系统 ABI，其工具链目录被重命名（例如 aarch64-kylin-linux）。由于 CANN 编译器未在默认路径中找到对应的头文件，从而导致编译中断。
 
 **解决方案<a name="section19641271973_2"></a>**
 
-您需要手动将系统实际的 C++ 头文件路径添加到环境变量 CPLUS_INCLUDE_PATH 中，以指引编译器找到正确的文件。以 Kylin 系统（GCC 12）为例，请执行以下命令：
+需要手动将系统实际的 C++ 头文件路径添加到环境变量 CPLUS_INCLUDE_PATH 中，以指引编译器找到正确的文件。以 Kylin 系统（GCC 12）为例，请执行以下命令：
 
 ```bash
 export CPLUS_INCLUDE_PATH=/usr/include/c++/12/aarch64-kylin-linux:/usr/include/c++/12:$CPLUS_INCLUDE_PATH
@@ -265,12 +265,12 @@ Host侧CPU并发处理时，调度到非亲和性的CPU核上，导致耗时增�
 
 1. 获取对应的NUMA node信息。如[图1](#fig7992105655611)所示，当前查询的NPU属于“NUMA node 0”。
 
-    **图 1**  获取NUMA node信息<a id="fig7992105655611"></a>
+    **图 1** 获取NUMA node信息<a id="fig7992105655611"></a>
     ![查询NUMA node信息的命令回显，显示当前查询的NPU归属于NUMA node 0](figures/获取NUMA-node信息.png "获取NUMA-node信息")
 
 2. 使用**lscpu**查看NUMA node 0上包含的CPU核信息，如[图2](#fig1614971412517)所示，可以看到“NUMA node 0”所拥有的CPU核为“0-13,28-41”。
 
-    **图 2**  使用命令确认CPU核信息<a id="fig1614971412517"></a>
+    **图 2** 使用命令确认CPU核信息<a id="fig1614971412517"></a>
     ![使用lscpu命令查看NUMA node 0所含CPU核的回显，显示CPU核为0-13,28-41](figures/使用命令确认CPU核信息.png "使用命令确认CPU核信息")
 
 3. 对当前的检索应用与确认完成的CPU进行绑核，命令参考如下。
