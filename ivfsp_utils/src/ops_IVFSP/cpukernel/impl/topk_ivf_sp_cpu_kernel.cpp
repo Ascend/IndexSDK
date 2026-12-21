@@ -16,37 +16,40 @@
  * -------------------------------------------------------------------------
  */
 
-
 #include "topk_ivf_sp_cpu_kernel.h"
 
-#include <iostream>
 #include <algorithm>
+#include <iostream>
 #include <string>
 
 #include "cpu_kernel.h"
 #include "cpu_kernel_utils.h"
+#include "kernel_shared_def.h"
 #include "kernel_tensor.h"
 #include "kernel_utils.h"
-#include "kernel_shared_def.h"
 
-namespace {
-const char* TOPK_IVF = "TopkIvfSp";
+namespace
+{
+const char *TOPK_IVF_SP = "TopkIvfSp";
 const uint32_t THREAD_CNT = 6;
-}
+}  // namespace
 
-namespace aicpu {
+namespace aicpu
+{
 uint32_t TopkIvfSpCpuKernel::Compute(CpuKernelContext &ctx)
 {
     Inputs inputs;
     Outputs outputs;
     auto ret = GetInOutAndCheck(ctx, inputs, outputs);
-    if (ret != KERNEL_STATUS_OK) {
+    if (ret != KERNEL_STATUS_OK)
+    {
         KERNEL_LOG_ERROR("Failed to get inputs or outputs");
         return ret;
     }
 
     ret = CheckInputShapes(inputs);
-    if (ret != KERNEL_STATUS_OK) {
+    if (ret != KERNEL_STATUS_OK)
+    {
         KERNEL_LOG_ERROR("Failed to check input shapes");
         return ret;
     }
@@ -64,12 +67,16 @@ uint32_t TopkIvfSpCpuKernel::Compute(CpuKernelContext &ctx)
     uint32_t core = std::min({CpuKernelUtils::GetCPUNum(ctx), static_cast<uint32_t>(nq_), THREAD_CNT});
 #endif
 
-    auto computeFunc = [&](size_t start, size_t end) {
-        (void)end; // end is unuseful in this function
-        if (asc_ != 0) {
+    auto computeFunc = [&](size_t start, size_t end)
+    {
+        (void)end;  // end is unuseful in this function
+        if (asc_ != 0)
+        {
             // put greatest one to top of heap
             DoCompute(core, start, inputs, outputs, funcGreater);
-        } else {
+        }
+        else
+        {
             // put least one to top of heap
             DoCompute(core, start, inputs, outputs, funcLess);
         }
@@ -78,7 +85,14 @@ uint32_t TopkIvfSpCpuKernel::Compute(CpuKernelContext &ctx)
 #ifdef AICPU_UTEST
     computeFunc(0, 1);
 #else
-    CpuKernelUtils::ParallelFor(ctx, core, 1, computeFunc);
+    if (core == 1)
+    {
+        computeFunc(0, 1);
+    }
+    else
+    {
+        CpuKernelUtils::ParallelFor(ctx, core, 1, computeFunc);
+    }
 #endif
 
     return KERNEL_STATUS_OK;
@@ -107,17 +121,16 @@ uint32_t TopkIvfSpCpuKernel::GetInOutAndCheck(const CpuKernelContext &ctx, Input
     KERNEL_CHECK_NULLPTR(outputs.outlabels, KERNEL_STATUS_PARAM_INVALID, "Get output[1], name[outlabels] failed");
 
     KERNEL_LOG_INFO("Shape of input[0][indists] is %s",
-        ShapeToString(inputs.indists->GetTensorShape()->GetDimSizes()).c_str());
+                    ShapeToString(inputs.indists->GetTensorShape()->GetDimSizes()).c_str());
     KERNEL_LOG_INFO("Shape of input[1][vmdists] is %s",
-        ShapeToString(inputs.vmdists->GetTensorShape()->GetDimSizes()).c_str());
-    KERNEL_LOG_INFO("Shape of input[2][ids] is %s",
-        ShapeToString(inputs.ids->GetTensorShape()->GetDimSizes()).c_str());
+                    ShapeToString(inputs.vmdists->GetTensorShape()->GetDimSizes()).c_str());
+    KERNEL_LOG_INFO("Shape of input[2][ids] is %s", ShapeToString(inputs.ids->GetTensorShape()->GetDimSizes()).c_str());
     KERNEL_LOG_INFO("Shape of input[3][size] is %s",
-        ShapeToString(inputs.size->GetTensorShape()->GetDimSizes()).c_str());
+                    ShapeToString(inputs.size->GetTensorShape()->GetDimSizes()).c_str());
     KERNEL_LOG_INFO("Shape of input[4][opflag] is %s",
-        ShapeToString(inputs.opflag->GetTensorShape()->GetDimSizes()).c_str());
+                    ShapeToString(inputs.opflag->GetTensorShape()->GetDimSizes()).c_str());
     KERNEL_LOG_INFO("Shape of input[5][attr] is %s",
-        ShapeToString(inputs.attr->GetTensorShape()->GetDimSizes()).c_str());
+                    ShapeToString(inputs.attr->GetTensorShape()->GetDimSizes()).c_str());
 
     return KERNEL_STATUS_OK;
 }
@@ -133,18 +146,18 @@ uint32_t TopkIvfSpCpuKernel::CheckInputShapes(const Inputs &inputs)
     auto shapeOpflag = inputs.opflag->GetTensorShape();
     auto shapeAttr = inputs.attr->GetTensorShape();
 
-    KERNEL_CHECK_TRUE(shapeIndists->GetDims() == INPUT_NUM4,
-        KERNEL_STATUS_PARAM_INVALID, "Dims of input[0][indists] must be 4");
-    KERNEL_CHECK_TRUE(shapeVmdists->GetDims() == INPUT_NUM4,
-        KERNEL_STATUS_PARAM_INVALID, "Dims of input[0][vmdists] must be 4");
-    KERNEL_CHECK_TRUE(shapeIds->GetDims() == INPUT_NUM3,
-        KERNEL_STATUS_PARAM_INVALID, "Dims of input[0][ids] must be 3");
-    KERNEL_CHECK_TRUE(shapeSize->GetDims() == INPUT_NUM3,
-        KERNEL_STATUS_PARAM_INVALID, "Dims of input[0][size] must be 3");
-    KERNEL_CHECK_TRUE(shapeOpflag->GetDims() == INPUT_NUM4,
-        KERNEL_STATUS_PARAM_INVALID, "Dims of input[0][opflag] must be 4");
-    KERNEL_CHECK_TRUE(shapeAttr->GetDims() == INPUT_NUM1,
-        KERNEL_STATUS_PARAM_INVALID, "Dims of input[0][attr] must be 1");
+    KERNEL_CHECK_TRUE(shapeIndists->GetDims() == INPUT_NUM4, KERNEL_STATUS_PARAM_INVALID,
+                      "Dims of input[0][indists] must be 4");
+    KERNEL_CHECK_TRUE(shapeVmdists->GetDims() == INPUT_NUM4, KERNEL_STATUS_PARAM_INVALID,
+                      "Dims of input[0][vmdists] must be 4");
+    KERNEL_CHECK_TRUE(shapeIds->GetDims() == INPUT_NUM3, KERNEL_STATUS_PARAM_INVALID,
+                      "Dims of input[0][ids] must be 3");
+    KERNEL_CHECK_TRUE(shapeSize->GetDims() == INPUT_NUM3, KERNEL_STATUS_PARAM_INVALID,
+                      "Dims of input[0][size] must be 3");
+    KERNEL_CHECK_TRUE(shapeOpflag->GetDims() == INPUT_NUM4, KERNEL_STATUS_PARAM_INVALID,
+                      "Dims of input[0][opflag] must be 4");
+    KERNEL_CHECK_TRUE(shapeAttr->GetDims() == INPUT_NUM1, KERNEL_STATUS_PARAM_INVALID,
+                      "Dims of input[0][attr] must be 1");
 
     auto nq0 = shapeIndists->GetDimSize(INPUT_NUM0);
     auto nq1 = shapeVmdists->GetDimSize(INPUT_NUM0);
@@ -159,8 +172,8 @@ uint32_t TopkIvfSpCpuKernel::CheckInputShapes(const Inputs &inputs)
     flagSize_ = shapeOpflag->GetDimSize(INPUT_NUM3);
 
     auto attrCount = shapeAttr->GetDimSize(INPUT_NUM0);
-    KERNEL_CHECK_TRUE(attrCount == TOPK_IVF_SP_ATTR_IDX_COUNT,
-        KERNEL_STATUS_PARAM_INVALID, "Num of attrs must be %d", TOPK_IVF_SP_ATTR_IDX_COUNT);
+    KERNEL_CHECK_TRUE(attrCount == TOPK_IVF_SP_ATTR_IDX_COUNT, KERNEL_STATUS_PARAM_INVALID, "Num of attrs must be %d",
+                      TOPK_IVF_SP_ATTR_IDX_COUNT);
 
     auto attr = static_cast<int64_t *>(inputs.attr->GetData());
     asc_ = *(attr + TOPK_IVF_SP_ATTR_ASC_IDX);
@@ -169,7 +182,7 @@ uint32_t TopkIvfSpCpuKernel::CheckInputShapes(const Inputs &inputs)
     blockNum_ = *(attr + TOPK_IVF_SP_ATTR_BLOCK_NUM_IDX);
     flagNum_ = *(attr + TOPK_IVF_SP_ATTR_FLAG_NUM_IDX);
     KERNEL_CHECK_TRUE(k_ > 0 && burstLen_ > 0 && asc_ >= 0 && blockNum_ > 0 && flagNum_ > 0,
-        KERNEL_STATUS_PARAM_INVALID, "Value of asc, k, bustLen, blockNum, flagNum must ge 0");
+                      KERNEL_STATUS_PARAM_INVALID, "Value of asc, k, bustLen, blockNum, flagNum must ge 0");
 
     return KERNEL_STATUS_OK;
 }
@@ -221,9 +234,12 @@ void TopkIvfSpCpuKernel::InitTopkHeap(Outputs &outputs) const
     uint16_t *outdists = static_cast<uint16_t *>(outputs.outdists->GetData());
     int64_t *outlabels = static_cast<int64_t *>(outputs.outlabels->GetData());
     std::fill_n(outlabels, nq_ * k_, 0xffffffffffffffff);
-    if (asc_ != 0) {
+    if (asc_ != 0)
+    {
         std::fill_n(outdists, nq_ * k_, 0x7bff);
-    } else {
+    }
+    else
+    {
         std::fill_n(outdists, nq_ * k_, 0xfbff);
     }
 }
@@ -240,30 +256,42 @@ void TopkIvfSpCpuKernel::DoCompute(size_t tcnt, size_t tid, const Inputs &inputs
     KernelTensor<float16_t> outdists(outputs.outdists);
     KernelTensor<int64_t> outlabels(outputs.outlabels);
 
-    for (int64_t qidx = tid; qidx < nq_; qidx += tcnt) {
+    for (int64_t qidx = tid; qidx < nq_; qidx += tcnt)
+    {
         bool reorder = false;
-        for (int64_t bidx = 0; bidx < blockNum_; ++bidx) {
+        for (int64_t bidx = 0; bidx < blockNum_; ++bidx)
+        {
             uint32_t count = 0;
-            for (int64_t hidx = 0; hidx < handleBatch_; ++hidx) {
+            for (int64_t hidx = 0; hidx < handleBatch_; ++hidx)
+            {
                 count += *(size.GetSubTensorDim2(qidx, bidx, hidx));
             }
-            if (count == 0) {
+            if (count == 0)
+            {
                 // no dists to be calculated in this block
                 continue;
             }
             auto flagPtr = opflag.GetSubTensorDim1(qidx, bidx);
-            for (int64_t i = 0; i < flagNum_; ++i) {
-                WAITING_FLAG_READY(*(flagPtr + i * flagSize_), TIMEOUT_CHECK_TICK, TIMEOUT_MS);
+            for (int64_t i = 0; i < flagNum_; ++i)
+            {
+                volatile uint16_t *ready = flagPtr + i * flagSize_;
+                if (*ready == 0)
+                {
+                    WAITING_FLAG_READY(*ready, TIMEOUT_CHECK_TICK, TIMEOUT_MS);
+                }
             }
-            for (int64_t hidx = 0; hidx < handleBatch_; ++hidx) {
+            for (int64_t hidx = 0; hidx < handleBatch_; ++hidx)
+            {
                 reorder = (bidx + 1 == blockNum_ && hidx + 1 == handleBatch_);
                 ComputeQuery(qidx, bidx, hidx, indists, vmdists, ids, size, outdists, outlabels, reorder, cmp);
             }
         }
-        if (!reorder) {
+        if (!reorder)
+        {
             float16_t *outdists1 = outdists.GetSubTensorDim0(qidx);
             int64_t *outlabel1 = outlabels.GetSubTensorDim0(qidx);
-            for (int64_t i = k_ - 1; i >= 1; --i) {
+            for (int64_t i = k_ - 1; i >= 1; --i)
+            {
                 std::swap(outdists1[0], outdists1[i]);
                 std::swap(outlabel1[0], outlabel1[i]);
                 UpdateHeap(outdists1, outlabel1, i, 0, cmp);
@@ -273,17 +301,10 @@ void TopkIvfSpCpuKernel::DoCompute(size_t tcnt, size_t tid, const Inputs &inputs
 }
 
 template <typename C>
-void TopkIvfSpCpuKernel::ComputeQuery(int64_t qidx,
-    int64_t bidx,
-    int64_t hidx,
-    KernelTensor<float16_t> &indistsTensor,
-    KernelTensor<float16_t> &vmdistsTensor,
-    KernelTensor<int64_t> &idsTensor,
-    KernelTensor<uint32_t> &sizeTensor,
-    KernelTensor<float16_t> &outdistsTensor,
-    KernelTensor<int64_t> &outlabelsTensor,
-    bool reorder,
-    C &&cmp)
+void TopkIvfSpCpuKernel::ComputeQuery(int64_t qidx, int64_t bidx, int64_t hidx, KernelTensor<float16_t> &indistsTensor,
+                                      KernelTensor<float16_t> &vmdistsTensor, KernelTensor<int64_t> &idsTensor,
+                                      KernelTensor<uint32_t> &sizeTensor, KernelTensor<float16_t> &outdistsTensor,
+                                      KernelTensor<int64_t> &outlabelsTensor, bool reorder, C &&cmp)
 {
     float16_t *indists = indistsTensor.GetSubTensorDim2(qidx, bidx, hidx);
     float16_t *vmdists = vmdistsTensor.GetSubTensorDim2(qidx, bidx, hidx);
@@ -297,30 +318,38 @@ void TopkIvfSpCpuKernel::ComputeQuery(int64_t qidx,
     int64_t *id = reinterpret_cast<int64_t *>(*ids);
 
     int64_t burstSize = ntotal / burstLen_;
-    for (int64_t i = 0; i < burstSize; ++i) {
-        if (!cmp(outdists[0], vmdists[i * 2])) { // vmdists[i*2] is dists, vmdists[i*2+1] is label
+    for (int64_t i = 0; i < burstSize; ++i)
+    {
+        if (!cmp(outdists[0], vmdists[i * 2]))
+        {  // vmdists[i*2] is dists, vmdists[i*2+1] is label
             // skip one burst
             idx += burstLen_;
             continue;
         }
-        for (int64_t j = 0; j < burstLen_ && idx < ntotal; ++j, ++idx) {
-            if (cmp(outdists[0], indists[idx])) {
+        for (int64_t j = 0; j < burstLen_ && idx < ntotal; ++j, ++idx)
+        {
+            if (cmp(outdists[0], indists[idx]))
+            {
                 outdists[0] = indists[idx];
                 outlabel[0] = *(id + idx);
                 UpdateHeap(outdists, outlabel, k_, 0, cmp);
             }
         }
     }
-    while (idx < ntotal) {
-        if (cmp(outdists[0], indists[idx])) {
+    while (idx < ntotal)
+    {
+        if (cmp(outdists[0], indists[idx]))
+        {
             outdists[0] = indists[idx];
             outlabel[0] = *(id + idx);
             UpdateHeap(outdists, outlabel, k_, 0, cmp);
         }
         ++idx;
     }
-    if (reorder) {
-        for (int64_t i = k_ - 1; i >= 1; --i) {
+    if (reorder)
+    {
+        for (int64_t i = k_ - 1; i >= 1; --i)
+        {
             std::swap(outdists[0], outdists[i]);
             std::swap(outlabel[0], outlabel[i]);
             UpdateHeap(outdists, outlabel, i, 0, cmp);
@@ -328,5 +357,5 @@ void TopkIvfSpCpuKernel::ComputeQuery(int64_t qidx,
     }
 }
 
-REGISTER_CPU_KERNEL(TOPK_IVF, TopkIvfSpCpuKernel);
-} // namespace aicpu
+REGISTER_CPU_KERNEL(TOPK_IVF_SP, TopkIvfSpCpuKernel);
+}  // namespace aicpu

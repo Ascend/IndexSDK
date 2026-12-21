@@ -61,6 +61,37 @@ enum TopkIvfAttrIdx : int32_t
     TOPK_IVF_ATTR_IDX_COUNT,
 };
 
+enum TopkIvfSpL1AttrIdx : int32_t
+{
+    TOPK_IVFSP_L1_ATTR_ASC_IDX = 0,
+    TOPK_IVFSP_L1_ATTR_K_IDX,
+    TOPK_IVFSP_L1_ATTR_QUICK_HEAP,
+    TOPK_IVFSP_L1_ATTR_IDX_COUNT,
+};
+
+enum TopkIvfSpAttrIdx : int32_t
+{
+    TOPK_IVF_SP_ATTR_ASC_IDX = 0,
+    TOPK_IVF_SP_ATTR_K_IDX,
+    TOPK_IVF_SP_ATTR_BURST_LEN_IDX,
+    TOPK_IVF_SP_ATTR_BLOCK_NUM_IDX,
+    TOPK_IVF_SP_ATTR_FLAG_NUM_IDX,
+    TOPK_IVF_SP_ATTR_IDX_COUNT,
+};
+
+enum TopkMultisearchIvfV2AttrIdx : int32_t
+{
+    TOPK_MULTISEARCH_IVF_V2_ATTR_ASC_IDX = 0,
+    TOPK_MULTISEARCH_IVF_V2_ATTR_K_IDX,
+    TOPK_MULTISEARCH_IVF_V2_ATTR_BURST_LEN_IDX,
+    TOPK_MULTISEARCH_IVF_V2_ATTR_BLOCK_NUM_IDX,
+    TOPK_MULTISEARCH_IVF_V2_ATTR_FLAG_NUM_IDX,
+    TOPK_MULTISEARCH_IVF_V2_ATTR_MAX_INDEX_NUM_IDX,
+    TOPK_MULTISEARCH_IVF_V2_ATTR_INDEX_NUM_IDX,
+    TOPK_MULTISEARCH_IVF_V2_ATTR_Q_IDX,
+    TOPK_MULTISEARCH_IVF_V2_ATTR_IDX_COUNT,
+};
+
 // AttrIdx is an int32 index into the AICPU int64 attr vector (same as other Topk*AttrIdx).
 enum TopkIvfRabitqAttrIdx : int32_t
 {
@@ -163,6 +194,14 @@ enum TransdataRawAttrIdx : int32_t
     TRANSDATA_RAW_ATTR_OFFSET_IDX = 0,
     TRANSDATA_RAW_ATTR_IDX_COUNT,
 };
+
+enum TransdataShapedSpAttrIdx : int32_t
+{
+    TRANSDATA_SHAPED_SP_ATTR_NTOTAL_IDX = 0,
+    TRANSDATA_SHAPED_SP_ATTR_IDX_COUNT,
+};
+// TransdataRawSp remains in the standalone IVFSP operator project and is not
+// staged or compiled by the feature_retrieval AICPU target.
 
 enum CodesQuantifyAttrIdx : int32_t
 {
