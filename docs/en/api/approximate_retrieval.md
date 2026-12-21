@@ -448,7 +448,7 @@ For IVF algorithms, the linear scaling on the Atlas 300I Duo inference card depe
 
 The Ascend-native IVFSP retrieval algorithm uses an in-house matrix approximation strategy to compress feature vectors before storing them in the base library. It then uses an in-house inverted-list strategy to select the base-library entries most likely to contain the ground truth. Finally, it uses an in-house retrieval strategy on the filtered base library to obtain the top K vector results.
 
-`AscendIndexIVFSP` supports only standard mode scenarios and Atlas Inference Series products.
+`AscendIndexIVFSP` supports only standard mode scenarios on Atlas Inference Series, Atlas A2 Inference Series, and Atlas A3 Inference Series products.
 
 It supports multithreaded concurrent calls. To enable this feature, set the `MX_INDEX_MULTITHREAD` environment variable to 1, that is, run `export MX_INDEX_MULTITHREAD=1`. If you set it to any other value or do not set it, multithreading remains disabled. The current feature retrieval implementation uses OMP for performance acceleration. OMP does not support being mixed with other multithreading mechanisms. Therefore, repeatedly creating new threads with OMP causes memory usage to keep increasing. You are advised to run retrieval tasks with fixed threads.
 

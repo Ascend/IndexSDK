@@ -33,7 +33,6 @@ from ivfsp_generate_model import (
 ASCENDC_NPU_TYPES = {
     "910B1", "910B2", "910B3", "910B4",
     "910_9392", "910_9382", "910_9372", "910_9362",
-    "A3",
 }
 
 
@@ -54,8 +53,8 @@ def arg_parse():
     parser.add_argument("-t",
                         dest='npu_type',
                         default="310P",
-                        type=str,
-                        help="NPU type, 310P / 910B1 / 910B2 / 910B3 / 910B4 / 910_{NPU Name}. 310P by default")
+                        type=utils.parse_ivfsp_npu_type,
+                        help="NPU type, 310P (default) / 910B1-4 / 910_{NPU Name} / A3 (910_9382)")
 
     parser.add_argument("-d",
                         dest='dim',

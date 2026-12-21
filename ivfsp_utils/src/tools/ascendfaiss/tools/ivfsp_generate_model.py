@@ -77,8 +77,8 @@ def arg_parse():
     parser.add_argument("-t",
                         dest='npu_type',
                         default="310P",
-                        type=str,
-                        help="NPU type, 310P / 910B1 / 910B2 / 910B3 / 910B4 / 910_{NPU Name}. 310P by default")
+                        type=utils.parse_ivfsp_npu_type,
+                        help="NPU type, 310P (default) / 910B1-4 / 910_{NPU Name} / A3 (910_9382)")
 
     parser.add_argument("-d",
                         dest='dim',
@@ -486,7 +486,7 @@ def generate_flat_offline_model():
     check_pool_size(args.pool_size)
 
     soc_version = utils.get_soc_version_from_npu_type(args.npu_type)
-    use_batched_ascendc_path = utils.is_a2_a3_soc(soc_version)
+    use_batched_ascendc_path = soc_version.startswith(("Ascend910B", "Ascend910_9"))
     if not use_batched_ascendc_path and args.npu_type != "310P":
         raise ValueError("IVFSP does not support npu_type: {}".format(args.npu_type))
 

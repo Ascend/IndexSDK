@@ -17,6 +17,9 @@ MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
 See the Mulan PSL v2 for more details.
 -------------------------------------------------------------------------
 """
+
+# fmt: off
+# pylint: disable=duplicate-code
 import argparse
 import os
 import common as utils
@@ -31,9 +34,15 @@ def arg_parse():
 
     parser.add_argument("--cores",
                         dest='core_num',
-                        default=8,
+                        default=None,
                         type=int,
-                        help="Core number")
+                        help="Optional core count must match -t. Ascend310 (2 cores) is unsupported.")
+
+    parser.add_argument("-t",
+                        dest='npu_type',
+                        default="310P",
+                        type=utils.parse_ivfsp_npu_type,
+                        help="NPU type, 310P (default) / 910B1-4 / 910_{NPU Name} / A3 (910_9382)")
 
     parser.add_argument("-p",
                         dest='process_id',
@@ -501,13 +510,9 @@ def generate_aicpu_offline_model():
     process_id = args.process_id
     work_dir = '.'
 
-    if args.core_num not in [2, 8]:
-        raise RuntimeError("core num only support 2 or 8 now!")
-
-    if args.core_num == 2:
-        soc_version = "Ascend310"
-    else:
-        soc_version = "Ascend310P3"
+    # AI CPU model selection uses the SoC, so a core override can only validate it.
+    utils.get_core_num_by_npu_type(args.core_num, args.npu_type, require_match=True)
+    soc_version = utils.get_soc_version_from_npu_type(args.npu_type)
 
     config_path = utils.get_config_path(work_dir)
     file_prefix = "aicpu_topk_ops{}".format(process_id)
@@ -521,13 +526,16 @@ def generate_aicpu_offline_model():
     ops_list.append(generate_transdata_shaped_sp_obj())
     ops_list.append(generate_transdata_shaped_sp_int8_obj())
     ops_list.append(generate_transdata_shaped_sp_uint8_obj())
-    ops_list.append(generate_transdata_raw_sp_obj())
-    ops_list.append(generate_transdata_raw_sp_int8_obj())
-    ops_list.append(generate_transdata_raw_sp_uint8_obj())
-    ops_list.append(generate_topk_spsq_int64_obj())
     ops_list.append(generate_topk_ivfsp_l1_int64_obj())
-    ops_list.append(generate_topk_multisearch_ivf_obj())
     ops_list.append(generate_topk_multisearch_ivf_v2_obj())
+    # Keep the legacy 310P model bundle stable. A2/A3 runtime has no callers
+    # for raw transdata, TopkSPSQ, or the V1 multi-index TopK operator.
+    if args.npu_type == "310P":
+        ops_list.append(generate_transdata_raw_sp_obj())
+        ops_list.append(generate_transdata_raw_sp_int8_obj())
+        ops_list.append(generate_transdata_raw_sp_uint8_obj())
+        ops_list.append(generate_topk_spsq_int64_obj())
+        ops_list.append(generate_topk_multisearch_ivf_obj())
 
     utils.generate_op_config(ops_list, file_path)
     utils.atc_model(file_prefix, soc_version)
