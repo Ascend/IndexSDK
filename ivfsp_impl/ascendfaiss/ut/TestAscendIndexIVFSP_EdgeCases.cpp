@@ -16,8 +16,27 @@
  * -------------------------------------------------------------------------
  */
 
+#include <limits>
 
 #include "Utils.h"
+#include "ascenddaemon/impl_custom/IndexIVFSPSQL2.h"
+TEST(IndexIVFSPSQFilter, RejectsIncompletePassthroughFilter)
+{
+    ascendSearch::IndexIVFSPSQL2 index(g_dim, g_nonzeroNum, g_k, g_nlist, false, g_nProbe, g_searchListSize,
+                                       g_handleBatch, false, g_resourceSize);
+    const uint32_t shortFilter[] = {std::numeric_limits<uint32_t>::max(), std::numeric_limits<uint32_t>::max(),
+                                    std::numeric_limits<uint32_t>::max(), std::numeric_limits<uint32_t>::max()};
+    const uint32_t completeFilter[] = {std::numeric_limits<uint32_t>::max(),
+                                       std::numeric_limits<uint32_t>::max(),
+                                       std::numeric_limits<uint32_t>::max(),
+                                       std::numeric_limits<uint32_t>::max(),
+                                       0,
+                                       0};
+
+    EXPECT_FALSE(index.isFilterPassthrough(nullptr, 0));
+    EXPECT_FALSE(index.isFilterPassthrough(shortFilter, sizeof(shortFilter) / sizeof(shortFilter[0])));
+    EXPECT_TRUE(index.isFilterPassthrough(completeFilter, sizeof(completeFilter) / sizeof(completeFilter[0])));
+}
 
 /**
  * 反序列化索引，但输入非法
@@ -28,30 +47,39 @@ TEST(AscendIndexIVFSPSQ, createIVFSPSQInstanceFromData_invalid_input)
     std::vector<uint8_t> testDataPtr(testDataLength);
 
     // dataPtr为空指针
-    try {
+    try
+    {
         uint8_t *dataPtr = nullptr;
-        auto index = faiss::ascendSearch::AscendIndexIVFSPSQ::createAndLoadData(dataPtr,
-            testDataLength, { g_device }, g_resourceSize);
+        auto index = faiss::ascendSearch::AscendIndexIVFSPSQ::createAndLoadData(dataPtr, testDataLength, {g_device},
+                                                                                g_resourceSize);
         FAIL();
-    } catch (const std::exception &e) {
+    }
+    catch (const std::exception &e)
+    {
         std::cout << e.what() << std::endl;
     }
 
     // dataLength为0
-    try {
-        auto index = faiss::ascendSearch::AscendIndexIVFSPSQ::createAndLoadData(testDataPtr.data(),
-            0, { g_device }, g_resourceSize);
+    try
+    {
+        auto index = faiss::ascendSearch::AscendIndexIVFSPSQ::createAndLoadData(testDataPtr.data(), 0, {g_device},
+                                                                                g_resourceSize);
         FAIL();
-    } catch (const std::exception &e) {
+    }
+    catch (const std::exception &e)
+    {
         std::cout << e.what() << std::endl;
     }
 
     // 魔术字错误
-    try {
-        auto index = faiss::ascendSearch::AscendIndexIVFSPSQ::createAndLoadData(testDataPtr.data(),
-            testDataLength, { g_device }, g_resourceSize);
+    try
+    {
+        auto index = faiss::ascendSearch::AscendIndexIVFSPSQ::createAndLoadData(testDataPtr.data(), testDataLength,
+                                                                                {g_device}, g_resourceSize);
         FAIL();
-    } catch (const std::exception &e) {
+    }
+    catch (const std::exception &e)
+    {
         std::cout << e.what() << std::endl;
     }
 }
@@ -65,25 +93,31 @@ TEST(AscendIndexIVFSPSQ, addCodeBook_invalid_meta_test1)
     std::vector<float> codeBookDataIndex1 = GenRandCodeBook(g_dim, g_nonzeroNum, g_nlist);
     std::string codebookPath = "./codebook.bin";
     // 魔术字错误
-    try {
+    try
+    {
         std::vector<char> magicNumber = {'C', 'D', 'B', 'C'};
         std::vector<uint8_t> version = {1, 0, 0};
         const int blankDataSize = 64;
-        WriteCodeBookWithMeta(codeBookDataIndex1, magicNumber, version, g_dim, g_nonzeroNum,
-            g_nlist, blankDataSize, codebookPath);
+        WriteCodeBookWithMeta(codeBookDataIndex1, magicNumber, version, g_dim, g_nonzeroNum, g_nlist, blankDataSize,
+                              codebookPath);
         index1->addCodeBook(codebookPath);
-    } catch (const std::exception &e) {
+    }
+    catch (const std::exception &e)
+    {
         std::remove(codebookPath.c_str());
     }
     // version错误
-    try {
+    try
+    {
         std::vector<char> magicNumber = {'C', 'D', 'B', 'K'};
         std::vector<uint8_t> version = {1, 1, 0};
         const int blankDataSize = 64;
-        WriteCodeBookWithMeta(codeBookDataIndex1, magicNumber, version, g_dim, g_nonzeroNum,
-            g_nlist, blankDataSize, codebookPath);
+        WriteCodeBookWithMeta(codeBookDataIndex1, magicNumber, version, g_dim, g_nonzeroNum, g_nlist, blankDataSize,
+                              codebookPath);
         index1->addCodeBook(codebookPath);
-    } catch (const std::exception &e) {
+    }
+    catch (const std::exception &e)
+    {
         std::remove(codebookPath.c_str());
     }
 }
@@ -97,35 +131,49 @@ TEST(AscendIndexIVFSPSQ, addCodeBook_invalid_meta_test2)
     std::vector<float> codeBookDataIndex1 = GenRandCodeBook(g_dim, g_nonzeroNum, g_nlist);
     std::string codebookPath = "./codebook.bin";
     // 数据长度错误
-    try {
+    try
+    {
         std::vector<char> magicNumber = {'C', 'D', 'B', 'K'};
         std::vector<uint8_t> version = {1, 0, 0};
-        const int blankDataSize = 72; // blank数据长度错误
-        WriteCodeBookWithMeta(codeBookDataIndex1, magicNumber, version, g_dim, g_nonzeroNum,
-            g_nlist, blankDataSize, codebookPath);
+        const int blankDataSize = 72;  // blank数据长度错误
+        WriteCodeBookWithMeta(codeBookDataIndex1, magicNumber, version, g_dim, g_nonzeroNum, g_nlist, blankDataSize,
+                              codebookPath);
         index1->addCodeBook(codebookPath);
-    } catch (const std::exception &e) {
+    }
+    catch (const std::exception &e)
+    {
         std::remove(codebookPath.c_str());
     }
     // 某个参数错误
-    try {
+    try
+    {
         std::vector<char> magicNumber = {'C', 'D', 'B', 'K'};
         std::vector<uint8_t> version = {1, 0, 0};
         const int blankDataSize = 64;
-        WriteCodeBookWithMeta(codeBookDataIndex1, magicNumber, version, g_dim, g_nonzeroNum,
-            g_nlist + 1, blankDataSize, codebookPath); // gnlist参数错误
+        WriteCodeBookWithMeta(codeBookDataIndex1, magicNumber, version, g_dim, g_nonzeroNum, g_nlist + 1, blankDataSize,
+                              codebookPath);  // gnlist参数错误
         index1->addCodeBook(codebookPath);
-    } catch (const std::exception &e) {
+    }
+    catch (const std::exception &e)
+    {
         std::remove(codebookPath.c_str());
     }
     // 码本路径错误
-    try {
-        index1->addCodeBook("./wrongCB.bin"); // 该路径不存在
-    } catch (const std::exception &e) {}
+    try
+    {
+        index1->addCodeBook("./wrongCB.bin");  // 该路径不存在
+    }
+    catch (const std::exception &e)
+    {
+    }
     // 非寻常文件
-    try {
+    try
+    {
         index1->addCodeBook("/dev/random");
-    } catch (const std::exception &e) {}
+    }
+    catch (const std::exception &e)
+    {
+    }
 }
 
 /**
@@ -139,41 +187,70 @@ TEST(AscendIndexIVFSPSQ, createIndex_invalid_input_test1)
     ivfspsqConfig.searchListSize = g_searchListSize;
 
     // dim错误
-    try {
-        auto index = std::make_shared<faiss::ascendSearch::AscendIndexIVFSPSQ>(g_dim + 1, g_nonzeroNum, g_nlist,
-            g_nlist, faiss::ScalarQuantizer::QuantizerType::QT_8bit, faiss::METRIC_L2, false, ivfspsqConfig);
-    } catch (const std::exception &e) {}
+    try
+    {
+        auto index = std::make_shared<faiss::ascendSearch::AscendIndexIVFSPSQ>(
+            g_dim + 1, g_nonzeroNum, g_nlist, g_nlist, faiss::ScalarQuantizer::QuantizerType::QT_8bit, faiss::METRIC_L2,
+            false, ivfspsqConfig);
+    }
+    catch (const std::exception &e)
+    {
+    }
 
     // nonzeroNum错误
-    try {
-        auto index = std::make_shared<faiss::ascendSearch::AscendIndexIVFSPSQ>(g_dim, g_nonzeroNum + 1, g_nlist,
-            g_nlist, faiss::ScalarQuantizer::QuantizerType::QT_8bit, faiss::METRIC_L2, false, ivfspsqConfig);
-    } catch (const std::exception &e) {}
+    try
+    {
+        auto index = std::make_shared<faiss::ascendSearch::AscendIndexIVFSPSQ>(
+            g_dim, g_nonzeroNum + 1, g_nlist, g_nlist, faiss::ScalarQuantizer::QuantizerType::QT_8bit, faiss::METRIC_L2,
+            false, ivfspsqConfig);
+    }
+    catch (const std::exception &e)
+    {
+    }
 
     // nlist范围非法
-    try {
-        auto index = std::make_shared<faiss::ascendSearch::AscendIndexIVFSPSQ>(g_dim, g_nonzeroNum, g_nlist + 1,
-            g_nlist, faiss::ScalarQuantizer::QuantizerType::QT_8bit, faiss::METRIC_L2, false, ivfspsqConfig);
-    } catch (const std::exception &e) {}
+    try
+    {
+        auto index = std::make_shared<faiss::ascendSearch::AscendIndexIVFSPSQ>(
+            g_dim, g_nonzeroNum, g_nlist + 1, g_nlist, faiss::ScalarQuantizer::QuantizerType::QT_8bit, faiss::METRIC_L2,
+            false, ivfspsqConfig);
+    }
+    catch (const std::exception &e)
+    {
+    }
 
     // nlist 和 不等
-    try {
-        auto index = std::make_shared<faiss::ascendSearch::AscendIndexIVFSPSQ>(g_dim, g_nonzeroNum, g_nlist,
-            g_nlist + 1, faiss::ScalarQuantizer::QuantizerType::QT_8bit, faiss::METRIC_L2, false, ivfspsqConfig);
-    } catch (const std::exception &e) {}
+    try
+    {
+        auto index = std::make_shared<faiss::ascendSearch::AscendIndexIVFSPSQ>(
+            g_dim, g_nonzeroNum, g_nlist, g_nlist + 1, faiss::ScalarQuantizer::QuantizerType::QT_8bit, faiss::METRIC_L2,
+            false, ivfspsqConfig);
+    }
+    catch (const std::exception &e)
+    {
+    }
 
     // quantizer类型错误
-    try {
-        auto index = std::make_shared<faiss::ascendSearch::AscendIndexIVFSPSQ>(g_dim, g_nonzeroNum, g_nlist,
-            g_nlist, faiss::ScalarQuantizer::QuantizerType::QT_fp16, faiss::METRIC_L2, false, ivfspsqConfig);
-    } catch (const std::exception &e) {}
+    try
+    {
+        auto index = std::make_shared<faiss::ascendSearch::AscendIndexIVFSPSQ>(
+            g_dim, g_nonzeroNum, g_nlist, g_nlist, faiss::ScalarQuantizer::QuantizerType::QT_fp16, faiss::METRIC_L2,
+            false, ivfspsqConfig);
+    }
+    catch (const std::exception &e)
+    {
+    }
 
     // metric错误
-    try {
-        auto index = std::make_shared<faiss::ascendSearch::AscendIndexIVFSPSQ>(g_dim, g_nonzeroNum, g_nlist,
-            g_nlist, faiss::ScalarQuantizer::QuantizerType::QT_8bit, faiss::METRIC_INNER_PRODUCT,
-            false, ivfspsqConfig);
-    } catch (const std::exception &e) {}
+    try
+    {
+        auto index = std::make_shared<faiss::ascendSearch::AscendIndexIVFSPSQ>(
+            g_dim, g_nonzeroNum, g_nlist, g_nlist, faiss::ScalarQuantizer::QuantizerType::QT_8bit,
+            faiss::METRIC_INNER_PRODUCT, false, ivfspsqConfig);
+    }
+    catch (const std::exception &e)
+    {
+    }
 }
 
 /**
@@ -184,51 +261,81 @@ TEST(AscendIndexIVFSPSQ, createIndex_invalid_input_test2)
     faiss::ascendSearch::AscendIndexIVFSPSQConfig ivfspsqConfig({g_device}, g_resourceSize);
 
     // 大dim场景下，nlist超过最大允许值
-    try {
+    try
+    {
         int highDim = 768;
         int invalidNList = 4096;
-        auto index = std::make_shared<faiss::ascendSearch::AscendIndexIVFSPSQ>(highDim, g_nonzeroNum, invalidNList,
-            g_nlist, faiss::ScalarQuantizer::QuantizerType::QT_8bit, faiss::METRIC_L2, false, ivfspsqConfig);
-    } catch (const std::exception &e) {}
+        auto index = std::make_shared<faiss::ascendSearch::AscendIndexIVFSPSQ>(
+            highDim, g_nonzeroNum, invalidNList, g_nlist, faiss::ScalarQuantizer::QuantizerType::QT_8bit,
+            faiss::METRIC_L2, false, ivfspsqConfig);
+    }
+    catch (const std::exception &e)
+    {
+    }
 
     // device数组大小大于1
-    try {
+    try
+    {
         faiss::ascendSearch::AscendIndexIVFSPSQConfig invalidIvfspsqConfig({g_device, g_device + 1}, g_resourceSize);
-        auto index = std::make_shared<faiss::ascendSearch::AscendIndexIVFSPSQ>(g_dim, g_nonzeroNum, g_nlist,
-            g_nlist, faiss::ScalarQuantizer::QuantizerType::QT_8bit, faiss::METRIC_L2, false, invalidIvfspsqConfig);
-    } catch (const std::exception &e) {}
+        auto index = std::make_shared<faiss::ascendSearch::AscendIndexIVFSPSQ>(
+            g_dim, g_nonzeroNum, g_nlist, g_nlist, faiss::ScalarQuantizer::QuantizerType::QT_8bit, faiss::METRIC_L2,
+            false, invalidIvfspsqConfig);
+    }
+    catch (const std::exception &e)
+    {
+    }
 
     // device值非法
-    try {
+    try
+    {
         int invalidDeviceId = 2048;
         faiss::ascendSearch::AscendIndexIVFSPSQConfig invalidIvfspsqConfig({invalidDeviceId}, g_resourceSize);
-        auto index = std::make_shared<faiss::ascendSearch::AscendIndexIVFSPSQ>(g_dim, g_nonzeroNum, g_nlist,
-            g_nlist, faiss::ScalarQuantizer::QuantizerType::QT_8bit, faiss::METRIC_L2, false, invalidIvfspsqConfig);
-    } catch (const std::exception &e) {}
+        auto index = std::make_shared<faiss::ascendSearch::AscendIndexIVFSPSQ>(
+            g_dim, g_nonzeroNum, g_nlist, g_nlist, faiss::ScalarQuantizer::QuantizerType::QT_8bit, faiss::METRIC_L2,
+            false, invalidIvfspsqConfig);
+    }
+    catch (const std::exception &e)
+    {
+    }
 
     // nprobe值非法
-    try {
+    try
+    {
         faiss::ascendSearch::AscendIndexIVFSPSQConfig invalidIvfspsqConfig({g_device}, g_resourceSize);
         invalidIvfspsqConfig.nprobe = 99;
-        auto index = std::make_shared<faiss::ascendSearch::AscendIndexIVFSPSQ>(g_dim, g_nonzeroNum, g_nlist,
-            g_nlist, faiss::ScalarQuantizer::QuantizerType::QT_8bit, faiss::METRIC_L2, false, invalidIvfspsqConfig);
-    } catch (const std::exception &e) {}
+        auto index = std::make_shared<faiss::ascendSearch::AscendIndexIVFSPSQ>(
+            g_dim, g_nonzeroNum, g_nlist, g_nlist, faiss::ScalarQuantizer::QuantizerType::QT_8bit, faiss::METRIC_L2,
+            false, invalidIvfspsqConfig);
+    }
+    catch (const std::exception &e)
+    {
+    }
 
     // handleBatch值非法
-    try {
+    try
+    {
         faiss::ascendSearch::AscendIndexIVFSPSQConfig invalidIvfspsqConfig({g_device}, g_resourceSize);
         invalidIvfspsqConfig.handleBatch = 99;
-        auto index = std::make_shared<faiss::ascendSearch::AscendIndexIVFSPSQ>(g_dim, g_nonzeroNum, g_nlist,
-            g_nlist, faiss::ScalarQuantizer::QuantizerType::QT_8bit, faiss::METRIC_L2, false, invalidIvfspsqConfig);
-    } catch (const std::exception &e) {}
+        auto index = std::make_shared<faiss::ascendSearch::AscendIndexIVFSPSQ>(
+            g_dim, g_nonzeroNum, g_nlist, g_nlist, faiss::ScalarQuantizer::QuantizerType::QT_8bit, faiss::METRIC_L2,
+            false, invalidIvfspsqConfig);
+    }
+    catch (const std::exception &e)
+    {
+    }
 
     // searchListSize值非法
-    try {
+    try
+    {
         faiss::ascendSearch::AscendIndexIVFSPSQConfig invalidIvfspsqConfig({g_device}, g_resourceSize);
         invalidIvfspsqConfig.searchListSize = 99;
-        auto index = std::make_shared<faiss::ascendSearch::AscendIndexIVFSPSQ>(g_dim, g_nonzeroNum, g_nlist,
-            g_nlist, faiss::ScalarQuantizer::QuantizerType::QT_8bit, faiss::METRIC_L2, false, invalidIvfspsqConfig);
-    } catch (const std::exception &e) {}
+        auto index = std::make_shared<faiss::ascendSearch::AscendIndexIVFSPSQ>(
+            g_dim, g_nonzeroNum, g_nlist, g_nlist, faiss::ScalarQuantizer::QuantizerType::QT_8bit, faiss::METRIC_L2,
+            false, invalidIvfspsqConfig);
+    }
+    catch (const std::exception &e)
+    {
+    }
 }
 
 /**
@@ -243,42 +350,58 @@ TEST(AscendIndexIVFSPSQ, multi_search_not_same_params_test1)
     std::shared_ptr<faiss::ascendSearch::AscendIndexIVFSPSQ> index;
 
     // 2个index的metrics类型不同
-    try {
+    try
+    {
         std::vector<faiss::ascendSearch::AscendIndex *> indexes;
         std::vector<std::shared_ptr<faiss::ascendSearch::AscendIndexIVFSPSQ>> indexesSmartPtr;
-        for (int i = 0; i < g_nShards; ++i) {
-            if (i == 0) {
+        for (int i = 0; i < g_nShards; ++i)
+        {
+            if (i == 0)
+            {
                 index = CreateIndex();
-            } else {
-                index = std::make_shared<faiss::ascendSearch::AscendIndexIVFSPSQ>(g_dim, g_nonzeroNum, g_nlist,
-                    g_nlist, faiss::ScalarQuantizer::QuantizerType::QT_8bit, faiss::METRIC_INNER_PRODUCT, false,
-                    ivfspsqConfig);
+            }
+            else
+            {
+                index = std::make_shared<faiss::ascendSearch::AscendIndexIVFSPSQ>(
+                    g_dim, g_nonzeroNum, g_nlist, g_nlist, faiss::ScalarQuantizer::QuantizerType::QT_8bit,
+                    faiss::METRIC_INNER_PRODUCT, false, ivfspsqConfig);
             }
             index->is_trained = true;
             indexesSmartPtr.emplace_back(index);
             indexes.emplace_back(index.get());
         }
         Search(indexes, g_handleBatch, bdata.data(), g_k, dist.data(), label.data(), true);
-    } catch (const std::exception &e) {}
+    }
+    catch (const std::exception &e)
+    {
+    }
 
     // 2个index的SQ量化类型不同
-    try {
+    try
+    {
         std::vector<faiss::ascendSearch::AscendIndex *> indexes;
         std::vector<std::shared_ptr<faiss::ascendSearch::AscendIndexIVFSPSQ>> indexesSmartPtr;
-        for (int i = 0; i < g_nShards; ++i) {
-            if (i == 0) {
+        for (int i = 0; i < g_nShards; ++i)
+        {
+            if (i == 0)
+            {
                 index = CreateIndex();
-            } else {
-                index = std::make_shared<faiss::ascendSearch::AscendIndexIVFSPSQ>(g_dim, g_nonzeroNum, g_nlist,
-                    g_nlist, faiss::ScalarQuantizer::QuantizerType::QT_8bit_uniform, faiss::METRIC_L2, false,
-                    ivfspsqConfig);
+            }
+            else
+            {
+                index = std::make_shared<faiss::ascendSearch::AscendIndexIVFSPSQ>(
+                    g_dim, g_nonzeroNum, g_nlist, g_nlist, faiss::ScalarQuantizer::QuantizerType::QT_8bit_uniform,
+                    faiss::METRIC_L2, false, ivfspsqConfig);
             }
             index->is_trained = true;
             indexesSmartPtr.emplace_back(index);
             indexes.emplace_back(index.get());
         }
         Search(indexes, g_handleBatch, bdata.data(), g_k, dist.data(), label.data(), true);
-    } catch (const std::exception &e) {}
+    }
+    catch (const std::exception &e)
+    {
+    }
 }
 
 /**
@@ -293,34 +416,44 @@ TEST(AscendIndexIVFSPSQ, multi_search_not_same_params_test2)
     std::shared_ptr<faiss::ascendSearch::AscendIndexIVFSPSQ> index;
 
     // 2个index的deviceList不同
-    try {
+    try
+    {
         std::vector<faiss::ascendSearch::AscendIndex *> indexes;
         std::vector<std::shared_ptr<faiss::ascendSearch::AscendIndexIVFSPSQ>> indexesSmartPtr;
-        for (int i = 0; i < g_nShards; ++i) {
-            if (i == 0) {
+        for (int i = 0; i < g_nShards; ++i)
+        {
+            if (i == 0)
+            {
                 index = CreateIndex();
-            } else {
+            }
+            else
+            {
                 faiss::ascendSearch::AscendIndexIVFSPSQConfig invalidIvfspsqConfig({g_device + 1}, g_resourceSize);
-                index = std::make_shared<faiss::ascendSearch::AscendIndexIVFSPSQ>(2 * g_dim, g_nonzeroNum, g_nlist,
-                    g_nlist, faiss::ScalarQuantizer::QuantizerType::QT_8bit, faiss::METRIC_L2, false,
-                    invalidIvfspsqConfig);
+                index = std::make_shared<faiss::ascendSearch::AscendIndexIVFSPSQ>(
+                    2 * g_dim, g_nonzeroNum, g_nlist, g_nlist, faiss::ScalarQuantizer::QuantizerType::QT_8bit,
+                    faiss::METRIC_L2, false, invalidIvfspsqConfig);
             }
             index->is_trained = true;
             indexesSmartPtr.emplace_back(index);
             indexes.emplace_back(index.get());
         }
         Search(indexes, g_handleBatch, bdata.data(), g_k, dist.data(), label.data(), true);
-    } catch (const std::exception &e) {
+    }
+    catch (const std::exception &e)
+    {
         std::cout << e.what() << std::endl;
     }
 
     // 码本不同 (索引2不添加索引)
-    try {
+    try
+    {
         std::vector<faiss::ascendSearch::AscendIndex *> indexes;
         std::vector<std::shared_ptr<faiss::ascendSearch::AscendIndexIVFSPSQ>> indexesSmartPtr;
-        for (int i = 0; i < g_nShards; ++i) {
+        for (int i = 0; i < g_nShards; ++i)
+        {
             index = CreateIndex();
-            if (i == 0) {
+            if (i == 0)
+            {
                 std::vector<float> codeBookDataIndex1 = GenRandCodeBook(g_dim, g_nonzeroNum, g_nlist);
                 auto offsetIndex1 = CreateIotaVector<faiss::idx_t>(g_nlist);
                 index->addCodeBook(g_nlist * g_nonzeroNum, g_dim, codeBookDataIndex1.data(), offsetIndex1.data());
@@ -330,7 +463,9 @@ TEST(AscendIndexIVFSPSQ, multi_search_not_same_params_test2)
             indexes.emplace_back(index.get());
         }
         Search(indexes, g_handleBatch, bdata.data(), g_k, dist.data(), label.data(), true);
-    } catch (const std::exception &e) {
+    }
+    catch (const std::exception &e)
+    {
         std::cout << e.what() << std::endl;
     }
 }
@@ -347,22 +482,31 @@ TEST(AscendIndexIVFSPSQ, multi_search_not_same_params_test3)
     std::shared_ptr<faiss::ascendSearch::AscendIndexIVFSPSQ> index;
 
     // 2个index的维度不同
-    try {
+    try
+    {
         std::vector<faiss::ascendSearch::AscendIndex *> indexes;
         std::vector<std::shared_ptr<faiss::ascendSearch::AscendIndexIVFSPSQ>> indexesSmartPtr;
-        for (int i = 0; i < g_nShards; ++i) {
-            if (i == 0) {
+        for (int i = 0; i < g_nShards; ++i)
+        {
+            if (i == 0)
+            {
                 index = CreateIndex();
-            } else {
-                index = std::make_shared<faiss::ascendSearch::AscendIndexIVFSPSQ>(2 * g_dim, g_nonzeroNum, g_nlist,
-                    g_nlist, faiss::ScalarQuantizer::QuantizerType::QT_8bit, faiss::METRIC_L2, false, ivfspsqConfig);
+            }
+            else
+            {
+                index = std::make_shared<faiss::ascendSearch::AscendIndexIVFSPSQ>(
+                    2 * g_dim, g_nonzeroNum, g_nlist, g_nlist, faiss::ScalarQuantizer::QuantizerType::QT_8bit,
+                    faiss::METRIC_L2, false, ivfspsqConfig);
             }
             index->is_trained = true;
             indexesSmartPtr.emplace_back(index);
             indexes.emplace_back(index.get());
         }
         Search(indexes, g_handleBatch, bdata.data(), g_k, dist.data(), label.data(), true);
-    } catch (const std::exception &e) {}
+    }
+    catch (const std::exception &e)
+    {
+    }
 }
 
 /**
@@ -371,8 +515,9 @@ TEST(AscendIndexIVFSPSQ, multi_search_not_same_params_test3)
 TEST(AscendIndexIVFSPSQ, create_8bit_uniform_index_then_train)
 {
     faiss::ascendSearch::AscendIndexIVFSPSQConfig ivfspsqConfig({g_device}, g_resourceSize);
-    auto index = std::make_shared<faiss::ascendSearch::AscendIndexIVFSPSQ>(g_dim, g_nonzeroNum, g_nlist,
-        g_nlist, faiss::ScalarQuantizer::QuantizerType::QT_8bit_uniform, faiss::METRIC_L2, false, ivfspsqConfig);
+    auto index = std::make_shared<faiss::ascendSearch::AscendIndexIVFSPSQ>(
+        g_dim, g_nonzeroNum, g_nlist, g_nlist, faiss::ScalarQuantizer::QuantizerType::QT_8bit_uniform, faiss::METRIC_L2,
+        false, ivfspsqConfig);
 
     // 调用train接口
     std::vector<float> bdata = GenRandData(g_dim, g_ntotal);
@@ -404,38 +549,50 @@ TEST(AscendIndexIVFSPSQ, add_base_then_search_with_invalid_input_test1)
     std::vector<int64_t> label(g_ntotal);
 
     // batchSize < 0
-    try {
+    try
+    {
         int batchSize = -1;
         int k = 1;
         index1->search(batchSize, bdata.data(), k, dist.data(), label.data());
-    } catch (const std::exception &e) {
+    }
+    catch (const std::exception &e)
+    {
         std::cout << e.what() << std::endl;
     }
 
     // batchSize > 1e9 (MAX_N)
-    try {
+    try
+    {
         int batchSize = 1e9 + 1;
         int k = 1;
         index1->search(batchSize, bdata.data(), k, dist.data(), label.data());
-    } catch (const std::exception &e) {
+    }
+    catch (const std::exception &e)
+    {
         std::cout << e.what() << std::endl;
     }
 
     // k < 0
-    try {
+    try
+    {
         int batchSize = 64;
         int k = -1;
         index1->search(batchSize, bdata.data(), k, dist.data(), label.data());
-    } catch (const std::exception &e) {
+    }
+    catch (const std::exception &e)
+    {
         std::cout << e.what() << std::endl;
     }
 
     // k > 4096 (MAX_K)
-    try {
+    try
+    {
         int batchSize = 64;
         int k = 5000;
         index1->search(batchSize, bdata.data(), k, dist.data(), label.data());
-    } catch (const std::exception &e) {
+    }
+    catch (const std::exception &e)
+    {
         std::cout << e.what() << std::endl;
     }
 }
@@ -465,29 +622,38 @@ TEST(AscendIndexIVFSPSQ, add_base_then_search_with_invalid_input_test2)
     std::vector<int64_t> label(g_ntotal);
 
     // dist空指针
-    try {
+    try
+    {
         int batchSize = 64;
         int k = 1;
         index1->search(batchSize, bdata.data(), k, nullptr, label.data());
-    } catch (const std::exception &e) {
+    }
+    catch (const std::exception &e)
+    {
         std::cout << e.what() << std::endl;
     }
 
     // label空指针
-    try {
+    try
+    {
         int batchSize = 64;
         int k = 1;
         index1->search(batchSize, bdata.data(), k, dist.data(), nullptr);
-    } catch (const std::exception &e) {
+    }
+    catch (const std::exception &e)
+    {
         std::cout << e.what() << std::endl;
     }
 
     // query空指针
-    try {
+    try
+    {
         int batchSize = 64;
         int k = 1;
         index1->search(batchSize, nullptr, k, dist.data(), label.data());
-    } catch (const std::exception &e) {
+    }
+    catch (const std::exception &e)
+    {
         std::cout << e.what() << std::endl;
     }
 }
@@ -501,40 +667,72 @@ TEST(AscendIndexIVFSPSQ, load_and_save_with_invalid_input)
     auto index1 = CreateIndex();
     std::vector<uint8_t> testDataPtr(g_ntotal);
     // 路径为空
-    try {
+    try
+    {
         index1->loadAllData("");
-    } catch (const std::exception &e) {}
+    }
+    catch (const std::exception &e)
+    {
+    }
     // 路径为空指针
-    try {
+    try
+    {
         index1->loadAllData(nullptr);
-    } catch (const std::exception &e) {}
+    }
+    catch (const std::exception &e)
+    {
+    }
     // 反序列化时，数据为空
-    try {
+    try
+    {
         size_t dataLength = 1;
         index1->loadAllData(nullptr, dataLength);
-    } catch (const std::exception &e) {}
+    }
+    catch (const std::exception &e)
+    {
+    }
     // 反序列化时，数据长度为0
-    try {
+    try
+    {
         size_t dataLength = 0;
         index1->loadAllData(testDataPtr.data(), dataLength);
-    } catch (const std::exception &e) {}
+    }
+    catch (const std::exception &e)
+    {
+    }
     // 反序列化，共享码本索引，错误输入
     auto index2 = CreateIndex();
-    try {
+    try
+    {
         size_t dataLength = 1;
         index1->loadAllData(nullptr, dataLength, *index2);
-    } catch (const std::exception &e) {}
-    try {
+    }
+    catch (const std::exception &e)
+    {
+    }
+    try
+    {
         size_t dataLength = 0;
         index1->loadAllData(testDataPtr.data(), dataLength, *index2);
-    } catch (const std::exception &e) {}
+    }
+    catch (const std::exception &e)
+    {
+    }
     // loadCodeBook only, 错误输入
-    try {
+    try
+    {
         size_t dataLength = 1;
         index1->loadCodeBookOnly(nullptr, dataLength);
-    } catch (const std::exception &e) {}
-    try {
+    }
+    catch (const std::exception &e)
+    {
+    }
+    try
+    {
         size_t dataLength = 0;
         index1->loadCodeBookOnly(testDataPtr.data(), dataLength);
-    } catch (const std::exception &e) {}
+    }
+    catch (const std::exception &e)
+    {
+    }
 }
