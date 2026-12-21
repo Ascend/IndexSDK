@@ -184,6 +184,11 @@ def get_config_path(work_dir=''):
     return os.path.join(work_dir, 'config')
 
 
+def parse_ivfsp_npu_type(npu_type):
+    """Resolve the IVFSP A3 shortcut without changing other generators."""
+    return "910_9382" if npu_type == "A3" else npu_type
+
+
 def get_soc_version_from_npu_type(npu_type):
     npu_type_soc_version_dict = {
         "310P": "Ascend310P3",
@@ -204,7 +209,7 @@ def get_soc_version_from_npu_type(npu_type):
     return npu_type_soc_version_dict[npu_type]
 
 
-def get_core_num_by_npu_type(core_num, npu_type):
+def get_core_num_by_npu_type(core_num, npu_type, *, require_match=False):
     # 设置默认的core num
     npu_type_core_num_dict = {
         "310P": 8,
@@ -218,7 +223,7 @@ def get_core_num_by_npu_type(core_num, npu_type):
         "910_9362": 40,
         "Ascend950PR": 56,
     }
-    if "--cores" in sys.argv:
+    if not require_match and "--cores" in sys.argv:
         if core_num not in npu_type_core_num_dict.values():
             raise RuntimeError("invalid core_num: %d" % core_num)
         return core_num
@@ -227,7 +232,10 @@ def get_core_num_by_npu_type(core_num, npu_type):
     if npu_type not in npu_type_core_num_dict:
         raise RuntimeError("input invalid npu_type, only support %s" % str_keys)
 
-    return npu_type_core_num_dict[npu_type]
+    expected = npu_type_core_num_dict[npu_type]
+    if require_match and core_num is not None and core_num != expected:
+        raise ValueError(f"--cores must be {expected} for {npu_type}, got {core_num}")
+    return expected
 
 
 def run_generate_model_task(args, map_args):

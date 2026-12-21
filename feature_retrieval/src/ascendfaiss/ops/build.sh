@@ -19,6 +19,7 @@ set -e
 if [ $# -lt 1 ] ; then
     echo "Usage:  bash build.sh NPU_TYPE"
     echo "  Examples:  bash build.sh 310P"
+    echo "             bash build.sh A3"
     exit 1
 fi
 build_target=$1
@@ -40,7 +41,12 @@ if [ ! "$PYTHON" ]; then
     export PYTHON=/usr/bin/python3
 fi
 
-if [ ! -d "${ASCEND_HOME}/${ASCEND_VERSION}/atc/include" ]; then
+ASCEND_TOOLKIT_PATH="${ASCEND_HOME}/${ASCEND_VERSION}"
+if [ -d "${ASCEND_TOOLKIT_PATH}/atc/include" ]; then
+    ASCEND_TENSOR_COMPILER_INCLUDE="${ASCEND_TOOLKIT_PATH}/atc/include"
+elif [ -d "${ASCEND_TOOLKIT_PATH}/include" ]; then
+    ASCEND_TENSOR_COMPILER_INCLUDE="${ASCEND_TOOLKIT_PATH}/include"
+else
     echo "Please set right ASCEND_HOME, now ASCEND_HOME=${ASCEND_HOME}"
     echo "Please set right ASCEND_VERSION, now ASCEND_VERSION=${ASCEND_VERSION}"
     echo "Usage: export ASCEND_HOME=\${driver/ascend-toolkit_install_path}"
@@ -48,10 +54,11 @@ if [ ! -d "${ASCEND_HOME}/${ASCEND_VERSION}/atc/include" ]; then
     exit 1
 fi
 
-echo "ASCEND_TOOLKIT_PATH: ${ASCEND_HOME}/${ASCEND_VERSION}"
+echo "ASCEND_TOOLKIT_PATH: ${ASCEND_TOOLKIT_PATH}"
 
-export ASCEND_TENSOR_COMPLIER_INCLUDE="${ASCEND_HOME}/${ASCEND_VERSION}/atc/include"
-export ASCEND_OPP_PATH="${ASCEND_HOME}/${ASCEND_VERSION}/opp"
+export ASCEND_TENSOR_COMPLIER_INCLUDE="${ASCEND_TENSOR_COMPILER_INCLUDE}"
+export ASCEND_HOME_PATH="${ASCEND_TOOLKIT_PATH}"
+export ASCEND_OPP_PATH="${ASCEND_TOOLKIT_PATH}/opp"
 export PROJECT_PATH="$(pwd)"
 
 echo "ops build_target=${build_target}"
@@ -62,7 +69,7 @@ fi
 
 mkdir -p  $PROJECT_PATH/build_out
 cd $PROJECT_PATH/build_out
-cmake .. -DCMAKE_CXX_COMPILER=g++ -DNPU_TYPE=${build_target}
+cmake .. -DCMAKE_CXX_COMPILER=g++ -DNPU_TYPE=${build_target} -DASCEND_TOOLKIT_PATH="${ASCEND_TOOLKIT_PATH}"
 make -j
 
 if [ $? -ne 0 ]; then

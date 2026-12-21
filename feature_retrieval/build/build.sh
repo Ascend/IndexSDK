@@ -29,6 +29,25 @@ readonly DISK_SEARCH_HOME="${PROJECT_ROOT_FOLDER}"/secondparty/disksearch
 readonly OCK_HOME="${PROJECT_ROOT_FOLDER}"/secondparty
 readonly BUILD_FAISS_HOME="${FAISS_HOME:-/usr/local/faiss/faiss1.10.0}"
 readonly BUILD_FEATURE_RETRIEVAL_OPS="${BUILD_FEATURE_RETRIEVAL_OPS:-ON}"
+# Include A3 explicitly with BUILD_FEATURE_RETRIEVAL_NPU_TYPES="310P 910B A3".
+read -r -a package_targets <<< "${BUILD_FEATURE_RETRIEVAL_NPU_TYPES:-310P 910B}"
+if (( ${#package_targets[@]} == 0 )); then
+    echo "No packaging target specified" >&2
+    exit 1
+fi
+declare -A seen_targets=()
+for target in "${package_targets[@]}"; do
+    case "${target}" in
+        310P|910B|A3) ;;
+        *) echo "Unsupported packaging target: ${target}" >&2; exit 1 ;;
+    esac
+    if [[ -n "${seen_targets[${target}]:-}" ]]; then
+        echo "Duplicate packaging target: ${target}" >&2
+        exit 1
+    fi
+    seen_targets[${target}]=1
+done
+readonly ASCEND_TOOLKIT_PATH="${ASCEND_TOOLKIT_PATH:-/usr/local/Ascend/ascend-toolkit/latest}"
 readonly VERSION=$(sed -n 's/^version:[[:space:]]*//p' "${PROJECT_ROOT_FOLDER}"/../../ci/config/config.ini)
 readonly ARCH="$(uname -m)"
 OP_PROTO_TARGET_OUT_DIR="${PROJECT_SRC_PATH}/ops/build/makepkg/packages/vendors/mxIndex/op_proto/"
@@ -215,8 +234,9 @@ cp_ivfsp_ops_ini()
                 "${PROJECT_SRC_PATH}"/ops/tbe/impl/"${ivfsp_tbe_impl_file}"
         done
 
-        ivfsp_aicpu_files=(topk_ivfsp_l1.ini topk_multisearch_ivf.ini topk_spsq.ini topk_multisearch_ivf_v2.ini \
-            topk_ivf_sp.ini transdata_raw_sp.ini transdata_shaped_sp.ini vec_l2sqr_sp.ini)
+        # The A2/A3 kernels are built into mxindex, so retain their local INI
+        # files and only import operators provided by ascendsearch.
+        ivfsp_aicpu_files=(topk_multisearch_ivf.ini topk_spsq.ini transdata_raw_sp.ini)
         for ivfsp_aicpu_file in ${ivfsp_aicpu_files[@]}
         do
             cp "${DEFAULT_IVFSP_HOME_WITH_NPU_TYPE}"/ops/cpukernel/op_info_cfg/aicpu_kernel/"${ivfsp_aicpu_file}" \
@@ -286,13 +306,22 @@ build_ops_for_npu_type()
     mkdir -p "${ops_build_dir}" "${stage_root}"
     cp -a "${PROJECT_SRC_PATH}/ops" "${ops_src_dir}"
     rm -rf "${ops_src_dir}"/build*
+    local ivfsp_aicpu_impl="${PROJECT_ROOT_FOLDER}/../ivfsp_utils/src/ops_IVFSP/cpukernel/impl"
+    local ivfsp_aicpu_kernel
+    for ivfsp_aicpu_kernel in topk_ivf_sp topk_ivfsp_l1 topk_multisearch_ivf_v2 \
+        transdata_shaped_sp vec_l2sqr_sp; do
+        cp "${ivfsp_aicpu_impl}/${ivfsp_aicpu_kernel}_cpu_kernel.cpp" \
+            "${ivfsp_aicpu_impl}/${ivfsp_aicpu_kernel}_cpu_kernel.h" \
+            "${ops_src_dir}/cpukernel/impl/"
+    done
     cp -a "${PROJECT_ZIP_PATH}/feature_retrieval" "${stage_root}/"
     mkdir -p "${stage_pkg_dir}/ops"
     rm -f "${stage_pkg_dir}/ops/"*.run
 
     cp_ivfsp_opsso_with_npu_type "${npu_device_type}" "${ops_build_dir}" || true
     cmake -S "${ops_src_dir}" -B "${ops_build_dir}" \
-        -DNPU_TYPE="${npu_device_type}" -DASCEND_SEARCH="${build_ascend_search}"
+        -DNPU_TYPE="${npu_device_type}" -DASCEND_SEARCH="${build_ascend_search}" \
+        -DASCEND_TOOLKIT_PATH="${ASCEND_TOOLKIT_PATH}"
     make -C "${ops_build_dir}" -j
     cp "${ops_build_dir}"/*.run "${stage_pkg_dir}/ops"
     make_zip_src_from_stage "${stage_root}" "${RELEASE_PKG_NAME}-${npu_device_type}"
@@ -302,31 +331,36 @@ build_ops_for_npu_type()
 
 build_ops()
 {
-    local pid_310p
-    local pid_910b
     local build_failed=0
+    local npu_device_type
+    local pids=""
+    local pid
 
     cp_mix_ops_project
-    build_ops_for_npu_type 310P &
-    pid_310p=$!
-    build_ops_for_npu_type 910B &
-    pid_910b=$!
+    for npu_device_type in "${package_targets[@]}"; do
+        build_ops_for_npu_type "${npu_device_type}" &
+        pids="${pids} $!"
+    done
 
-    wait "${pid_310p}" || build_failed=1
-    wait "${pid_910b}" || build_failed=1
+    for pid in ${pids}; do
+        wait "${pid}" || build_failed=1
+    done
 
-    rm -rf "${PROJECT_ZIP_PATH}"/stage_310P "${PROJECT_ZIP_PATH}"/stage_910B
-    rm -rf "${PROJECT_SRC_PATH}"/ops_src_310P "${PROJECT_SRC_PATH}"/ops_src_910B
     if [ "${build_failed}" -ne 0 ]; then
         error "build ops failed."
         exit 1
     fi
+    for npu_device_type in "${package_targets[@]}"; do
+        rm -rf "${PROJECT_ZIP_PATH}/stage_${npu_device_type}" "${PROJECT_SRC_PATH}/ops_src_${npu_device_type}"
+    done
 }
 
 package_without_ops()
 {
-    make_zip_src ${RELEASE_PKG_NAME}-310P
-    make_zip_src ${RELEASE_PKG_NAME}-910B
+    local npu_device_type
+    for npu_device_type in "${package_targets[@]}"; do
+        make_zip_src "${RELEASE_PKG_NAME}-${npu_device_type}"
+    done
 }
 
 install_ock()

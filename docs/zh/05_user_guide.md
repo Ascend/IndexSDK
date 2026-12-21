@@ -143,7 +143,7 @@
 
 |算法（API参考）|算法使用场景|需要生成的算子|样例链接|
 |--|--|--|--|
-|[AscendIndexIVFSP](./api/02_approximate_retrieval.md#ascendindexivfsp)|<li>特征类型：FP32</li><li>特征维度：64, 128, 256, 512, 768</li><li>距离类型：L2</li><li>计算精度：中</li><li>Device内存占用：低（压缩特征）</li><li>适应场景：适用于亿级底库（大库容），对性能要求较高，对精度损失有容忍的近似检索场景。</li><li>仅支持<term>Atlas 推理系列产品</term></li>|<li>IVFSP业务算子</li><li>IVFSP AICPU算子</li><li>IVFSP训练算子（仅在需要通过训练生成码本文件时才使用到）</li><br>请参见[IVFSP](#ivfsp)。|<a href="https://gitcode.com/Ascend/mindsdk-referenceapps/blob/master/IndexSDK/TestAscendIndexIVFSP.cpp">链接</a>|
+|[AscendIndexIVFSP](./api/02_approximate_retrieval.md#ascendindexivfsp)|<li>特征类型：FP32</li><li>特征维度：64, 128, 256, 512, 768</li><li>距离类型：L2</li><li>计算精度：中</li><li>Device内存占用：低（压缩特征）</li><li>适应场景：适用于亿级底库（大库容），对性能要求较高，对精度损失有容忍的近似检索场景。</li><li>支持<term>Atlas 推理系列产品</term>、<term>Atlas A2 推理系列产品</term>和<term>Atlas A3 推理系列产品</term></li>|<li>IVFSP业务算子</li><li>IVFSP AICPU算子</li><li>IVFSP训练算子（仅在需要通过训练生成码本文件时才使用到）</li><br>请参见[IVFSP](#ivfsp)。|<a href="https://gitcode.com/Ascend/mindsdk-referenceapps/blob/master/IndexSDK/TestAscendIndexIVFSP.cpp">链接</a>|
 |[AscendIndexIVFSQ](./api/02_approximate_retrieval.md#ascendindexivfsq)|<li>特征类型：FP32</li><li>特征维度：64, 128, 256, 384, 512</li><li>距离类型：L2和IP</li><li>计算精度：中</li><li>Device内存占用：较低（量化为int8）</li><li>适应场景：IVFSQ算法作为性能-精度调节器，适用于对精度损失有容忍，但是对性能要求比较高的场景。</li>|<li>[IVFSQ8](#ivfsq8)</li><li>[AICPU](#aicpu)</li><li>[FlatAT](#flatat)（仅在参数useKmeansPP设置为true的时候需要生成FlatAT算子）</li>|<a href="https://gitcode.com/Ascend/mindsdk-referenceapps/blob/master/IndexSDK/TestAscendIndexIVFSQ.cpp">链接</a>|
 |[AscendIndexIVFSQT](./api/02_approximate_retrieval.md#ascendindexivfsqt)|<li>特征类型：FP32</li><li>特征维度：256</li><li>距离类型：IP</li><li>计算精度：中</li><li>Device内存占用：低（量化和降维）</li><li>适应场景：AscendIndexIVFSQT包含降维算法的三级检索IVFSQ算法，适用于亿级底库（大库容），对性能要求较高，对精度损失有容忍的近似检索场景。</li>|<li>[IVFSQT](#ivfsqt)</li><li>[FlatAT](#flatat)</li><li>[AICPU](#aicpu)</li><li>[FlatInt8AT](#flatint8at)（在Atlas 推理系列产品上时需要生成）</li>|<a href="https://gitcode.com/Ascend/mindsdk-referenceapps/blob/master/IndexSDK/TestAscendIndexIVFSQT.cpp">链接</a>|
 |[AscendIndexBinaryFlat](./api/02_approximate_retrieval.md#ascendindexbinaryflat)|<li>特征类型：uint8二值化特征</li><li>特征维度：256, 512, 1024</li><li>距离类型：Hamming和IP</li><li>计算精度：高</li><li>Device内存占用：低</li><li>适应场景：AscendIndexBinaryFlat类继承自Faiss的IndexBinary类，用于二值化特征检索。对内存占用要求较低，性能要求较高的场景。</li><li>支持Atlas 推理系列产品、Atlas A2 推理系列产品和Atlas A3 推理系列产品</li>|<li>[BinaryFlat](#binaryflat)</li><li>[AICPU](#aicpu)</li>|<a href="https://gitcode.com/Ascend/mindsdk-referenceapps/blob/master/IndexSDK/TestAscendIndexBinaryFlat.cpp">链接</a>|
@@ -601,7 +601,7 @@
 
 #### IVFSP<a name="ZH-CN_TOPIC_0000001635696757"></a>
 
-IVFSP检索当前支持硬件形态“910B4”，涉及以下几种类型的模型文件生成：
+IVFSP检索支持<term>Atlas 推理系列产品</term>、<term>Atlas A2 推理系列产品</term>和<term>Atlas A3 推理系列产品</term>，涉及以下几种类型的模型文件生成：
 
 - ivfsp\_generate\_model.py：IVFSP业务算子模型文件生成，具体请参见[IVFSP业务算子模型文件生成](#section11272703813)。
 - ivfsp\_aicpu\_generate\_model.py：IVFSP AICPU算子模型文件生成，具体请参见[IVFSP AICPU算子模型文件生成](#section10476137113814)。
@@ -612,12 +612,13 @@ IVFSP检索当前支持硬件形态“910B4”，涉及以下几种类型的模�
 <a name="table4331184817108"></a>
 <table><tbody><tr id="row1433117485104"><th class="firstcol" valign="top" width="14.580000000000002%" id="mcps1.1.3.1.1"><p id="p733211482108"><a name="p733211482108"></a><a name="p733211482108"></a>用法</p>
 </th>
-<td class="cellrowborder" valign="top" width="85.42%" headers="mcps1.1.3.1.1 "><p id="p828815402278"><a name="p828815402278"></a><a name="p828815402278"></a>python3 ivfsp_generate_model.py --cores &lt;core_num&gt; -d &lt;dim&gt; -nonzero_num &lt;low_dim&gt; -nlist &lt;k&gt; -handle_batch &lt;handle_batch&gt; -code_num &lt;code_num&gt; -p &lt;process_id&gt; --pool &lt;pool_size&gt;</p>
+<td class="cellrowborder" valign="top" width="85.42%" headers="mcps1.1.3.1.1 "><p id="p828815402278"><a name="p828815402278"></a><a name="p828815402278"></a>python3 ivfsp_generate_model.py --cores &lt;core_num&gt; -t &lt;npu_type&gt; -d &lt;dim&gt; -nonzero_num &lt;low_dim&gt; -nlist &lt;k&gt; -handle_batch &lt;handle_batch&gt; -code_num &lt;code_num&gt; -p &lt;process_id&gt; --pool &lt;pool_size&gt;</p>
 </td>
 </tr>
 <tr id="row2033244801010"><th class="firstcol" valign="top" width="14.580000000000002%" id="mcps1.1.3.2.1"><p id="p4332164821010"><a name="p4332164821010"></a><a name="p4332164821010"></a>参数名称</p>
 </th>
 <td class="cellrowborder" valign="top" width="85.42%" headers="mcps1.1.3.2.1 "><p id="p472394917248"><a name="p472394917248"></a><a name="p472394917248"></a>&lt;core_num&gt;：AI Core的个数，默认值为“8”，无需设置。</p>
+<p>&lt;npu_type&gt;：硬件形态。支持310P、Atlas A2和Atlas A3推理系列产品，默认值为“310P”。A2可设置为910B1、910B2、910B3或910B4；A3可设置为910_{NPU Name}。A3别名固定对应48核的Ascend910_9382，910_9372、910_9362等40核变体必须指定完整NPU类型。</p>
 <p id="p19724949202417"><a name="p19724949202417"></a><a name="p19724949202417"></a>&lt;dim&gt;：特征向量维度，默认值为“256”。</p>
 <p id="p472484911241"><a name="p472484911241"></a><a name="p472484911241"></a>&lt;low_dim&gt;：特征向量压缩后非零维度个数，默认值为“32”。</p>
 <p id="p1572494913240"><a name="p1572494913240"></a><a name="p1572494913240"></a>&lt;k&gt;：簇聚类中心个数。与<a href="#section51314823813">IVFSP训练算子模型文件生成</a>中的&lt;k&gt;保持一致，默认值为“1024”。</p>
@@ -625,6 +626,7 @@ IVFSP检索当前支持硬件形态“910B4”，涉及以下几种类型的模�
 <p id="p1272411499246"><a name="p1272411499246"></a><a name="p1272411499246"></a>&lt;code_num&gt;：检索时每次下发计算的每个桶的最大样本数量，若桶太大，程序会自动根据code_num将桶拆成多次算子下发计算距离。与<a href="#section51314823813">IVFSP训练算子模型文件生成</a>中的&lt;codebook_batch_size&gt;保持一致，默认值为“32768”。</p>
 <p id="p5724134992412"><a name="p5724134992412"></a><a name="p5724134992412"></a>&lt;process_id&gt;：批量生成算子多进程调度的进程ID，默认值为<span class="parmvalue" id="parmvalue12408135012357"><a name="parmvalue12408135012357"></a><a name="parmvalue12408135012357"></a>“0”</span>，无需设置。</p>
 <p id="p1626301617420"><a name="p1626301617420"></a><a name="p1626301617420"></a>&lt;pool_size&gt;：批量生成算子多进程调度的进程池大小，默认值为“16”。</p>
+<p id="p_train_code_num_ivfsp"><a name="p_train_code_num_ivfsp"></a><a name="p_train_code_num_ivfsp"></a>--train-code-num：可选参数，码本训练时每桶使用的特征数量，默认与&lt;code_num&gt;一致。</p>
 <p id="p11852192143213"><a name="p11852192143213"></a><a name="p11852192143213"></a>--help | -h：查询帮助信息。</p>
 </td>
 </tr>
@@ -646,12 +648,13 @@ IVFSP检索当前支持硬件形态“910B4”，涉及以下几种类型的模�
 <a name="table1844216303913"></a>
 <table><tbody><tr id="row124438353916"><th class="firstcol" valign="top" width="14.580000000000002%" id="mcps1.1.3.1.1"><p id="p1944314323914"><a name="p1944314323914"></a><a name="p1944314323914"></a>用法</p>
 </th>
-<td class="cellrowborder" valign="top" width="85.42%" headers="mcps1.1.3.1.1 "><p id="p164439315396"><a name="p164439315396"></a><a name="p164439315396"></a>python3 ivfsp_aicpu_generate_model.py --cores &lt;core_num&gt; -p &lt;process_id&gt;</p>
+<td class="cellrowborder" valign="top" width="85.42%" headers="mcps1.1.3.1.1 "><p id="p164439315396"><a name="p164439315396"></a><a name="p164439315396"></a>python3 ivfsp_aicpu_generate_model.py --cores &lt;core_num&gt; -t &lt;npu_type&gt; -p &lt;process_id&gt;</p>
 </td>
 </tr>
 <tr id="row1344373183918"><th class="firstcol" valign="top" width="14.580000000000002%" id="mcps1.1.3.2.1"><p id="p244314363910"><a name="p244314363910"></a><a name="p244314363910"></a>参数名称</p>
 </th>
 <td class="cellrowborder" valign="top" width="85.42%" headers="mcps1.1.3.2.1 "><p id="p11745153613262"><a name="p11745153613262"></a><a name="p11745153613262"></a>&lt;core_num&gt;：AI Core的个数，默认值为“8”，无需设置。</p>
+<p>&lt;npu_type&gt;：硬件形态，取值方法与IVFSP业务算子一致，默认值为“310P”。</p>
 <p id="p13745113617269"><a name="p13745113617269"></a><a name="p13745113617269"></a>&lt;process_id&gt;：批量生成算子多进程调度的进程ID，默认值为<span class="parmvalue" id="parmvalue1134717100258"><a name="parmvalue1134717100258"></a><a name="parmvalue1134717100258"></a>“0”</span>，无需设置。</p>
 <p id="p31671221377"><a name="p31671221377"></a><a name="p31671221377"></a>--help | -h：查询帮助信息。</p>
 </td>
@@ -669,12 +672,13 @@ IVFSP检索当前支持硬件形态“910B4”，涉及以下几种类型的模�
 <a name="table142311552394"></a>
 <table><tbody><tr id="row12231105113915"><th class="firstcol" valign="top" width="14.580000000000002%" id="mcps1.1.3.1.1"><p id="p62311050394"><a name="p62311050394"></a><a name="p62311050394"></a>用法</p>
 </th>
-<td class="cellrowborder" valign="top" width="85.42%" headers="mcps1.1.3.1.1 "><p id="p192321351392"><a name="p192321351392"></a><a name="p192321351392"></a>python3 ivfsp_generate_pyacl_model.py --cores &lt;core_num&gt; -d &lt;dim&gt; -nonzero_num &lt;low_dim&gt; -nlist &lt;k&gt; -batch_size &lt;batch_size&gt; -code_num &lt;codebook_batch_size&gt; -p &lt;process_id&gt;</p>
+<td class="cellrowborder" valign="top" width="85.42%" headers="mcps1.1.3.1.1 "><p id="p192321351392"><a name="p192321351392"></a><a name="p192321351392"></a>python3 ivfsp_generate_pyacl_model.py --cores &lt;core_num&gt; -t &lt;npu_type&gt; -d &lt;dim&gt; -nonzero_num &lt;low_dim&gt; -nlist &lt;k&gt; -batch_size &lt;batch_size&gt; -code_num &lt;codebook_batch_size&gt; -p &lt;process_id&gt;</p>
 </td>
 </tr>
 <tr id="row723219523911"><th class="firstcol" valign="top" width="14.580000000000002%" id="mcps1.1.3.2.1"><p id="p1023265163915"><a name="p1023265163915"></a><a name="p1023265163915"></a>参数名称</p>
 </th>
 <td class="cellrowborder" valign="top" width="85.42%" headers="mcps1.1.3.2.1 "><p id="p27921438102719"><a name="p27921438102719"></a><a name="p27921438102719"></a>&lt;core_num&gt;：AI Core的个数，默认值为“8”，无需设置。</p>
+<p>&lt;npu_type&gt;：硬件形态，取值方法与IVFSP业务算子一致，默认值为“310P”。</p>
 <p id="p19792438182711"><a name="p19792438182711"></a><a name="p19792438182711"></a>&lt;dim&gt;：特征向量维度，默认值为“256”。</p>
 <p id="p0792163819273"><a name="p0792163819273"></a><a name="p0792163819273"></a>&lt;low_dim&gt;：特征向量压缩后非零维度个数，默认值为“32”。</p>
 <p id="p20792133842718"><a name="p20792133842718"></a><a name="p20792133842718"></a>&lt;k&gt;：簇聚类中心个数。与<a href="#section11272703813">IVFSP业务算子模型文件生成</a>中的&lt;k&gt;保持一致，默认值为“1024”。</p>
@@ -1148,7 +1152,7 @@ Index SDK提供两种训练脚本方式：
 <a name="table48723587152"></a>
 <table><tbody><tr id="row4899125881510"><th class="firstcol" valign="top" width="13.63%" id="mcps1.1.3.1.1"><p id="p1089905812153"><a name="p1089905812153"></a><a name="p1089905812153"></a>命令参考</p>
 </th>
-<td class="cellrowborder" valign="top" width="86.37%" headers="mcps1.1.3.1.1 "><p id="p989945810152"><a name="p989945810152"></a><a name="p989945810152"></a>python3 ivfsp_train_codebook.py --dim &lt;dim&gt; --nonzero_num &lt;nonzero_num&gt; --nlist &lt;nlist&gt; --num_iter &lt;num_iter&gt; --device &lt;device&gt; --batch_size &lt;batch_size&gt; --code_num &lt;code_num&gt; --ratio &lt;ratio&gt; --learn_data_path &lt;learn_data_path&gt; --codebook_output_dir &lt;codebook_output_dir&gt; --train_model_dir &lt;train_model_dir&gt;</p>
+<td class="cellrowborder" valign="top" width="86.37%" headers="mcps1.1.3.1.1 "><p id="p989945810152"><a name="p989945810152"></a><a name="p989945810152"></a>python3 ivfsp_train_codebook.py --dim &lt;dim&gt; --nonzero_num &lt;nonzero_num&gt; --nlist &lt;nlist&gt; --num_iter &lt;num_iter&gt; --device &lt;device&gt; --npu_type &lt;npu_type&gt; --batch_size &lt;batch_size&gt; --code_num &lt;code_num&gt; --ratio &lt;ratio&gt; --learn_data_path &lt;learn_data_path&gt; --codebook_output_dir &lt;codebook_output_dir&gt; --train_model_dir &lt;train_model_dir&gt;</p>
 </td>
 </tr>
 <tr id="row13899195817158"><th class="firstcol" valign="top" width="13.63%" id="mcps1.1.3.2.1"><p id="p198995588156"><a name="p198995588156"></a><a name="p198995588156"></a>参数名称</p>
@@ -1158,6 +1162,7 @@ Index SDK提供两种训练脚本方式：
 <p id="p689915891520"><a name="p689915891520"></a><a name="p689915891520"></a>&lt;nlist&gt;：簇聚类中心个数。与IVFSP训练算子模型文件生成的&lt;k&gt;保持一致，要求大于0。</p>
 <p id="p089935861513"><a name="p089935861513"></a><a name="p089935861513"></a>&lt;num_iter&gt;：训练迭代次数参数，默认为20。迭代次数设置过大，会导致训练时长增加，要求大于0。</p>
 <p id="p68991758111519"><a name="p68991758111519"></a><a name="p68991758111519"></a>&lt;device&gt;：设备逻辑ID，在指定的Device上执行训练，默认值为“0”。</p>
+<p id="p1291513092026"><a name="p1291513092026"></a><a name="p1291513092026"></a>&lt;npu_type&gt;：NPU类型，需要与生成IVFSP训练算子模型文件时使用的&lt;npu_type&gt;保持一致，默认值为“310P”。</p>
 <p id="p089915814155"><a name="p089915814155"></a><a name="p089915814155"></a>&lt;batch_size&gt;：训练时以batch_size大小执行训练。与IVFSP训练算子模型文件生成的&lt;batch_size&gt;保持一致，要求大于0，小于等于32768，默认值为<span class="parmvalue" id="parmvalue17103111818276"><a name="parmvalue17103111818276"></a><a name="parmvalue17103111818276"></a>“32768”</span>。</p>
 <p id="p9899195814150"><a name="p9899195814150"></a><a name="p9899195814150"></a>&lt;code_num&gt;：每次最大按code_num样本数量操作码本，必须为2的幂次。与IVFSP训练算子模型文件生成的&lt;codebook_batch_size&gt;保持一致，要求大于0，小于等于32768，默认值为<span class="parmvalue" id="parmvalue13486113643711"><a name="parmvalue13486113643711"></a><a name="parmvalue13486113643711"></a>“32768”</span>。</p>
 <p id="p168991358141520"><a name="p168991358141520"></a><a name="p168991358141520"></a>&lt;ratio&gt;：训练用原始样本的采样率，0 &lt; ratio ≤ 1.0，默认为1.0。</p>
