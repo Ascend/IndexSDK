@@ -33,7 +33,7 @@ AscendIndexIVFSQT类，包含降维算法的三级近似检索IVFSQ算法，需�
 <tr><td width="140" align="center" valign="middle">输入</td><td valign="middle"><strong><code>int dimIn</code></strong>：AscendIndexIVFSQT管理的一组原始特征向量的维度。<br><strong><code>int dimOut</code></strong>：AscendIndexIVFSQT管理的一组降维目标特征向量的维度。<br><strong><code>int nlist</code></strong>：聚类中心的个数，与算子生成脚本中的“coarse_centroid_num”参数对应。<br><strong><code>faiss::ScalarQuantizer::QuantizerType qtype</code></strong>：AscendIndexIVFSQT的量化器类型。<br><strong><code>faiss::MetricType metric</code></strong>：AscendIndex在执行特征向量相似度检索的时候使用的距离度量类型。<br><strong><code>AscendIndexIVFSQTConfig config</code></strong>：Device侧资源配置。</td></tr>
 <tr><td width="140" align="center" valign="middle">输出</td><td valign="middle">无</td></tr>
 <tr><td width="140" align="center" valign="middle">返回值</td><td valign="middle">无</td></tr>
-<tr><td width="140" align="center" valign="middle">约束说明</td><td valign="middle">● dimIn ∈ {256}。<br>● dimOut ∈ {32, 64, 128}。<br>● nlist ∈ {1024, 2048, 4096, 8192, 16384, 32768}。<br>● qtype = ScalarQuantizer::QuantizerType::QT_8bit，当前仅支持“ScalarQuantizer::QuantizerType::QT_8bit”量化器类型。<br>● metric = faiss::MetricType::METRIC_INNER_PRODUCT（当前仅支持 “faiss::MetricType::METRIC_INNER_PRODUCT”。</td></tr>
+<tr><td width="140" align="center" valign="middle">约束说明</td><td valign="middle">● dimIn ∈ {256}。<br>● dimOut ∈ {32, 64, 128}。<br>● nlist ∈ {1024, 2048, 4096, 8192, 16384, 32768}。<br>● qtype = ScalarQuantizer::QuantizerType::QT_8bit，当前仅支持“ScalarQuantizer::QuantizerType::QT_8bit”量化器类型。<br>● metric = faiss::MetricType::METRIC_INNER_PRODUCT（当前仅支持“faiss::MetricType::METRIC_INNER_PRODUCT”）。</td></tr>
 </tbody></table>
 
 <a name="table68594118203"></a>

@@ -202,7 +202,7 @@ AscendIndexBinaryFlat类继承自Faiss的IndexBinary类，用于二值化特征�
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>void search(idx_t n, const float *x, idx_t k, float *distances, idx_t *labels) const;</code></strong></td></tr>
-<tr><td width="140" align="center" valign="middle">功能描述</td><td valign="middle">特征向量查询接口，根据输入的特征向量返回最相似的“k”条特征的ID和对应距离。用于入库特征为二进制特征，检索特征为float类型的检索方式。</td></tr>
+<tr><td width="140" align="center" valign="middle">功能描述</td><td valign="middle">特征向量查询接口，根据输入的特征向量返回最相似的“k”条特征的ID和对应距离，用于入库特征为二进制特征，检索特征为float类型的检索方式。</td></tr>
 <tr><td width="140" align="center" valign="middle">输入</td><td valign="middle"><strong><code>idx_t n</code></strong>：查询向量个数。<br><strong><code>const float *x</code></strong>：查询向量。<br><strong><code>idx_t k</code></strong>：需要返回的最相似的结果个数。</td></tr>
 <tr><td width="140" align="center" valign="middle">输出</td><td valign="middle"><strong><code>float *distances</code></strong>：查询向量与距离最近的前“k”个向量间的距离值。<br><strong><code>idx_t *labels</code></strong>：“k”个最近向量的ID。</td></tr>
 <tr><td width="140" align="center" valign="middle">返回值</td><td valign="middle">无</td></tr>

@@ -14,7 +14,7 @@ AscendIndexIVFRaBitQ需要使用对应的AscendIndexIVFRaBitQConfig执行对应�
 <tr><td align="center" valign="middle">refineAlpha</td><td width="80" align="center" valign="middle">float</td><td valign="middle">精排相关参数，检索时原本需要检索前k个，需要精排则检索前k * refineAlpha个，再从中取topk。<br>该值默认为2，设置得越大，召回率越高，检索效率越低。</td></tr>
 </tbody></table>
 
-## AscendIndexIVFRaBitQConfig<a name="section6579185362314"></a>
+## AscendIndexIVFRaBitQConfig接口<a name="section6579185362314"></a>
 
 >**说明：**
 >AscendIndexIVFRaBitQConfig继承于[AscendIndexIVFConfig](../02_approximate_retrieval/04_AscendIndexIVFConfig.md#ascendindexivfconfig)。

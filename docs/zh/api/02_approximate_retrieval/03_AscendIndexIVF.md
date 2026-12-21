@@ -70,7 +70,7 @@ AscendIndexIVF作为特征检索组件中的采用IVF的Index的基类，为特�
 <tr><td width="140" align="center" valign="middle">输入</td><td valign="middle"><strong><code>faiss::IndexIVF* index</code></strong>：CPU侧Index资源。</td></tr>
 <tr><td width="140" align="center" valign="middle">输出</td><td valign="middle">无</td></tr>
 <tr><td width="140" align="center" valign="middle">返回值</td><td valign="middle">无</td></tr>
-<tr><td width="140" align="center" valign="middle">约束说明</td><td valign="middle">“index”需要为合法有效的CPU Index指针，Index占用的资源由用户释放内存。</td></tr>
+<tr><td width="140" align="center" valign="middle">约束说明</td><td valign="middle">“index”需要为合法有效的CPU Index指针，Index占用的资源由用户释放。</td></tr>
 </tbody></table>
 
 ## getNumLists接口<a name="ZH-CN_TOPIC_0000001506614893"></a>

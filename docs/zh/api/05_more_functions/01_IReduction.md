@@ -14,7 +14,7 @@ IReduction是特征检索组件中降维方法的统一接口，目前支持**PC
 <tr><td width="140" align="center" valign="middle">输入</td><td valign="middle"><strong><code>std::string typeName</code></strong>：降维算法参数，可选{&quot;NN&quot;, &quot;PCAR&quot;}。<br><strong><code>ReductionConfig &amp;config</code></strong>：降维参数。</td></tr>
 <tr><td width="140" align="center" valign="middle">输出</td><td valign="middle">无</td></tr>
 <tr><td width="140" align="center" valign="middle">返回值</td><td valign="middle"><strong><code>IReduction *CreateReduction</code></strong>：创建的具体降维实例。</td></tr>
-<tr><td width="140" align="center" valign="middle">约束说明</td><td valign="middle">目前仅支持使用NN、PCAR两种降维参数，使用其他参数降维会抛异常。<br>使用完毕该实例后请注意delete此指针，释放对应的空间。</td></tr>
+<tr><td width="140" align="center" valign="middle">约束说明</td><td valign="middle">目前仅支持使用NN、PCAR两种降维算法，使用其他参数降维会抛异常。<br>使用完毕该实例后请注意delete此指针，释放对应的空间。</td></tr>
 </tbody></table>
 
 ## reduce接口<a name="ZH-CN_TOPIC_0000001456375280"></a>

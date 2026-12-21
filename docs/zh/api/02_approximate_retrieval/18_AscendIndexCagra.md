@@ -2,9 +2,9 @@
 
 ## 功能介绍<a name="ZH-CN_TOPIC_0000002544797645"></a>
 
-AscendIndexCagra在单张Ascend 950PR系列设备上完成FP32/L2构图和RaBitQ近似最近邻检索。调用统一Init后，Train或Add完成全量构图、底库装载及量化，Search自动完成本次查询量化并检索，无需单独创建Builder。
+AscendIndexCagra在单台Ascend 950PR系列设备上完成FP32/L2构图和RaBitQ近似最近邻检索。调用统一Init后，Train或Add完成全量构图、底库装载及量化，Search自动完成本次查询量化并检索，无需单独创建Builder。
 
-构图配置统一使用AscendIndexCagraConfig。已建库的图可通过GetKnnGraph读取，或通过SaveGraphToFile写入文件。原有外部图Init、Add和手动量化接保持兼容。
+构图配置统一使用AscendIndexCagraConfig。已建库的图可通过GetKnnGraph读取，或通过SaveGraphToFile写入文件。原有外部图Init、Add和手动量化接口保持兼容。
 
 ## 单Index接口
 
@@ -101,7 +101,7 @@ if (ret != 0) return ret;
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>APP_ERROR Add(const uint32_t* graph, const uint32_t* hash, const float* data);</code></strong></td></tr>
 <tr><td width="140" align="center" valign="middle">功能描述</td><td valign="middle">向Index中添加近邻图和底库特征数据。</td></tr>
-<tr><td width="140" align="center" valign="middle">输入</td><td valign="middle"><strong><code>const uint32_t* graph</code></strong>：近邻图数据，大小为dataNum * graph_degree。<br><strong><code>const uint32_t* hash</code></strong>：兼容保留参数，必须非空；当前实现不读取其内容。访问位图由SDK内部分配，每次查询由kernel清零；不能通过本参数预置访问标记或过滤条件。<br><strong><code>const float* data</code></strong>：底库特征向量数据，大小为dataNum * dim。</td></tr>
+<tr><td width="140" align="center" valign="middle">输入</td><td valign="middle"><strong><code>const uint32_t* graph</code></strong>：近邻图数据，大小为dataNum * graph_degree。<br><strong><code>const uint32_t* hash</code></strong>：兼容保留参数，必须非空；当前实现不读取其内容。访问位图由SDK内部分配，每次查询由Kernel清零；不能通过本参数预置访问标记或过滤条件。<br><strong><code>const float* data</code></strong>：底库特征向量数据，大小为dataNum * dim。</td></tr>
 <tr><td width="140" align="center" valign="middle">输出</td><td valign="middle">无</td></tr>
 <tr><td width="140" align="center" valign="middle">返回值</td><td valign="middle"><strong><code>APP_ERROR</code></strong>：返回0表示成功，非0表示失败。</td></tr>
 <tr><td width="140" align="center" valign="middle">约束说明</td><td valign="middle">调用Add前必须先调用Init。</td></tr>
@@ -111,7 +111,7 @@ if (ret != 0) return ret;
 
 设N=dataNum、D=dim、G=graphDegree。主要持久设备缓冲估算为：FP32底库 `4ND` 字节、近邻图 `4NG` 字节、底库量化编码 `N×(6×ceil(D/8)+16)` 字节，以及visited位图 `64×ceil(N/32)×4` 字节。量化编码在统一接口Train/Add阶段或兼容接口QuantizeData阶段建立。
 
-N=1000000时visited约8MB；N=1000000000时约8GB（7.45GiB）。Init的数值上限不代表设备可容纳该规模，调用方还须考虑查询缓冲、workspace和临时分配的峰值占用，按实际可用内存确定底库规模。
+N=1000000时visited约8MB；N=1000000000时约8GB（7.45GiB）。Init的数值上限不代表设备可容纳该规模，调用方还需考虑查询缓冲、workspace和临时分配的峰值占用，按实际可用内存确定底库规模。
 
 ## QuantizeData接口<a name="ZH-CN_TOPIC_0000002513317667"></a>
 
@@ -152,8 +152,8 @@ N=1000000时visited约8MB；N=1000000000时约8GB（7.45GiB）。Init的数值�
 <tr><td width="140" align="center" valign="middle">约束说明</td><td valign="middle">● 调用 Search 前必须先调用 Init、Add 和 QuantizeData。<br>● 使用最近一次QuantizeData或QuantizeQueries生成的查询缓存，queryData的内容和顺序须与缓存对应。n不得超过最近量化的查询数；检索子集时使用该批次的前 n 条查询。<br>● topK应与Init时设置的topK一致。<br>● n∈(0, 4096]。<br>● topK∈{32,64,128,256,512,1024}，topK ≤ dataNum。</td></tr>
 </tbody></table>
 
-同一底库处理多个查询批次时，首次执行 `Init → Add → QuantizeData → Search`，
-后续每批执行 `QuantizeQueries → Search`。完整查询耗时包含当前批次的 `QuantizeQueries` 和 `Search`；
+同一底库处理多个查询批次时，首次执行 `Init → Add → QuantizeData → Search`，后续每批执行 `QuantizeQueries → Search`。
+完整查询耗时包含当前批次的 `QuantizeQueries` 和 `Search`。
 底库量化在首次准备时完成。
 
 检索 TopK 支持32、64、128、256、512、1024，且不得超过dataNum。内部候选容量为不小于max(64,TopK)的最小2的幂，容量64/128/256使用bitonic，512/1024使用radix。量化距离保持不变，不进行FP32重排。兼容接口的Init和Search保持固定TopK；统一接口允许Search按次指定TopK，均须有匹配topK属性的OM。更新后须重新编译Host库、安装算子包并重新生成检索OM。

@@ -2,7 +2,7 @@
 
 AscendIndexBinaryFlat需要使用对应的AscendIndexBinaryFlatConfig执行对应资源的初始化，配置执行检索过程中的硬件资源“devices”和预置的内存池大小“resources”。
 
-- AscendIndexBinaryFlat仅支持单个昇腾AI处理器的<term>Atlas推理系列产品</term>，依赖AICPU算子和BinaryFlat算子，请参考[自定义算子介绍](../../05_user_guide.md#自定义算子介绍)生成对应算子。
+- AscendIndexBinaryFlat仅支持单个昇腾AI处理器的<term>Atlas推理系列产品</term>，依赖AI CPU算子和BinaryFlat算子，请参考[自定义算子介绍](../../05_user_guide.md#自定义算子介绍)生成对应算子。
 - AscendIndexBinaryFlat仅支持标准态部署方式。
 
 **成员介绍<a name="section1372191465013"></a>**

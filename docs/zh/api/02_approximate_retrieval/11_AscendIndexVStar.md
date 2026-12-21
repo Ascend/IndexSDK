@@ -2,11 +2,11 @@
 
 ## 功能介绍<a name="ZH-CN_TOPIC_0000002044510693"></a>
 
-昇腾自研向量检索算法，为用户提供昇腾侧高维大底库近似检索能力。使用自研矩阵近似策略，压缩特征向量后存底库，最后使用自研检索策略在底库中检索得到topK个最近似向量结果。
+昇腾自研向量检索算法，为用户提供昇腾侧高维大底库近似检索能力。使用自研矩阵近似策略，压缩特征向量后存入底库，最后使用自研检索策略在底库中检索得到topK个最近似向量结果。
 
 存入底库的向量以及各个接口的query向量均需为归一化的float浮点数类型。
 
-不支持多线程并发调用，因此在多线程的场景中需要用户在使用前加锁，否则检索接口可能导致异常。并且不支持不同线程间共享一个Device。
+不支持多线程并发调用，因此在多线程的场景中需要用户在使用前加锁，否则检索接口可能导致异常，并且不支持不同线程间共享一个Device。
 
 此算法主要针对大底库场景的近似模糊搜索，相较暴力检索精度已有一定损失。在小底库场景，建议适当加大超参值，可改善精度损失问题。
 
@@ -36,7 +36,7 @@
 <tr><td width="140" align="center" valign="middle">输入</td><td valign="middle"><strong><code>const std::vector&lt;int&gt;&amp; deviceList</code></strong>：Device侧设备ID。<br><strong><code>bool verbose</code></strong>：是否开启“verbose”选项，开启后部分操作提供额外的打印提示。默认值为“false”。</td></tr>
 <tr><td width="140" align="center" valign="middle">输出</td><td valign="middle">无</td></tr>
 <tr><td width="140" align="center" valign="middle">返回值</td><td valign="middle">无</td></tr>
-<tr><td width="140" align="center" valign="middle">约束说明</td><td valign="middle">● “deviceList”需要为合法有效的设备ID，当前仅支持一个device设备。<br>● 使用此构造函数创建Index实例后，需要先调用“LoadIndex”加载事先落盘后的Index实例，然后再进行其他操作。</td></tr>
+<tr><td width="140" align="center" valign="middle">约束说明</td><td valign="middle">● “deviceList”需要为合法有效的设备ID，当前仅支持一个Device设备。<br>● 使用此构造函数创建Index实例后，需要先调用“LoadIndex”加载事先落盘后的Index实例，然后再进行其他操作。</td></tr>
 </tbody></table>
 
 <a name="table8937623141615"></a>
@@ -221,7 +221,7 @@
 <tr><td width="140" align="center" valign="middle">输入</td><td valign="middle"><strong><code>std::vector&lt;AscendIndexVStar*&gt;&amp; indexes</code></strong>：待执行检索的多个index。<br><strong><code>const AscendIndexSearchParams&amp; params</code></strong>：检索参数，具体请参见<a href="./13_AscendIndexMixSearchParams.md#ascendindexsearchparams接口">AscendIndexSearchParams</a>。<br><strong><code>size_t n</code></strong>：查询的特征向量的条数。<br><strong><code>std::vector&lt;float&gt;&amp; queryData</code></strong>：特征向量数据。<br><strong><code>int topK</code></strong>：需要返回的最相似的结果个数。<br><strong><code>const std::vector&lt;uint8_t&gt;&amp; mask</code></strong>：特征底库掩码。<br><strong><code>bool merge</code></strong>：是否需要合并多个Index上执行检索的结果。</td></tr>
 <tr><td width="140" align="center" valign="middle">输出</td><td valign="middle"><strong><code>std::vector&lt;float&gt;&amp; dists</code></strong>：查询向量与距离最近的前“topK”个向量间的距离值。<br><strong><code>std::vector&lt;int64_t&gt;&amp; labels</code></strong>：查询的距离最近的前“topK”个向量的ID。</td></tr>
 <tr><td width="140" align="center" valign="middle">返回值</td><td valign="middle"><strong><code>APP_ERROR</code></strong>：调用返回状态，具体请参见<a href="../07_return_code_reference/01_return_code_reference.md">接口调用返回值参考</a>。</td></tr>
-<tr><td width="140" align="center" valign="middle">约束说明</td><td valign="middle">● n∈(0，10000]，需保证n * dim * sizeof(float)小于卡的剩余内存，否则可能内存不足导致检索失败。<br>● queryData：长度应该大于等于n*dim。<br>● topK∈(0, 4096]。<br>● dists、labels满足：当merge = true，长度应该大于等于n * topK。<br>● 当merge = false，长度应该大于等于indexes.size() * n * topK。<br>mask：长度应该大于等于n * ceil(ntotal_max/8)，其中ntotal_max为底库特征数量，为所有Index中最大的底库数量值。“indexes”需满足：0 &lt; indexes.size() ≤ 150</td></tr>
+<tr><td width="140" align="center" valign="middle">约束说明</td><td valign="middle">● n∈(0，10000]，需保证n * dim * sizeof(float)小于卡的剩余内存，否则可能内存不足导致检索失败。<br>● queryData：长度应该大于等于n*dim。<br>● topK∈(0, 4096]。<br>● dists、labels满足：当merge = true，长度应该大于等于n * topK。<br>● 当merge = false，长度应该大于等于indexes.size() * n * topK。<br>● mask：长度应该大于等于n * ceil(ntotal_max/8)，其中ntotal_max为底库特征数量，为所有Index中最大的底库数量值。“indexes”需满足：0 &lt; indexes.size() ≤ 150</td></tr>
 </tbody></table>
 
 ## SetHyperSearchParams接口<a name="ZH-CN_TOPIC_0000002044351693"></a>
@@ -234,7 +234,7 @@
 <tr><td width="140" align="center" valign="middle">输入</td><td valign="middle"><strong><code>const AscendIndexVstarHyperParams&amp; params</code></strong>：检索时超参，具体请见<a href="./13_AscendIndexMixSearchParams.md#ascendindexvstarhyperparams接口">AscendIndexVstarHyperParams</a>。</td></tr>
 <tr><td width="140" align="center" valign="middle">输出</td><td valign="middle">无</td></tr>
 <tr><td width="140" align="center" valign="middle">返回值</td><td valign="middle"><strong><code>APP_ERROR</code></strong>：调用返回状态，具体请参见<a href="../07_return_code_reference/01_return_code_reference.md">接口调用返回值参考</a>。</td></tr>
-<tr><td width="140" align="center" valign="middle">约束说明</td><td valign="middle">● nProbeL1∈(16，nListL1], nProbeL1 % 8 == 0<br>● nProbeL2∈(16, nProbeL1 * nList2], nProbeL2 % 8 == 0<br>● l3SegmentNum∈(100,5000], l3SegmentNum % 8 == 0</td></tr>
+<tr><td width="140" align="center" valign="middle">约束说明</td><td valign="middle">● nProbeL1∈(16, nListL1], nProbeL1 % 8 == 0<br>● nProbeL2∈(16, nProbeL1 * nList2], nProbeL2 % 8 == 0<br>● l3SegmentNum∈(100,5000], l3SegmentNum % 8 == 0</td></tr>
 </tbody></table>
 
 ## GetHyperSearchParams接口<a name="ZH-CN_TOPIC_0000002044510709"></a>
