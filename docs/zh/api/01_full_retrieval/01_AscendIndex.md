@@ -55,7 +55,7 @@ AscendIndex作为特征检索组件中的大部分检索的Index的基类，向�
 <tr><td width="140" align="center" valign="middle">输入</td><td valign="middle"><strong><code>idx_t n</code></strong>：待添加进底库的特征向量数量。<br><strong><code>const uint16_t *x</code></strong>：待添加进底库的特征向量。<br><strong><code>const idx_t *ids</code></strong>：待添加进底库的特征向量对应的ID。</td></tr>
 <tr><td width="140" align="center" valign="middle">输出</td><td valign="middle">无</td></tr>
 <tr><td width="140" align="center" valign="middle">返回值</td><td valign="middle">无</td></tr>
-<tr><td width="140" align="center" valign="middle">约束说明</td><td valign="middle">● 指针“x”的长度应该为dims * <strong><code>n</code></strong>，指针“ids”的长度应该为“n”，否则可能出现越界读写错误并引起程序崩溃。“n”的取值范围：0 &lt; n &lt; 1e9。<br>● 当filter开关<a href="./03_AscendIndexConfig.md#ZH-CN_TOPIC_0000001506414705">filterable</a>为“true”时，需要保证“ids”中的时间戳为正。“ids”（类型为uint64_t）中包含了timestamp（时间戳，类型为int32_t）和cid（camera id，类型为uint8_t），如下所示： <pre>-----| cid | timestamp | -----
+<tr><td width="140" align="center" valign="middle">约束说明</td><td valign="middle">● 指针“x”的长度应该为dims * <strong><code>n</code></strong>，指针“ids”的长度应该为“n”，否则可能出现越界读写错误并引起程序崩溃。“n”的取值范围：0 &lt; n &lt; 1e9。<br>● 当filter开关<a href="./03_AscendIndexConfig.md#ZH-CN_TOPIC_0000001506414705">filterable</a>为“true”时，需要保证“ids”中的时间戳为正。“ids”（类型为uint64_t）中包含了timestamp（时间戳，类型为int32_t）和cid（camera id，类型为uint8_t），如下所示：<pre>-----| cid | timestamp | -----
  14  |  8  |    32     |  10</pre></td></tr>
 </tbody></table>
 
@@ -107,7 +107,7 @@ AscendIndex作为特征检索组件中的大部分检索的Index的基类，向�
 <tr><td width="140" align="center" valign="middle">约束说明</td><td valign="middle">无</td></tr>
 </tbody></table>
 
-## operator= 接口<a name="ZH-CN_TOPIC_0000001506334661"></a>
+## operator=接口<a name="ZH-CN_TOPIC_0000001506334661"></a>
 
 <a name="table7235918388_5"></a>
 

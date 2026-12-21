@@ -13,7 +13,7 @@
 > [!NOTE]
 >
 >- 创建Index实例时传入的参数params，需根据实际情况设置其中的dim。
->- Index分为两种算法模式：KMode仅使用鲲鹏侧算法，AKMode昇腾加鲲鹏算法，在AKMode模式下需要提前生成对应算子。
+>- Index分为两种算法模式：KMode仅使用鲲鹏侧算法，AKMode使用昇腾加鲲鹏算法，在AKMode模式下需要提前生成对应算子。
 >- subSpaceDimlist应与码本训练时对应参数保持一致。
 
 ## AscendIndexGreat接口<a name="ZH-CN_TOPIC_0000002044829953"></a>
@@ -55,7 +55,7 @@
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>AscendIndexGreat(const AscendIndexGreat&amp;) = delete;</code></strong></td></tr>
-<tr><td width="140" align="center" valign="middle">功能描述</td><td valign="middle">声明此index拷贝构造函数为空，即不可拷贝类型。</td></tr>
+<tr><td width="140" align="center" valign="middle">功能描述</td><td valign="middle">声明此Index拷贝构造函数为空，即不可拷贝类型。</td></tr>
 <tr><td width="140" align="center" valign="middle">输入</td><td valign="middle"><strong><code>const AscendIndexGreat&amp;</code></strong>：常量AscendIndexGreat对象。</td></tr>
 <tr><td width="140" align="center" valign="middle">输出</td><td valign="middle">无</td></tr>
 <tr><td width="140" align="center" valign="middle">返回值</td><td valign="middle">无</td></tr>
@@ -157,7 +157,7 @@
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>APP_ERROR WriteIndex(const std::string&amp; aModeIndexPath, const std::string&amp; kModeIndexPath);</code></strong></td></tr>
 <tr><td width="140" align="center" valign="middle">功能描述</td><td valign="middle">将Index结构写入磁盘，写入磁盘的数据包括压缩降维后的特征向量和码本数据。</td></tr>
 <tr><td width="140" align="center" valign="middle">输入</td><td valign="middle">无</td></tr>
-<tr><td width="140" align="center" valign="middle">输出</td><td valign="middle">● const std::string&amp; aModeIndexPath：写入AMode索引的路径。<br>● const std::string&amp; kModeIndexPath：写入KMode索引的路径。</td></tr>
+<tr><td width="140" align="center" valign="middle">输出</td><td valign="middle">● const std::string&amp; aModeIndexPath：写入AKMode索引的路径。<br>● const std::string&amp; kModeIndexPath：写入KMode索引的路径。</td></tr>
 <tr><td width="140" align="center" valign="middle">返回值</td><td valign="middle"><strong><code>APP_ERROR</code></strong>：调用返回状态，具体请参见<a href="../07_return_code_reference/01_return_code_reference.md">接口调用返回值参考</a>。</td></tr>
 <tr><td width="140" align="center" valign="middle">约束说明</td><td valign="middle">用户需要保证“aModeIndexPath”和“kModeIndexPath”文件路径所在的目录存在，且执行用户对目录具有写权限。出于安全加固考虑，目录层级中不能含有软链接。</td></tr>
 </tbody></table>

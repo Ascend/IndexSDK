@@ -22,7 +22,7 @@
 
 ## ℹ️ 简介
 
-Index SDK是基于Faiss开发的昇腾NPU异构检索加速框架，针对高维空间中的海量数据，提供高性能的检索，采用与Faiss风格一致的C++语言，结合TBE，AscendC算子开发，支持ARM和x86_64平台。用户可以在此框架上实现面向应用场景的检索系统。
+Index SDK是基于Faiss开发的昇腾NPU异构检索加速框架，针对高维空间中的海量数据，提供高性能的检索，采用与Faiss风格一致的C++语言，结合TBE、Ascend C算子开发，支持ARM和x86_64平台。用户可以在此框架上实现面向应用场景的检索系统。
 
 <img src="./docs/zh/figures/full_view.svg" width="1200"/>
 

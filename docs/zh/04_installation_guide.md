@@ -116,7 +116,7 @@ Python 安装好后，pip 所需依赖名称、对应版本及获取建议请参
     cat /opt/OpenBLAS/lib/cmake/openblas/OpenBLASConfigVersion.cmake | grep 'PACKAGE_VERSION "'
     ```
 
-    如果正确显示软件的版本信息，则表示安装成功：
+    如果正确显示软件的版本信息，则表示安装成功。
 
 #### 安装 Faiss
 
@@ -287,7 +287,7 @@ unzip Ascend-cann-device-sdk_{version}_linux-{arch}.zip
 
     若显示如下信息，说明软件包已通过校验：
 
-    ```bash
+    ```output
     Verifying archive integrity...  100%   SHA256 checksums are OK. All good.
     ```
 
@@ -391,7 +391,7 @@ sed -i '38s/^\([[:space:]]*\)ASCEND_MINIOS_HOME/\1# ASCEND_MINIOS_HOME/' feature
 
 - 如需要，请先下载并安装 AscendMiniOS。
 
-在源码根目录（即 IndexSDK 工程根目录）执行以下命令编译：
+在源码根目录（即 Index SDK 工程根目录）执行以下命令编译：
 
 ```bash
 bash build/build.sh

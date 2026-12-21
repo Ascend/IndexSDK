@@ -30,7 +30,7 @@ export ASCEND_GLOBAL_LOG_LEVEL=1
 
 3：ERROR
 
-4：NULL，NULL级别。不输出日志。
+4：NULL，NULL级别，不输出日志。
 
 > [!NOTE]
 >
