@@ -72,7 +72,7 @@ AscendIndexSQ对输入向量执行Scalar Quantization。
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>void copyFrom(const faiss::IndexScalarQuantizer* index);</code></strong></td></tr>
 <tr><td width="140" align="center" valign="middle">功能描述</td><td valign="middle">AscendIndexSQ基于一个已有的“index”拷贝到Ascend，清空当前的AscendIndexSQ底库，并保持原有的AscendIndexSQ的Device侧资源配置。</td></tr>
-<tr><td width="140" align="center" valign="middle">输入</td><td valign="middle"><strong><code>const faiss::IndexScalarQuantizer* index</code></strong>：CPU侧index资源。</td></tr>
+<tr><td width="140" align="center" valign="middle">输入</td><td valign="middle"><strong><code>const faiss::IndexScalarQuantizer* index</code></strong>：CPU侧Index资源。</td></tr>
 <tr><td width="140" align="center" valign="middle">输出</td><td valign="middle">无</td></tr>
 <tr><td width="140" align="center" valign="middle">返回值</td><td valign="middle">无</td></tr>
 <tr><td width="140" align="center" valign="middle">约束说明</td><td valign="middle">“index”需要为合法有效的CPU Index指针，该Index的维度d参数取值范围为{64, 128, 256, 384, 512, 768}，底库向量总数的取值范围：0 ≤ n &lt; 1e9，metric_type参数取值为{faiss::MetricType::METRIC_L2, faiss::MetricType::METRIC_INNER_PRODUCT}，sq.qtype参数仅支持“ScalarQuantizer::QuantizerType::QT_8bit”。</td></tr>
@@ -152,7 +152,7 @@ AscendIndexSQ对输入向量执行Scalar Quantization。
 <tr><td width="140" align="center" valign="middle">约束说明</td><td valign="middle">“deviceId”需要为合法的设备ID。</td></tr>
 </tbody></table>
 
-## operator = 接口<a name="ZH-CN_TOPIC_0000001456375300"></a>
+## operator=接口<a name="ZH-CN_TOPIC_0000001456375300"></a>
 
 <a name="table7235918388_7"></a>
 
@@ -171,11 +171,11 @@ AscendIndexSQ对输入向量执行Scalar Quantization。
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>void search_with_filter(idx_t n, const float *x, idx_t k, float *distances, idx_t *labels, const void *filters) const;</code></strong></td></tr>
-<tr><td width="140" align="center" valign="middle">功能描述</td><td valign="middle">AscendIndexSQ的特征向量查询接口，根据输入的特征向量返回最相似的“k”条特征的ID。提供基于CID过滤的功能，“filters”为长度为n * 6的uint32_t数组，每6个uint32_t数值为一个filter。每个filter的前4个数字（128bit）表示对应的CID，后2个数字表示对应的时间戳左闭合的范围，即[x, y)。</td></tr>
+<tr><td width="140" align="center" valign="middle">功能描述</td><td valign="middle">AscendIndexSQ的特征向量查询接口，根据输入的特征向量返回最相似的“k”条特征的ID。提供基于CID过滤的功能，“filters”长度为n * 6的uint32_t数组，每6个uint32_t数值为一个filter。每个filter的前4个数字（128bit）表示对应的CID，后2个数字表示对应的时间戳左闭合的范围，即[x, y)。</td></tr>
 <tr><td width="140" align="center" valign="middle">输入</td><td valign="middle"><strong><code>idx_t n</code></strong>：查询的特征向量的条数。<br><strong><code>const float *x</code></strong>：特征向量数据。<br><strong><code>idx_t k</code></strong>：需要返回的最相似的结果个数。<br><strong><code>const void *filters</code></strong>：过滤条件。</td></tr>
 <tr><td width="140" align="center" valign="middle">输出</td><td valign="middle"><strong><code>float *distances</code></strong>：查询向量与距离最近的前“k”个向量间的距离值。<br><strong><code>idx_t *labels</code></strong>：查询的距离最近的前“k”个向量的ID。</td></tr>
 <tr><td width="140" align="center" valign="middle">返回值</td><td valign="middle">无</td></tr>
-<tr><td width="140" align="center" valign="middle">约束说明</td><td valign="middle">● 此处“n”的取值范围：0 &lt; n &lt; 1e9。<br>● 此处“k”通常不允许超过4096。<br>● 此处指针“x”需要为非空指针，且长度应该为dims * <strong><code>n</code></strong>，否则可能出现越界读写错误并引起程序崩溃。<br>● 此处指针“distances”/“labels”需要为非空指针，且长度应该为<strong><code>k</code></strong> * <strong><code>n</code></strong>，否则可能出现越界读写错误并引起程序崩溃。<br>● 此处指针“filters”需要为非空指针，且长度为n * 6的uint32_t的数组，否则可能出现越界读取的错误并引起程序崩溃。</td></tr>
+<tr><td width="140" align="center" valign="middle">约束说明</td><td valign="middle">● 此处“n”的取值范围：0 &lt; n &lt; 1e9。<br>● 此处“k”通常不允许超过4096。<br>● 此处指针“x”需要为非空指针，且长度应该为dims * <strong><code>n</code></strong>，否则可能出现越界读写错误并引起程序崩溃。<br>● 此处指针“distances”/“labels”需要为非空指针，且长度应该为<strong><code>k</code></strong> * <strong><code>n</code></strong>，否则可能出现越界读写错误并引起程序崩溃。<br>● 此处指针“filters”需要为非空指针，且长度为n * 6的uint32_t数组，否则可能出现越界读取的错误并引起程序崩溃。</td></tr>
 </tbody></table>
 
 ## search\_with\_masks接口<a name="ZH-CN_TOPIC_0000001456694932"></a>
@@ -188,7 +188,7 @@ AscendIndexSQ对输入向量执行Scalar Quantization。
 <tr><td width="140" align="center" valign="middle">输入</td><td valign="middle"><strong><code>idx_t n</code></strong>：查询的特征向量的条数。<br><strong><code>const float *x</code></strong>：特征向量数据。<br><strong><code>idx_t k</code></strong>：需要返回的最相似的结果个数。<br><strong><code>const void *mask</code></strong>：特征底库掩码。</td></tr>
 <tr><td width="140" align="center" valign="middle">输出</td><td valign="middle"><strong><code>float *distances</code></strong>：查询向量与距离最近的前“k”个向量间的距离值。<br><strong><code>idx_t *labels</code></strong>：查询的距离最近的前“k”个向量的ID。</td></tr>
 <tr><td width="140" align="center" valign="middle">返回值</td><td valign="middle">无</td></tr>
-<tr><td width="140" align="center" valign="middle">约束说明</td><td valign="middle">● 此处“n”的取值范围：0 &lt; n &lt; 1e9。<br>● 此处“k”通常不允许超过4096。<br>● 此处指针“x”需要为非空指针，且长度应该为dims * <strong><code>n</code></strong>，否则可能出现越界读写错误并引起程序崩溃。<br>● 此处指针“distances”/“labels”需要为非空指针，且长度应该为<strong><code>k</code></strong> * <strong><code>n</code></strong>，否则可能出现越界读写错误并引起程序崩溃。<br>● 此处指针“mask”需要为非空指针，且长度应该为n*ceil(ntotal/8)，否则可能出现越界读写错误并引起程序崩溃，其中ntotal为底库特征数量。<br>● mask是按照底库的顺序来设置的，如果调用此接口前有调用remove_ids删除特征向量，会导致底库特征顺序改变，请先通过调用getIdxMap接口获取底库特征的ID，进而设置mask。<br>● 使用该接口要求底库存储在一个device中，否则可能导致过滤结果有误。</td></tr>
+<tr><td width="140" align="center" valign="middle">约束说明</td><td valign="middle">● 此处“n”的取值范围：0 &lt; n &lt; 1e9。<br>● 此处“k”通常不允许超过4096。<br>● 此处指针“x”需要为非空指针，且长度应该为dims * <strong><code>n</code></strong>，否则可能出现越界读写错误并引起程序崩溃。<br>● 此处指针“distances”/“labels”需要为非空指针，且长度应该为<strong><code>k</code></strong> * <strong><code>n</code></strong>，否则可能出现越界读写错误并引起程序崩溃。<br>● 此处指针“mask”需要为非空指针，且长度应该为n*ceil(ntotal/8)，否则可能出现越界读写错误并引起程序崩溃，其中ntotal为底库特征数量。<br>● mask是按照底库的顺序来设置的，如果调用此接口前有调用remove_ids删除特征向量，会导致底库特征顺序改变，请先通过调用getIdxMap接口获取底库特征的ID，进而设置mask。<br>● 使用该接口要求底库存储在一个Device中，否则可能导致过滤结果有误。</td></tr>
 </tbody></table>
 
 ## train接口<a name="ZH-CN_TOPIC_0000001506414905"></a>

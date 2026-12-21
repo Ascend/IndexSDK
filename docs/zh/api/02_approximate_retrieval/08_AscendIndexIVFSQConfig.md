@@ -43,7 +43,7 @@ AscendIndexIVFSQ需要使用对应的AscendIndexIVFSQConfig执行对应资源的
 
 <table><tbody>
 <tr><td width="140" align="center" valign="middle">API定义</td><td valign="middle"><strong><code>inline void SetDefaultIVFSQConfig();</code></strong></td></tr>
-<tr><td width="140" align="center" valign="middle">功能描述</td><td valign="middle">执行默认的初始化，设置迭代数为16，每个centroids最多设置512个点。</td></tr>
+<tr><td width="140" align="center" valign="middle">功能描述</td><td valign="middle">执行默认的初始化，设置迭代数为16，每个centroid最多设置512个点。</td></tr>
 <tr><td width="140" align="center" valign="middle">输入</td><td valign="middle">无</td></tr>
 <tr><td width="140" align="center" valign="middle">输出</td><td valign="middle">无</td></tr>
 <tr><td width="140" align="center" valign="middle">返回值</td><td valign="middle">无</td></tr>

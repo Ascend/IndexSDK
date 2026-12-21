@@ -16,7 +16,7 @@
 
 ### Pull Request
 
-提交PR前，请先了解《[Pull Request (PR) 提交流程指南](https://gitcode.com/Ascend/community/blob/master/docs/contributor/pr-guide.md)》 和[PR最佳实践](#pr最佳实践)，掌握从Fork到提交、从代码审查到合并的完整PR流程，包括CI检查、标签要求和合并规范。
+提交PR前，请先了解《[Pull Request (PR) 提交流程指南](https://gitcode.com/Ascend/community/blob/master/docs/contributor/pr-guide.md)》和[PR最佳实践](#pr最佳实践)，掌握从Fork到提交、从代码审查到合并的完整PR流程，包括CI检查、标签要求和合并规范。
 
 ### Issue
 
@@ -47,7 +47,7 @@
 
 4. **代码开发**：
 
-   质量符合[开发规范](#dev-rule)和[安全编程指导](#sec-guide)。
+   代码质量须符合[开发规范](#dev-rule)和[安全编程指导](#sec-guide)。
 
 5. **开发构建验证**：
 
@@ -92,7 +92,7 @@
 
 自研代码仓
 
-| 分支类型 | 分支名规则 | 示例 | 说明 | tag名规则 | tag示例 |
+| 分支类型 | 分支名规则 | 示例 | 说明 | Tag名规则 | Tag示例 |
 | --- | --- | --- | --- | --- | --- |
 | 主干&开发 | master | - | 主干开发分支 | - | - |
 | release | release_v<版本号> | release_v26.1.0 | 正式版本开发分支 | v<版本号>[-beta.<序号>] | v26.1.0、v26.1.0-beta.1 |

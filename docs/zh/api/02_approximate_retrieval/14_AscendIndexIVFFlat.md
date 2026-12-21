@@ -41,7 +41,7 @@ AscendIndexIVFFlat利用IVF进行加速，是二级近似检索算法。当前�
 <tr><td width="140" align="center" valign="middle">约束说明</td><td valign="middle">无</td></tr>
 </tbody></table>
 
-## operate=接口<a name="ZH-CN_TOPIC_0000002484264062"></a>
+## operator=接口<a name="ZH-CN_TOPIC_0000002484264062"></a>
 
 <a name="table7235918388_3"></a>
 

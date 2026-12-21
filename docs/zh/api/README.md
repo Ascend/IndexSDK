@@ -26,7 +26,7 @@
 <tr><td><a href="./01_full_retrieval/09_AscendIndexFlatConfig.md#flat-shard-mode"><code>AscendIndexFlatConfig</code></a></td><td>修改</td><td>构造函数新增默认参数<code>bool isShard = true</code>及成员<code>shard</code>，false启用完整副本；多设备副本依赖已有<code>MX_INDEX_MULTITHREAD=1</code>开关。修改配置结构后需重新编译使用方。</td><td>26.3.0</td></tr>
 <tr><td valign="middle"><code>AscendIndexIVFConfig</code> / <code>AscendIndexIVFPQConfig</code></td><td width="100" align="center" valign="middle">修改</td><td valign="middle">将 large-nlist 训练相关字段（<code>trainSamplesPerList</code>、<code>maxTrainSamples</code>、<code>pqNiter</code>、<code>useDistributedCoarse</code>）从 <code>AscendIndexIVFConfig</code> 下沉到 <code>AscendIndexIVFPQConfig</code> 末尾，恢复派生 IVF config（IVFFlat / IVFSQ / IVFRaBitQ）的公开 POD 布局。Fixes #133。</td><td width="90" align="center" valign="middle">26.2.0</td></tr>
 <tr><td valign="middle">AscendIndexCluster的<a href="./01_full_retrieval/02_AscendIndexCluster.md#init接口">Init</a></td><td width="100" align="center" valign="middle">修改</td><td valign="middle">AscendIndexCluster算法Init接口resourceSize变量使用默认值128MB。</td><td width="90" align="center" valign="middle">6.0.RC2</td></tr>
-<tr><td valign="middle">AscendIndexBinaryFlat的AscendIndexBinaryFlat构造函数</td><td width="100" align="center" valign="middle">修改</td><td valign="middle">AscendIndexBinaryFlat构造函数新增参数usedFloat，用于设置入库为二进制、检索特征为float类型的检索方式（search接口）的性能提升。</td><td width="90" align="center" valign="middle">6.0.RC2</td></tr>
+<tr><td valign="middle">AscendIndexBinaryFlat的AscendIndexBinaryFlat构造函数</td><td width="100" align="center" valign="middle">修改</td><td valign="middle">AscendIndexBinaryFlat构造函数新增参数usedFloat，用于提升入库为二进制、检索特征为float类型的检索方式（search接口）的性能。</td><td width="90" align="center" valign="middle">6.0.RC2</td></tr>
 <tr><td valign="middle">AscendIndexBinaryFlat的<a href="./02_approximate_retrieval/01_AscendIndexBinaryFlat.md#search接口">search接口</a></td><td width="100" align="center" valign="middle">新增</td><td valign="middle">AscendIndexBinaryFlat新增入库特征为二进制特征，检索特征为float类型的检索方式。</td><td width="90" align="center" valign="middle">6.0.RC2</td></tr>
 <tr><td valign="middle">AscendIndexInt8Flat的<a href="./01_full_retrieval/07_AscendIndexInt8FlatConfig.md#ascendindexint8flatconfig">AscendIndexInt8FlatConfig</a>（表2）</td><td width="100" align="center" valign="middle">修改</td><td valign="middle">“resourceSize”配置的值不超过16 \* 1024MB（16 \* 1024 \* 1024 \* 1024 Byte）。</td><td width="90" align="center" valign="middle">6.0.RC3</td></tr>
 <tr><td valign="middle">AscendIndexInt8Flat的<a href="./01_full_retrieval/07_AscendIndexInt8FlatConfig.md#ascendindexint8flatconfig">AscendIndexInt8FlatConfig</a>（表3）</td><td width="100" align="center" valign="middle">修改</td><td valign="middle">“resourceSize”配置的值不超过16 \* 1024MB（16 \* 1024 \* 1024 \* 1024 Byte）。</td><td width="90" align="center" valign="middle">6.0.RC3</td></tr>
@@ -61,21 +61,21 @@
 
 检索接口调用的基本流程如[图1 检索接口调用的基本流程](#fig7270141171511)所示。
 
-**图 1**  检索接口调用的基本流程<a id="fig7270141171511"></a>
+**图 1** 检索接口调用的基本流程<a id="fig7270141171511"></a>
 
 ![检索接口基本调用流程示意图：构造Index后判断是否需要train，训练数据（若需），接着Add底库数，最后search检索数据再析构Index对象](../figures/8-3-2-2-图片编码接口调用流程.png)
 
 特征检索继承Faiss中的Index，并支持多种检索Index，提供建库、查询、删库等接口，对于各个对象间的继承关系如[图2 部分AscendIndexConfig间继承关系](#fig1028942114236)、[图3 部分AscendIndex间继承关系](#fig13557318153512)所示。
 
-**图 2**  部分AscendIndexConfig间继承关系<a id="fig1028942114236"></a>
+**图 2** 部分AscendIndexConfig间继承关系<a id="fig1028942114236"></a>
 ![AscendIndexConfig配置类继承关系图：AscendIndexIVFConfig、AscendIndexIVFPQConfig等配置类由公共基类派生并复用公共字段](../figures/部分AscendIndexConfig间继承关系.png "部分AscendIndexConfig间继承关系")
 
-**图 3**  部分AscendIndex间继承关系<a id="fig13557318153512"></a>
+**图 3** 部分AscendIndex间继承关系<a id="fig13557318153512"></a>
 ![AscendIndex子类继承关系图：AscendIndex继承Faiss的Index基类，AscendIndexFlat、AscendIndexIVF等检索类由此派生](../figures/部分AscendIndex间继承关系.png "部分AscendIndex间继承关系")
 
 > [!NOTE]
 >
->- 由于部分特征检索的输入为指针类型的输入，请用户确保此类指针为合法值，以防止特征检索的运行过程中可能产生的越界读写等潜在风险和问题。此外，特征检索是助力昇腾AI处理器完成向量检索计算，因此输入的Device ID需要用户确保为合法值，否则可能因为连接设备侧失败导致功能失效。
+>- 由于部分特征检索的输入为指针类型的输入，请用户确保此类指针为合法值，以防止特征检索的运行过程中可能产生的越界读写等潜在风险和问题。此外，特征检索助力昇腾AI处理器完成向量检索计算，因此输入的Device ID需要用户确保为合法值，否则可能因为连接设备侧失败导致功能失效。
 >- [Faiss](https://github.com/facebookresearch/faiss)是在业界使用非常广泛的向量检索加速库，为了便于生态用户将向量检索聚类业务快速从CPU/GPU平台迁移到昇腾平台，昇腾平台众多算法的基类AscendIndex继承自faiss::Index类，faiss::Index类中d、ntotal等成员变量为public，在使用AscendIndex和AscendIndexInt8各子类过程中，请勿直接修改此类public成员变量。
 >- 本文档不再描述基类faiss::Index的成员函数和变量。
 >- 关于Config类中的resourceSize变量，其作用是预留特征检索过程存储中间结果的内存大小，单位为Byte，当底库特征较大（如超过300万）且查询请求数较大时需要调大，避免检索过程中因申请临时内存导致性能抖动（衰退），建议设置为1024 \* 1024 \* 1024Byte。
@@ -84,7 +84,7 @@
 
 ## 头文件列表说明<a name="ZH-CN_TOPIC_0000001698168801"></a>
 
-**表 1**  头文件列表
+**表 1** 头文件列表
 
 <table><tbody>
 <tr><td align="center" valign="middle"><strong>头文件名称</strong></td><td align="center" valign="middle"><strong>所在目录</strong></td><td align="center" valign="middle"><strong>用途</strong></td></tr>
@@ -120,4 +120,4 @@
 </tbody></table>
 
 > [!NOTE]
->$\{mxIndex\_install\_path\}表示Index SDK的安装路径。
+>${mxIndex_install_path}表示Index SDK的安装路径。

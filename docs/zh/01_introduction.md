@@ -33,7 +33,7 @@ Index SDK软件架构如[图1](#fig883164172512)所示，架构图中的关键�
 
 **图1** 软件架构<a id="fig883164172512"></a>
 
-![Index SDK软件架构分层图：含Index SDK API层、算法逻辑层、算子层，上层应用经API层调用检索与训练功能，底层通过ACL运行时库对接AI Core、AI CPU以及MEM资源](figures/软件架构.png "软件架构")
+![Index SDK软件架构分层图：上层应用经API层调用检索与训练功能，底层经ACL运行时库对接AI Core、AI CPU与MEM资源](figures/软件架构.png "软件架构")
 
 **表1** Index SDK模块介绍<a id="table3548152713258"></a>
 
@@ -62,7 +62,7 @@ Index SDK软件架构如[图1](#fig883164172512)所示，架构图中的关键�
 
 2. 确定检索类型与算法。
 
-    了解Index SDK支持的检索类型和每种检索类型包含的算法，包括各个算法的使用场景、需要生成的算子以及样例介绍。根据自身实际业务分析确定需要使用的检索类型和算法。可参见“[算法介绍](./05_user_guide.md#算法介绍)”。
+    了解Index SDK支持的检索类型和每种检索类型包含的算法，包括各个算法的使用场景、需要生成的算子以及样例介绍。根据自身实际业务分析确定需要使用的检索类型和算法，可参见“[算法介绍](./05_user_guide.md#算法介绍)”。
 
 3. 生成算子。
 
@@ -87,6 +87,6 @@ Index SDK软件架构如[图1](#fig883164172512)所示，架构图中的关键�
 <tr><td valign="middle" width="250">Atlas 200I SoC A1核心板</td><td valign="middle">● CentOS 7.6<br>● openEuler 20.03<br>● EulerOS 2.12</td></tr>
 <tr></tr>
 <tr><td valign="middle" width="450">Atlas A2推理系列产品 <br>说明：Atlas A2推理系列产品支持AscendIndexFlat算法、AscendIndexInt8Flat算法、AscendIndexTS-FlatIP算法、AscendIndexTS-Int8Cos算法、AscendIndexIVFFlat算法、AscendIndexIVFRaBitQ算法。</td><td valign="middle" width="250">Atlas 800I A2推理服务器</td><td valign="middle">● CentOS 7.6<br>● openEuler 20.03<br>● openEuler 22.03<br>● openEuler 24.03<br>● Ubuntu 18.04<br>● Ubuntu 20.04<br>● Ubuntu 24.04<br>● EulerOS 2.12<br>● EulerOS 2.15<br>● UOS V20<br>● UOS V25<br>● KylinOS V10 SP3<br>● KylinOS V11<br>● BC-Linux_21.10 U4</td></tr>
-<tr><td valign="middle" width="450">Atlas A3推理系列产品<br>说明：当前支持AscendIndexFlat算法、AscendIndexTS-FlatIP算法、AscendIndexTS-Int8Cos算法、AscendIndexIVFFlat算法、AscendIndexIVFRaBitQ算法。</td><td valign="middle" width="250">Atlas 800I A3超节点服务器</td><td valign="middle">● Ubuntu 18.04<br>● CUlinux 3.0<br>● KylinOS V10 SP3 2403<br>● KylinOS V11<br>● CTyunOS 4<br>● UOS V25</td></tr>
+<tr><td valign="middle" width="450">Atlas A3推理系列产品<br>说明：当前支持AscendIndexFlat算法、AscendIndexTS-FlatIP算法、AscendIndexTS-Int8Cos算法、AscendIndexIVFFlat算法、AscendIndexIVFRaBitQ算法。</td><td valign="middle" width="250">Atlas 800I A3超节点服务器</td><td valign="middle">● Ubuntu 18.04<br>● CULinux 3.0<br>● KylinOS V10 SP3 2403<br>● KylinOS V11<br>● CTyunOS 4<br>● UOS V25</td></tr>
 <tr><td valign="middle" width="450">Ascend 950PR系列产品 <br>说明：当前支持AscendIndexFlat算法、AscendIndexInt8Flat算法、AscendIndexIVFFlat算法、AscendIndexIVFPQ算法、AscendIndexIVFRaBitQ算法、AscendIndexCagra算法。</td><td valign="middle" width="250">● Atlas 350加速卡<br>● Atlas 850超节点<br>● Atlas 650服务器</td><td valign="middle">● openEuler 24.03<br>● Ubuntu 22.04</td></tr>
 </tbody></table>
