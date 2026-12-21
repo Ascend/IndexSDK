@@ -16,12 +16,13 @@
  * -------------------------------------------------------------------------
  */
 
-
 #ifndef AICPU_KERNEL_SHARED_DEF_H
 #define AICPU_KERNEL_SHARED_DEF_H
 
-namespace aicpu {
-enum TopkFlatAttrIdx : int32_t {
+namespace aicpu
+{
+enum TopkFlatAttrIdx : int32_t
+{
     TOPK_FLAT_ATTR_ASC_IDX = 0,
     TOPK_FLAT_ATTR_K_IDX,
     TOPK_FLAT_ATTR_BURST_LEN_IDX,
@@ -34,14 +35,16 @@ enum TopkFlatAttrIdx : int32_t {
     TOPK_FLAT_ATTR_IDX_COUNT,
 };
 
-enum TopkIvfSpL1AttrIdx : int32_t {
+enum TopkIvfSpL1AttrIdx : int32_t
+{
     TOPK_IVFSP_L1_ATTR_ASC_IDX = 0,
     TOPK_IVFSP_L1_ATTR_K_IDX,
     TOPK_IVFSP_L1_ATTR_QUICK_HEAP,
     TOPK_IVFSP_L1_ATTR_IDX_COUNT,
 };
 
-enum TopkSpSqAttrIdx : int32_t {
+enum TopkSpSqAttrIdx : int32_t
+{
     TOPK_SPSQ_ATTR_ASC_IDX = 0,
     TOPK_SPSQ_ATTR_K_IDX,
     TOPK_SPSQ_ATTR_BURST_LEN_IDX,
@@ -56,8 +59,8 @@ enum TopkSpSqAttrIdx : int32_t {
     TOPK_SPSQ_ATTR_IDX_COUNT,
 };
 
-
-enum TopkIvfAttrIdx : int32_t {
+enum TopkIvfAttrIdx : int32_t
+{
     TOPK_IVF_ATTR_ASC_IDX = 0,
     TOPK_IVF_ATTR_K_IDX,
     TOPK_IVF_ATTR_BURST_LEN_IDX,
@@ -66,7 +69,18 @@ enum TopkIvfAttrIdx : int32_t {
     TOPK_IVF_ATTR_IDX_COUNT,
 };
 
-enum TopkMultisearchIvfAttrIdx : int32_t {
+enum TopkIvfSpAttrIdx : int32_t
+{
+    TOPK_IVF_SP_ATTR_ASC_IDX = 0,
+    TOPK_IVF_SP_ATTR_K_IDX,
+    TOPK_IVF_SP_ATTR_BURST_LEN_IDX,
+    TOPK_IVF_SP_ATTR_BLOCK_NUM_IDX,
+    TOPK_IVF_SP_ATTR_FLAG_NUM_IDX,
+    TOPK_IVF_SP_ATTR_IDX_COUNT,
+};
+
+enum TopkMultisearchIvfAttrIdx : int32_t
+{
     TOPK_MULTISEARCH_IVF_ATTR_ASC_IDX = 0,
     TOPK_MULTISEARCH_IVF_ATTR_K_IDX,
     TOPK_MULTISEARCH_IVF_ATTR_BURST_LEN_IDX,
@@ -77,23 +91,51 @@ enum TopkMultisearchIvfAttrIdx : int32_t {
     TOPK_MULTISEARCH_IVF_ATTR_IDX_COUNT,
 };
 
+enum TopkMultisearchIvfV2AttrIdx : int32_t
+{
+    TOPK_MULTISEARCH_IVF_V2_ATTR_ASC_IDX = 0,
+    TOPK_MULTISEARCH_IVF_V2_ATTR_K_IDX,
+    TOPK_MULTISEARCH_IVF_V2_ATTR_BURST_LEN_IDX,
+    TOPK_MULTISEARCH_IVF_V2_ATTR_BLOCK_NUM_IDX,
+    TOPK_MULTISEARCH_IVF_V2_ATTR_FLAG_NUM_IDX,
+    TOPK_MULTISEARCH_IVF_V2_ATTR_MAX_INDEX_NUM_IDX,
+    TOPK_MULTISEARCH_IVF_V2_ATTR_INDEX_NUM_IDX,
+    TOPK_MULTISEARCH_IVF_V2_ATTR_Q_IDX,
+    TOPK_MULTISEARCH_IVF_V2_ATTR_IDX_COUNT,
+};
 
-enum TransdataShapedAttrIdx : int32_t {
+enum TransdataShapedAttrIdx : int32_t
+{
     TRANSDATA_SHAPED_ATTR_NTOTAL_IDX = 0,
     TRANSDATA_SHAPED_ATTR_IDX_COUNT,
 };
 
-enum TransdataRawAttrIdx : int32_t {
+enum TransdataRawAttrIdx : int32_t
+{
     TRANSDATA_RAW_ATTR_OFFSET_IDX = 0,
     TRANSDATA_RAW_ATTR_IDX_COUNT,
 };
 
+enum TransdataShapedSpAttrIdx : int32_t
+{
+    TRANSDATA_SHAPED_SP_ATTR_NTOTAL_IDX = 0,
+    TRANSDATA_SHAPED_SP_ATTR_IDX_COUNT,
+};
 
-enum TakeCareOfVoidClusterAttrIdx : int32_t {
+// The standalone IVFSP project also builds the legacy raw transdata kernel;
+// feature_retrieval intentionally stages only the shaped variant.
+enum TransdataRawSpAttrIdx : int32_t
+{
+    TRANSDATA_RAW_SP_ATTR_OFFSET_IDX = 0,
+    TRANSDATA_RAW_SP_ATTR_IDX_COUNT,
+};
+
+enum TakeCareOfVoidClusterAttrIdx : int32_t
+{
     TAKE_CARE_OF_VOID_CLUSTER_K_IDX = 0,
     TAKE_CARE_OF_VOID_CLUSTER_N_IDX = 1,
     TAKE_CARE_OF_VOID_CLUSTER_IDX_COUNT,
 };
-} // namespace aicpu
+}  // namespace aicpu
 
 #endif
