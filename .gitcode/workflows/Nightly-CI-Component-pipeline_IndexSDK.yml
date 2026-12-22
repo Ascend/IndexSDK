@@ -1,9 +1,8 @@
 name: Nightly-CI-Component-pipeline_IndexSDK
 
 on:
-  workflow_dispatch: {}
   schedule:
-    - cron: '0 15 * * *'
+    - cron: '30 0 * * *'
 
 env:
   Version: "26.3.0"
