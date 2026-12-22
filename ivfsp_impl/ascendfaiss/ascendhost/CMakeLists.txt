@@ -68,6 +68,7 @@ SET(ASCENDFAISS_HOST_SRC
     ${RETRIEVAL_COMMON_DIR}/ascenddaemon/utils/MemorySpace.cpp
     ${RETRIEVAL_COMMON_DIR}/ascenddaemon/utils/TopkOp.cpp
     ${CMAKE_CURRENT_LIST_DIR}/../ascendhost/src/index_custom/IndexIVFSPSQL2Aicpu.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/../ascendhost/src/index_custom/IndexIVFSPSQL2AicpuCompact.cpp
     ${RETRIEVAL_COMMON_DIR}/ascendhost/src/rpc-local/AscendRpcLocal.cpp
     ${CMAKE_CURRENT_LIST_DIR}/../ascendhost/src/rpc-local/AscendRpcLocalIndexIVFSPSQ.cpp
     ${RETRIEVAL_COMMON_DIR}/common/threadpool/AscendThreadPool.cpp
