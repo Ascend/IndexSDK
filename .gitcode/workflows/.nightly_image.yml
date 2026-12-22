@@ -13,7 +13,7 @@ on:
 
 jobs:
   Image:
-    name: Build test image
+    name: Assemble Nightly test image
     permissions:
       repository: read
       id-token: write
@@ -78,7 +78,7 @@ jobs:
           audience: ${{ steps.image_login.outputs.audience }}
           agency_name: ${{ steps.image_login.outputs.agency_name }}
           duration_seconds: ${{ steps.image_login.outputs.duration_seconds }}
-      - name: Build image with remote BuildKit and verify architecture
+      - name: Assemble image with remote BuildKit and verify architecture
         run: bash .nightly/workflow/.gitcode/workflows/scripts/nightly_build_image.sh
       - name: Clean up temporary SWR credentials
         if: ${{ always() }}

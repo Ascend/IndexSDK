@@ -203,7 +203,7 @@ def context():
     )
     require(re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9._-]*', value['version']), 'Invalid version')
     require(
-        value['obs_prefix'] == f"obs://mindcluster/IndexSDK/actions_daily/{value['version']}/{value['run_key']}",
+        value['obs_prefix'] == f"obs://mindcluster/IndexSDK/daily/version/{value['version']}/{value['run_key']}",
         'OBS prefix differs from this run',
     )
     return value
