@@ -1,4 +1,4 @@
-name: Test-Nightly-CI-Component-pipeline_IndexSDK
+name: Nightly-CI-Component-pipeline_IndexSDK
 
 on:
   workflow_dispatch: {}
@@ -21,7 +21,7 @@ stages:
     name: Preparation
     jobs:
       Prepare:
-        name: Generate run metadata
+        name: 生成 Nightly 批次信息
         runs-on: [self-hosted, buildkitTest]
         outputs:
           image_tag: ${{ steps.timestamp.outputs.image_tag }}
@@ -36,7 +36,7 @@ stages:
               set -eu
               image_tag="$(TZ=Asia/Shanghai date +%Y%m%d%H%M%S)"
               run_key="${image_tag:0:8}.${ATOMGIT_RUN_NUMBER:?ATOMGIT_RUN_NUMBER is required}"
-              obs_prefix="obs://mindcluster/IndexSDK/actions_daily/${VERSION}/${run_key}"
+              obs_prefix="obs://mindcluster/IndexSDK/daily/version/${VERSION}/${run_key}"
               output_file="$(printenv ATOMGIT_OUTPUT)"
               printf 'image_tag=%s\nobs_prefix=%s\nrun_key=%s\n' "$image_tag" "$obs_prefix" "$run_key" >> "$output_file"
               printf 'Image tag: %s\nOBS prefix: %s\n' "$image_tag" "$obs_prefix"
@@ -45,7 +45,7 @@ stages:
     name: Build
     jobs:
       Build_X86:
-        name: Build (X86)
+        name: Build_X86
         uses: .gitcode/workflows/.nightly_build.yml
         with:
           ARCH: x86
@@ -57,7 +57,7 @@ stages:
           SOURCE_REF: master
           IMAGE: swr.cn-north-4.myhuaweicloud.com/ascend-mindx/mindx_x86:indexSDK_20260518
       Build_ARM:
-        name: Build (ARM)
+        name: Build_ARM
         uses: .gitcode/workflows/.nightly_build.yml
         with:
           ARCH: arm
@@ -73,7 +73,7 @@ stages:
     name: Image build
     jobs:
       Image:
-        name: Build test image
+        name: 镜像构建
         uses: .gitcode/workflows/.nightly_image.yml
         permissions:
           repository: read
@@ -87,7 +87,7 @@ stages:
     name: Smoke tests
     jobs:
       Smoke_1:
-        name: Test_nightlySmoke_910B
+        name: 冒烟测试 (910B)
         uses: .gitcode/workflows/.nightly_smoke.yml
         permissions:
           repository: read
@@ -106,7 +106,7 @@ stages:
           RUNNER_LABEL: k8s=public
           RUNNER_PLATFORM_LABEL: arch=x86
       Smoke_2:
-        name: Test_nightlySmoke_310P_202
+        name: 冒烟测试 (310P_202)
         uses: .gitcode/workflows/.nightly_smoke.yml
         permissions:
           repository: read
@@ -124,7 +124,7 @@ stages:
           RUNNER_LABEL: 310p=202
           RUNNER_PLATFORM_LABEL: os=ubuntu
       Smoke_3:
-        name: Test_nightlySmoke_310P_203
+        name: 冒烟测试 (310P_203)
         uses: .gitcode/workflows/.nightly_smoke.yml
         permissions:
           repository: read
@@ -146,5 +146,5 @@ stages:
     name: Artifact archive
     jobs:
       Archive:
-        name: Archive artifacts after smoke tests pass
+        name: 冒烟归档
         uses: .gitcode/workflows/.nightly_archive.yml

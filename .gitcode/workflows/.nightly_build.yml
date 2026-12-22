@@ -29,8 +29,8 @@ on:
 
 jobs:
   Build:
-    name: Build
-    runs-on: [self-hosted, "${{ inputs.ARCH }}", cpu=32]
+    name: Build_IndexSDK
+    runs-on: [self-hosted, version, "${{ inputs.ARCH }}", cpu=32]
     container:
       image: ${{ inputs.IMAGE }}
       options: --user root
@@ -62,7 +62,7 @@ jobs:
           git clone -b v2.7 --depth 1 -- https://gitee.com/sinojelly/mockcpp.git .nightly/work-build/IndexSDK/mockcpp
           git clone -b v1.1.16 --depth 1 -- https://gitee.com/openeuler/libboundscheck.git .nightly/work-build/IndexSDK/huawei_secure_c
           git clone -b release-1.11.0 --depth 1 -- https://gitcode.com/GitHub_Trending/go/googletest.git .nightly/work-build/IndexSDK/googletest
-      - name: 编译并整理本轮制品
+      - name: Build_compile_and_package
         id: package
         env:
           ARCH: ${{ inputs.ARCH }}

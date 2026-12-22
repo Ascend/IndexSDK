@@ -16,6 +16,7 @@ import os
 import shutil
 import sys
 import tempfile
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from zipfile import ZipFile
 
@@ -51,6 +52,7 @@ with tempfile.TemporaryDirectory(dir=destination) as temporary:
     if upload.exists():
         shutil.rmtree(upload)
     staged.replace(upload)
+archive_timestamp = datetime.now(timezone(timedelta(hours=8))).strftime('%Y%m%d%H%M%S')
 with Path(os.environ['ATOMGIT_OUTPUT']).open('a', encoding='utf-8') as output:
-    output.write(f"object_prefix=actions_version_snapshot/IndexSDK/{data['version']}/{data['run_key']}/\n")
+    output.write(f"object_prefix=version_snapshot/IndexSDK-{data['version']}-{archive_timestamp}/\n")
 PY

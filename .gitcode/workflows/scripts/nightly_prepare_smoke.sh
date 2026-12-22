@@ -16,7 +16,7 @@ const fs = require('fs');
 const { GROUP: group, VERSION: version, RUN_KEY: run, OBS_PREFIX: prefix, ARCH: arch, TESTCASE_CONFIG: config } = process.env;
 if (!['smoke1', 'smoke2', 'smoke3'].includes(group) || !['arm', 'x86'].includes(arch) ||
     !/^[0-9]{8}\.[0-9]+$/.test(run || '') || !/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(version || '') ||
-    prefix !== `obs://mindcluster/IndexSDK/actions_daily/${version}/${run}` || !fs.existsSync(config)) {
+    prefix !== `obs://mindcluster/IndexSDK/daily/version/${version}/${run}` || !fs.existsSync(config)) {
   throw new Error('Invalid smoke inputs');
 }
 const machine = arch === 'arm' ? 'aarch64' : 'x86_64';
