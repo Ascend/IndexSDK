@@ -48,6 +48,57 @@ const int ID_BLOCKS = 4;
 const int TS_SIZE = 8;
 const int BIT_OF_UINT16 = 16;
 const int MAX_MULTI_INDEX_BATCH = 32;
+
+APP_ERROR CopyMultiSearchChunkResults(int chunkBegin, int chunkSize, int n, int batchSize, int k,
+                                      AscendTensor<float16_t, DIMS_3> &outDists,
+                                      AscendTensor<int64_t, DIMS_3> &outIndices, float16_t *distances, idx_t *labels)
+{
+    const size_t resultElements = static_cast<size_t>(batchSize) * static_cast<size_t>(k);
+    const size_t resultBytes = resultElements * sizeof(float16_t);
+    const size_t labelBytes = resultElements * sizeof(idx_t);
+    aclError ret = ACL_SUCCESS;
+    if (chunkSize > 1 && batchSize == n)
+    {
+        const size_t resultOffset = static_cast<size_t>(chunkBegin) * resultElements;
+        ret = aclrtMemcpy(distances + resultOffset, resultBytes * static_cast<size_t>(chunkSize), outDists.data(),
+                          resultBytes * static_cast<size_t>(chunkSize), ACL_MEMCPY_DEVICE_TO_HOST);
+        APPERR_RETURN_IF_NOT_FMT(ret == ACL_SUCCESS, APP_ERR_INNER_ERROR, "Mem operator error %d", ret);
+        ret = aclrtMemcpy(labels + resultOffset, labelBytes * static_cast<size_t>(chunkSize), outIndices.data(),
+                          labelBytes * static_cast<size_t>(chunkSize), ACL_MEMCPY_DEVICE_TO_HOST);
+        APPERR_RETURN_IF_NOT_FMT(ret == ACL_SUCCESS, APP_ERR_INNER_ERROR, "Mem operator error %d", ret);
+    }
+    else if (chunkSize == 1)
+    {
+        const size_t resultOffset = static_cast<size_t>(chunkBegin) * static_cast<size_t>(n) * static_cast<size_t>(k);
+        ret =
+            aclrtMemcpy(distances + resultOffset, resultBytes, outDists.data(), resultBytes, ACL_MEMCPY_DEVICE_TO_HOST);
+        APPERR_RETURN_IF_NOT_FMT(ret == ACL_SUCCESS, APP_ERR_INNER_ERROR, "Mem operator error %d", ret);
+        ret = aclrtMemcpy(labels + resultOffset, labelBytes, outIndices.data(), labelBytes, ACL_MEMCPY_DEVICE_TO_HOST);
+        APPERR_RETURN_IF_NOT_FMT(ret == ACL_SUCCESS, APP_ERR_INNER_ERROR, "Mem operator error %d", ret);
+    }
+    else
+    {
+        std::vector<float16_t> chunkDists(static_cast<size_t>(chunkSize) * resultElements);
+        std::vector<idx_t> chunkLabels(static_cast<size_t>(chunkSize) * resultElements);
+        ret = aclrtMemcpy(chunkDists.data(), resultBytes * static_cast<size_t>(chunkSize), outDists.data(),
+                          resultBytes * static_cast<size_t>(chunkSize), ACL_MEMCPY_DEVICE_TO_HOST);
+        APPERR_RETURN_IF_NOT_FMT(ret == ACL_SUCCESS, APP_ERR_INNER_ERROR, "Mem operator error %d", ret);
+        ret = aclrtMemcpy(chunkLabels.data(), labelBytes * static_cast<size_t>(chunkSize), outIndices.data(),
+                          labelBytes * static_cast<size_t>(chunkSize), ACL_MEMCPY_DEVICE_TO_HOST);
+        APPERR_RETURN_IF_NOT_FMT(ret == ACL_SUCCESS, APP_ERR_INNER_ERROR, "Mem operator error %d", ret);
+        for (int localIndex = 0; localIndex < chunkSize; ++localIndex)
+        {
+            const size_t indexId = static_cast<size_t>(chunkBegin + localIndex);
+            const size_t resultOffset = indexId * static_cast<size_t>(n) * static_cast<size_t>(k);
+            std::copy_n(chunkDists.data() + static_cast<size_t>(localIndex) * resultElements, resultElements,
+                        distances + resultOffset);
+            std::copy_n(chunkLabels.data() + static_cast<size_t>(localIndex) * resultElements, resultElements,
+                        labels + resultOffset);
+        }
+    }
+    return APP_ERR_OK;
+}
+
 struct MultiSearchBufferSizes
 {
     uint32_t opFlagBytes;
@@ -70,6 +121,67 @@ bool CheckedProduct(std::initializer_list<size_t> factors, size_t &result)
         }
         result *= factor;
     }
+    return true;
+}
+
+bool CalculateMultiSearchBufferSizes(int n, int indexSize, int tiles, int maxScanSeg, int handleBatch,
+                                     MultiSearchBufferSizes &sizes)
+{
+    if (n <= 0 || indexSize <= 0 || tiles <= 0 || maxScanSeg <= 0 || handleBatch <= 0)
+    {
+        return false;
+    }
+
+    size_t entryCount = 0;
+    size_t opFlagBytes = 0;
+    size_t attrsBytes = 0;
+    size_t opSizeBytes = 0;
+    size_t normOffsetBytes = 0;
+    size_t codeBookOffsetBytes = 0;
+    size_t listOffsetBytes = 0;
+    size_t idsBytes = 0;
+    if (!CheckedProduct({static_cast<size_t>(n), static_cast<size_t>(indexSize), static_cast<size_t>(tiles),
+                         static_cast<size_t>(maxScanSeg), static_cast<size_t>(handleBatch)},
+                        entryCount) ||
+        !CheckedProduct({static_cast<size_t>(n), static_cast<size_t>(indexSize), static_cast<size_t>(tiles),
+                         static_cast<size_t>(maxScanSeg), static_cast<size_t>(SocUtils::GetIVFSPCoreNum()),
+                         static_cast<size_t>(FLAG_SIZE), sizeof(uint16_t)},
+                        opFlagBytes) ||
+        !CheckedProduct({static_cast<size_t>(aicpu::TOPK_MULTISEARCH_IVF_V2_ATTR_IDX_COUNT), sizeof(int64_t),
+                         static_cast<size_t>(n)},
+                        attrsBytes) ||
+        !CheckedProduct({entryCount, sizeof(uint32_t)}, opSizeBytes) ||
+        !CheckedProduct({entryCount, sizeof(uint64_t)}, normOffsetBytes) ||
+        !CheckedProduct({entryCount, sizeof(uint64_t)}, codeBookOffsetBytes) ||
+        !CheckedProduct({entryCount, sizeof(uint64_t)}, listOffsetBytes) ||
+        !CheckedProduct({entryCount, sizeof(idx_t)}, idsBytes))
+    {
+        return false;
+    }
+
+    size_t totalBytes = 0;
+    for (size_t bytes :
+         {opFlagBytes, attrsBytes, opSizeBytes, normOffsetBytes, codeBookOffsetBytes, listOffsetBytes, idsBytes})
+    {
+        if (totalBytes > std::numeric_limits<size_t>::max() - bytes)
+        {
+            return false;
+        }
+        totalBytes += bytes;
+    }
+
+    const size_t maxUint32 = std::numeric_limits<uint32_t>::max();
+    if (entryCount > static_cast<size_t>(std::numeric_limits<int>::max()) || totalBytes > maxUint32 ||
+        opFlagBytes > maxUint32 || attrsBytes > maxUint32 || opSizeBytes > maxUint32 || normOffsetBytes > maxUint32 ||
+        codeBookOffsetBytes > maxUint32 || listOffsetBytes > maxUint32 || idsBytes > maxUint32)
+    {
+        return false;
+    }
+
+    sizes = {static_cast<uint32_t>(opFlagBytes),         static_cast<uint32_t>(attrsBytes),
+             static_cast<uint32_t>(opSizeBytes),         static_cast<uint32_t>(normOffsetBytes),
+             static_cast<uint32_t>(codeBookOffsetBytes), static_cast<uint32_t>(listOffsetBytes),
+             static_cast<uint32_t>(totalBytes)};
     return true;
 }
 
@@ -778,24 +890,39 @@ APP_ERROR IndexIVFSPSQL2Aicpu::searchImpl(std::vector<Index *> indexes, int n, i
     // L1 topk op output: top nprobe dist and top nprobe label
     std::vector<int64_t> l1TopNprobeIndicesVec(batchSize * nprobe, 0);
     AscendTensor<int64_t, DIMS_2> l1TopNprobeIndicesHost(l1TopNprobeIndicesVec.data(), {batchSize, nprobe});
-    ret = searchImplL1(queries, l1TopNprobeIndicesHost);
+    AscendTensor<float16_t, DIMS_2> projection(mem, {batchSize, codebookNum * dim2}, stream);
+    ret = searchImplL1(queries, l1TopNprobeIndicesHost, projection);
     APPERR_RETURN_IF(ret, ret);
 
-    AscendTensor<float16_t, DIMS_3> outDists(mem, {indexSize, batchSize, k}, stream);
-    AscendTensor<int64_t, DIMS_3> outIndices(mem, {indexSize, batchSize, k}, stream);
-
-    ret = searchImplL2(indexes, queries, l1TopNprobeIndicesHost, outDists, outIndices);
-    for (int indexId = 0; indexId < indexSize; ++indexId)
+    for (int chunkBegin = 0; chunkBegin < indexSize; chunkBegin += MAX_MULTI_INDEX_BATCH)
     {
-        ret = aclrtMemcpy(distances + (size_t)indexId * (size_t)n * (size_t)k,
-                          (size_t)batchSize * (size_t)k * sizeof(float16_t), outDists[(size_t)indexId].data(),
-                          (size_t)batchSize * (size_t)k * sizeof(float16_t), ACL_MEMCPY_DEVICE_TO_HOST);
-        APPERR_RETURN_IF_NOT_FMT(ret == ACL_SUCCESS, APP_ERR_INNER_ERROR, "Mem operator error %d", ret);
+        int chunkSize = std::min(MAX_MULTI_INDEX_BATCH, indexSize - chunkBegin);
+        std::vector<Index *> chunkIndexes(indexes.begin() + chunkBegin, indexes.begin() + chunkBegin + chunkSize);
 
-        ret = aclrtMemcpy(labels + (size_t)indexId * (size_t)n * (size_t)k,
-                          (size_t)batchSize * (size_t)k * sizeof(idx_t), outIndices[(size_t)indexId].data(),
-                          (size_t)batchSize * (size_t)k * sizeof(idx_t), ACL_MEMCPY_DEVICE_TO_HOST);
-        APPERR_RETURN_IF_NOT_FMT(ret == ACL_SUCCESS, APP_ERR_INNER_ERROR, "Mem operator error %d", ret);
+        AscendTensor<float16_t, DIMS_3> outDists(mem, {chunkSize, batchSize, k}, stream);
+        AscendTensor<int64_t, DIMS_3> outIndices(mem, {chunkSize, batchSize, k}, stream);
+
+        if (faiss::ascendSearch::SocUtils::GetInstance().SupportsIVFSPBatchedAscendC() && batchSize > 4)
+        {
+            for (int localIndex = 0; localIndex < chunkSize; ++localIndex)
+            {
+                auto index = dynamic_cast<IndexIVFSPSQL2Aicpu *>(chunkIndexes[localIndex]);
+                APPERR_RETURN_IF_NOT_LOG(index != nullptr, APP_ERR_INVALID_PARAM,
+                                         "multi-index search requires IVFSP SQ L2 indexes");
+                AscendTensor<float16_t, DIMS_2> indexOutDists(outDists[localIndex].data(), {batchSize, k});
+                AscendTensor<int64_t, DIMS_2> indexOutIndices(outIndices[localIndex].data(), {batchSize, k});
+                ret = index->searchImplL2(queries, l1TopNprobeIndicesHost, projection, indexOutDists, indexOutIndices);
+                APPERR_RETURN_IF(ret, ret);
+            }
+        }
+        else
+        {
+            ret = searchImplL2(chunkIndexes, queries, l1TopNprobeIndicesHost, projection, outDists, outIndices);
+            APPERR_RETURN_IF(ret, ret);
+        }
+        ret = CopyMultiSearchChunkResults(chunkBegin, chunkSize, n, batchSize, k, outDists, outIndices, distances,
+                                          labels);
+        APPERR_RETURN_IF(ret, ret);
     }
 
     return APP_ERR_OK;
@@ -803,6 +930,7 @@ APP_ERROR IndexIVFSPSQL2Aicpu::searchImpl(std::vector<Index *> indexes, int n, i
 
 APP_ERROR IndexIVFSPSQL2Aicpu::searchImplL2(std::vector<Index *> indexes, AscendTensor<float16_t, DIMS_2> &queries,
                                             AscendTensor<int64_t, DIMS_2> &l1TopNprobeIndices,
+                                            AscendTensor<float16_t, DIMS_2> &projection,
                                             AscendTensor<float16_t, DIMS_3> &outDists,
                                             AscendTensor<int64_t, DIMS_3> &outIndices)
 {
@@ -812,13 +940,22 @@ APP_ERROR IndexIVFSPSQL2Aicpu::searchImplL2(std::vector<Index *> indexes, Ascend
     auto &mem = resources.getMemoryManager();
     int n = queries.getSize(0);
     int allMaxListLength = maxListLength;
+    uint8_t *commonListBase = nullptr;
 
+    // Device allocations share one VA; kernels reconstruct only real allocation addresses from this lowest origin.
     for (int indexId = 0; indexId < indexSize; ++indexId)
     {
         auto index = dynamic_cast<IndexIVFSPSQL2 *>(indexes[indexId]);
+        APPERR_RETURN_IF_NOT_LOG(index != nullptr, APP_ERR_INVALID_PARAM,
+                                 "multi-index search requires IVFSP SQ L2 indexes");
         if (allMaxListLength < index->maxListLength)
         {
             allMaxListLength = index->maxListLength;
+        }
+        if (commonListBase == nullptr ||
+            reinterpret_cast<uintptr_t>(index->pListBase) < reinterpret_cast<uintptr_t>(commonListBase))
+        {
+            commonListBase = index->pListBase;
         }
     }
 
@@ -826,32 +963,43 @@ APP_ERROR IndexIVFSPSQL2Aicpu::searchImplL2(std::vector<Index *> indexes, Ascend
     int tiles = utils::divUp(nprobe, handleBatch);
 
     // inputs of dist op
-    int mallocSize = n * indexSize * tiles * maxScanSeg * handleBatch;
+    MultiSearchBufferSizes bufferSizes{};
+    APPERR_RETURN_IF_NOT_LOG(CalculateMultiSearchBufferSizes(n, indexSize, tiles, maxScanSeg, handleBatch, bufferSizes),
+                             APP_ERR_INVALID_PARAM, "multi-index search metadata is too large");
     int segHandleBatch = maxScanSeg * handleBatch;
     std::vector<int> listIdVec(n * tiles * maxScanSeg * handleBatch);
-    AscendTensor<int, DIMS_3> listIdHost(listIdVec.data(), {n, tiles, segHandleBatch});  // 0.002-0.003
+    AscendTensor<int, DIMS_3> listIdHost(listIdVec.data(), {n, tiles, segHandleBatch});
+
+    bool combineIndexes = faiss::ascendSearch::SocUtils::GetInstance().SupportsIVFSPBatchedAscendC() && n <= 4 &&
+                          tiles == 1 && maxScanSeg == 1 && indexSize >= 2;
+    for (int indexIdx = 1; combineIndexes && indexIdx < indexSize; ++indexIdx)
+    {
+        auto first = dynamic_cast<IndexIVFSPSQL2 *>(indexes[0]);
+        auto current = dynamic_cast<IndexIVFSPSQL2 *>(indexes[indexIdx]);
+        combineIndexes = first != nullptr && current != nullptr && first->hasSameTrainedValues(*current);
+    }
 
     // outputs of dist op, also inputs of aicpu topk op
-    int MAX_INDEX_NUM = std::min(32, indexSize);
+    int MAX_INDEX_NUM = std::min(MAX_MULTI_INDEX_BATCH, indexSize);
+    int querySlots = (n <= 2 || combineIndexes) ? n : 1;
     AscendTensor<float16_t, DIMS_3> distResult(
-        mem, {std::min(MAX_INDEX_NUM, indexSize), tiles, (segHandleBatch * distsLen)}, stream);
+        mem, {querySlots * std::min(MAX_INDEX_NUM, indexSize), tiles, (segHandleBatch * distsLen)}, stream);
     AscendTensor<float16_t, DIMS_3> minDistResult(
-        mem, {std::min(MAX_INDEX_NUM, indexSize), tiles, (segHandleBatch * maxesLen)}, stream);
+        mem, {querySlots * std::min(MAX_INDEX_NUM, indexSize), tiles, (segHandleBatch * maxesLen)}, stream);
 
-    uint32_t opFlagSize =
-        static_cast<uint32_t>(n * indexSize * tiles * maxScanSeg * SP_CORE_NUM * FLAG_SIZE) * sizeof(uint16_t);
-    uint32_t attrsSize = aicpu::TOPK_MULTISEARCH_IVF_V2_ATTR_IDX_COUNT * sizeof(int64_t) * n;
-    uint32_t opSizeLen = static_cast<uint32_t>(mallocSize) * sizeof(uint32_t);
-    uint32_t normOffsetSize = static_cast<uint32_t>(mallocSize) * sizeof(uint64_t);
-    uint32_t codeBookOffsetSize = static_cast<uint32_t>(mallocSize) * sizeof(uint64_t);
-    uint32_t listOffsetSize = static_cast<uint32_t>(mallocSize) * sizeof(uint64_t);
-    uint32_t idsSize = static_cast<uint32_t>(mallocSize) * sizeof(idx_t);
-    uint32_t continuousMemSize =
-        opFlagSize + opSizeLen + attrsSize + normOffsetSize + codeBookOffsetSize + listOffsetSize + idsSize;
+    uint32_t opFlagSize = bufferSizes.opFlagBytes;
+    uint32_t attrsSize = bufferSizes.attrsBytes;
+    uint32_t opSizeLen = bufferSizes.opSizeBytes;
+    uint32_t normOffsetSize = bufferSizes.normOffsetBytes;
+    uint32_t codeBookOffsetSize = bufferSizes.codeBookOffsetBytes;
+    uint32_t listOffsetSize = bufferSizes.listOffsetBytes;
+    uint32_t continuousMemSize = bufferSizes.totalBytes;
     int OutDistTopkDim = 2;
     AscendTensor<uint8_t, DIMS_1, uint32_t> continuousMem(mem, {continuousMemSize}, streamAicpu);
-    std::vector<uint8_t> continuousValue(continuousMemSize, 0);
+    thread_local std::vector<uint8_t> continuousValue;
+    continuousValue.resize(continuousMemSize);
     uint8_t *data = continuousValue.data();
+    std::memset(data, 0, opFlagSize + opSizeLen);
     int64_t *attrs = reinterpret_cast<int64_t *>(data + opFlagSize + opSizeLen);
     int attrOffset = 0;
     for (int nIdx = 0; nIdx < n; nIdx++)
@@ -860,7 +1008,7 @@ APP_ERROR IndexIVFSPSQL2Aicpu::searchImplL2(std::vector<Index *> indexes, Ascend
         attrs[attrOffset + aicpu::TOPK_MULTISEARCH_IVF_V2_ATTR_K_IDX] = outDists.getSize(OutDistTopkDim);
         attrs[attrOffset + aicpu::TOPK_MULTISEARCH_IVF_V2_ATTR_BURST_LEN_IDX] = burstLen;
         attrs[attrOffset + aicpu::TOPK_MULTISEARCH_IVF_V2_ATTR_BLOCK_NUM_IDX] = tiles * maxScanSeg;
-        attrs[attrOffset + aicpu::TOPK_MULTISEARCH_IVF_V2_ATTR_FLAG_NUM_IDX] = SP_CORE_NUM;
+        attrs[attrOffset + aicpu::TOPK_MULTISEARCH_IVF_V2_ATTR_FLAG_NUM_IDX] = SocUtils::GetIVFSPCoreNum();
         attrs[attrOffset + aicpu::TOPK_MULTISEARCH_IVF_V2_ATTR_MAX_INDEX_NUM_IDX] = MAX_INDEX_NUM;
         attrs[attrOffset + aicpu::TOPK_MULTISEARCH_IVF_V2_ATTR_INDEX_NUM_IDX] = indexSize;
         attrs[attrOffset + aicpu::TOPK_MULTISEARCH_IVF_V2_ATTR_Q_IDX] = nIdx;
@@ -886,7 +1034,6 @@ APP_ERROR IndexIVFSPSQL2Aicpu::searchImplL2(std::vector<Index *> indexes, Ascend
         {
             auto index = dynamic_cast<IndexIVFSPSQL2 *>(indexes[indexId]);
 
-            AscendTensor<float, DIMS_1> preNorms(reinterpret_cast<float *>(index->pListBase), {searchListSize});
             for (int probeIdx = 0; probeIdx < nprobeAlign; probeIdx += handleBatch)
             {
                 int tIdx = probeIdx / handleBatch;
@@ -916,21 +1063,31 @@ APP_ERROR IndexIVFSPSQL2Aicpu::searchImplL2(std::vector<Index *> indexes, Ascend
                     for (int i = 0; i < handleBatch; ++i)
                     {
                         int bucketIdx = listId[i].value();
-                        int listSize =
-                            index->isEmptyList[bucketIdx] ? 0 : static_cast<int>(index->bucketSize[bucketIdx]);
+                        bool empty = index->isEmptyList[bucketIdx];
+                        int listSize = empty ? 0 : static_cast<int>(index->bucketSize[bucketIdx]);
                         int tmpLen = utils::roundUp(listSize, static_cast<size_t>(CUBE_ALIGN));
                         uint32_t size = static_cast<uint32_t>(std::max(std::min(distsLen, listSize - segOffset), 0));
                         *(opSizeData + nOffset + i) = (probeIdx + i) >= nprobe ? 0 : size;
-                        *(listOffsetData + nOffset + i) =
-                            index->deviceAllData[bucketIdx]->data() - index->pListBase + segOffset * dim2;
-                        *(normOffsetData + nOffset + i) =
-                            reinterpret_cast<float *>(index->deviceAllData[bucketIdx]->data() + tmpLen * dim2) -
-                            preNorms.data() + segOffset;
                         *(codeBookOffsetData + nOffset + i) = bucketIdx;
-                        *(idsData + nOffset + i) = reinterpret_cast<int64_t>(
-                            reinterpret_cast<idx_t *>(index->deviceAllData[bucketIdx]->data() +
-                                                      tmpLen * (dim2 + sizeof(float))) +
-                            segOffset);
+                        if (empty)
+                        {
+                            *(listOffsetData + nOffset + i) = 0;
+                            *(normOffsetData + nOffset + i) = 0;
+                            *(idsData + nOffset + i) = reinterpret_cast<int64_t>(commonListBase);
+                        }
+                        else
+                        {
+                            uint8_t *bucketData = index->deviceAllData[bucketIdx]->data();
+                            uintptr_t bucketAddress = reinterpret_cast<uintptr_t>(bucketData);
+                            uintptr_t commonAddress = reinterpret_cast<uintptr_t>(commonListBase);
+                            *(listOffsetData + nOffset + i) =
+                                static_cast<uint64_t>(bucketAddress - commonAddress) + segOffset * dim2;
+                            *(normOffsetData + nOffset + i) =
+                                static_cast<uint64_t>(bucketAddress + tmpLen * dim2 - commonAddress) / sizeof(float) +
+                                segOffset;
+                            *(idsData + nOffset + i) = reinterpret_cast<int64_t>(
+                                reinterpret_cast<idx_t *>(bucketData + tmpLen * (dim2 + sizeof(float))) + segOffset);
+                        }
                     }
                 }
             }
@@ -942,7 +1099,8 @@ APP_ERROR IndexIVFSPSQL2Aicpu::searchImplL2(std::vector<Index *> indexes, Ascend
     APPERR_RETURN_IF_NOT_FMT((ret == ACL_SUCCESS), APP_ERR_INNER_ERROR, "Mem operator error %d", static_cast<int>(ret));
 
     uint16_t *opFlagMem = reinterpret_cast<uint16_t *>(continuousMem.data());
-    AscendTensor<uint16_t, DIMS_4> opFlag(opFlagMem, {n, indexSize, tiles, (maxScanSeg * SP_CORE_NUM * FLAG_SIZE)});
+    AscendTensor<uint16_t, DIMS_4> opFlag(
+        opFlagMem, {n, indexSize, tiles, (maxScanSeg * SocUtils::GetIVFSPCoreNum() * FLAG_SIZE)});
     uint32_t *opSizeMem = reinterpret_cast<uint32_t *>(continuousMem.data() + opFlagSize);
     AscendTensor<uint32_t, DIMS_4> opSize(opSizeMem, {n, indexSize, tiles, segHandleBatch});
     int64_t *attrMem = reinterpret_cast<int64_t *>(continuousMem.data() + opFlagSize + opSizeLen);
@@ -959,57 +1117,174 @@ APP_ERROR IndexIVFSPSQL2Aicpu::searchImplL2(std::vector<Index *> indexes, Ascend
                                               normOffsetSize + codeBookOffsetSize + listOffsetSize);
     AscendTensor<idx_t, DIMS_4> ids(idsMem, {n, indexSize, tiles, segHandleBatch});
 
+    AscendTensor<float16_t, DIMS_2> combinedQueries;
+    AscendTensor<float16_t, DIMS_2> combinedProjection;
+    if (combineIndexes)
+    {
+        int pairCount = n * indexSize;
+        combinedQueries = AscendTensor<float16_t, DIMS_2>(mem, {pairCount, dims}, stream);
+        combinedProjection = AscendTensor<float16_t, DIMS_2>(mem, {pairCount, codebookNum * dim2}, stream);
+        size_t queryBytes = static_cast<size_t>(dims) * sizeof(float16_t);
+        size_t projectionBytes = static_cast<size_t>(codebookNum) * dim2 * sizeof(float16_t);
+        for (int nIdx = 0; nIdx < n; ++nIdx)
+        {
+            for (int indexSlot = 0; indexSlot < indexSize; ++indexSlot)
+            {
+                int pairIdx = nIdx * indexSize + indexSlot;
+                ret = aclrtMemcpyAsync(combinedQueries[pairIdx].data(), queryBytes, queries[nIdx].data(), queryBytes,
+                                       ACL_MEMCPY_DEVICE_TO_DEVICE, stream);
+                APPERR_RETURN_IF_NOT_FMT(ret == ACL_SUCCESS, APP_ERR_INNER_ERROR,
+                                         "Failed to replicate multi-index query: %i", ret);
+                ret = aclrtMemcpyAsync(combinedProjection[pairIdx].data(), projectionBytes, projection[nIdx].data(),
+                                       projectionBytes, ACL_MEMCPY_DEVICE_TO_DEVICE, stream);
+                APPERR_RETURN_IF_NOT_FMT(ret == ACL_SUCCESS, APP_ERR_INNER_ERROR,
+                                         "Failed to replicate multi-index projection: %i", ret);
+            }
+        }
+    }
+
     for (int nIdx = 0; nIdx < n; ++nIdx)
     {
         AscendTensor<int64_t, DIMS_1> attrsInput(attrsInputAll[nIdx].data(),
                                                  {aicpu::TOPK_MULTISEARCH_IVF_V2_ATTR_IDX_COUNT});
 
-        runL2TopkMultiSearchV2Op(distResult, minDistResult, ids, opSize, opFlag, attrsInput, outDists, outIndices,
-                                 streamAicpu);
-
-        for (int indexIdx = 0; indexIdx < indexSize; indexIdx++)
+        int querySlot = querySlots == 1 ? 0 : nIdx;
+        if (querySlots == 1)
         {
-            auto index = dynamic_cast<IndexIVFSPSQL2 *>(indexes[indexIdx]);
-            for (int probeIdx = 0; probeIdx < nprobeAlign; probeIdx += handleBatch)
+            runL2TopkMultiSearchV2Op(distResult, minDistResult, ids, opSize, opFlag, attrsInput, outDists, outIndices,
+                                     streamAicpu);
+        }
+        else
+        {
+            AscendTensor<float16_t, DIMS_3> queryDistResult(distResult[querySlot * MAX_INDEX_NUM].data(),
+                                                            {MAX_INDEX_NUM, tiles, segHandleBatch * distsLen});
+            AscendTensor<float16_t, DIMS_3> queryMinDistResult(minDistResult[querySlot * MAX_INDEX_NUM].data(),
+                                                               {MAX_INDEX_NUM, tiles, segHandleBatch * maxesLen});
+            runL2TopkMultiSearchV2Op(queryDistResult, queryMinDistResult, ids, opSize, opFlag, attrsInput, outDists,
+                                     outIndices, streamAicpu);
+        }
+
+        if (combineIndexes)
+        {
+            if (nIdx + 1 != n)
             {
-                int tIdx = probeIdx / handleBatch;
-                int segs = segsHost[nIdx][indexIdx][tIdx].value();
-                for (int m = 0; m < segs; ++m)
+                continue;
+            }
+            int pairCount = n * indexSize;
+            for (int pairBegin = 0; pairBegin < pairCount;)
+            {
+                int pairBatch = GetCombinedPairBatch(pairCount - pairBegin);
+                int pairQuery = pairBegin / indexSize;
+                int pairIndex = pairBegin % indexSize;
+                auto index = dynamic_cast<IndexIVFSPSQL2 *>(indexes[pairIndex]);
+                AscendTensor<float16_t, DIMS_2> query(combinedQueries[pairBegin].data(), {pairBatch, dims});
+                AscendTensor<float16_t, DIMS_4> book(combinedProjection[pairBegin].data(),
+                                                     {pairBatch, codebookNum, dim2, 1});
+                AscendTensor<uint8_t, DIMS_1> base(commonListBase, {searchListSize * dim2});
+                AscendTensor<float, DIMS_1> preNorms(reinterpret_cast<float *>(commonListBase), {searchListSize});
+                AscendTensor<float16_t, DIMS_1> diff(index->vDiff.data(), {dim2});
+                AscendTensor<float16_t, DIMS_1> min(index->vMin.data(), {dim2});
+                AscendTensor<uint64_t, DIMS_2> baseOffset(listOffset[pairQuery][pairIndex][0][0].data(),
+                                                          {pairBatch, handleBatch});
+                AscendTensor<uint64_t, DIMS_2> codebookOffset(codeBookOffset[pairQuery][pairIndex][0][0].data(),
+                                                              {pairBatch, handleBatch});
+                AscendTensor<uint64_t, DIMS_2> preNormsOffset(normOffset[pairQuery][pairIndex][0][0].data(),
+                                                              {pairBatch, handleBatch});
+                AscendTensor<uint32_t, DIMS_2> actualSize(opSize[pairQuery][pairIndex][0][0].data(),
+                                                          {pairBatch, handleBatch});
+                if (pairBatch > 1)
                 {
-                    int segHandleBatch = m * handleBatch;
-                    AscendTensor<float16_t, DIMS_2> query(queries[nIdx].data(), {1, dims});
-                    AscendTensor<float16_t, DIMS_4> book(index->coarseCentroidsShaped->data(),
-                                                         {utils::divUp(dim2 * codebookNum, CUBE_ALIGN),
-                                                          utils::divUp(dims, CUBE_ALIGN), CUBE_ALIGN, CUBE_ALIGN});
-                    AscendTensor<uint8_t, DIMS_1> base(index->pListBase, {searchListSize * dim2});
-                    AscendTensor<float, DIMS_1> preNorms(reinterpret_cast<float *>(index->pListBase), {searchListSize});
-                    AscendTensor<float16_t, DIMS_1> diff(index->vDiff.data(), {dim2});
-                    AscendTensor<float16_t, DIMS_1> min(index->vMin.data(), {dim2});
-                    AscendTensor<uint64_t, DIMS_1> baseOffset(listOffset[nIdx][indexIdx][tIdx][segHandleBatch].data(),
-                                                              {handleBatch});
-                    AscendTensor<uint64_t, DIMS_1> codebookOffset(
-                        codeBookOffset[nIdx][indexIdx][tIdx][segHandleBatch].data(), {handleBatch});
-                    AscendTensor<uint64_t, DIMS_1> preNormsOffset(
-                        normOffset[nIdx][indexIdx][tIdx][segHandleBatch].data(), {handleBatch});
-                    AscendTensor<uint32_t, DIMS_1> actualSize(opSize[nIdx][indexIdx][tIdx][segHandleBatch].data(),
-                                                              {handleBatch});
-                    AscendTensor<float16_t, DIMS_2> result(
-                        distResult[indexIdx % MAX_INDEX_NUM][tIdx][segHandleBatch * distsLen].data(),
-                        {handleBatch, distsLen});
-                    AscendTensor<float16_t, DIMS_2> minResult(
-                        minDistResult[indexIdx % MAX_INDEX_NUM][tIdx][segHandleBatch * maxesLen].data(),
-                        {handleBatch, maxesLen});
-                    AscendTensor<uint16_t, DIMS_2> flag(
-                        opFlag[nIdx][indexIdx][tIdx][m * SP_CORE_NUM * FLAG_SIZE].data(), {SP_CORE_NUM, FLAG_SIZE});
+                    AscendTensor<float16_t, DIMS_3> result(distResult[pairBegin][0][0].data(),
+                                                           {pairBatch, handleBatch, distsLen});
+                    AscendTensor<float16_t, DIMS_3> minResult(minDistResult[pairBegin][0][0].data(),
+                                                              {pairBatch, handleBatch, maxesLen});
+                    AscendTensor<uint16_t, DIMS_3> flag(opFlag[pairQuery][pairIndex][0][0].data(),
+                                                        {pairBatch, SocUtils::GetIVFSPCoreNum(), FLAG_SIZE});
                     runSqDistOperator(query, book, base, preNorms, diff, min, baseOffset, codebookOffset,
                                       preNormsOffset, actualSize, result, minResult, flag);
                 }
+                else
+                {
+                    AscendTensor<uint64_t, DIMS_1> baseOffset1(baseOffset.data(), {handleBatch});
+                    AscendTensor<uint64_t, DIMS_1> codebookOffset1(codebookOffset.data(), {handleBatch});
+                    AscendTensor<uint64_t, DIMS_1> preNormsOffset1(preNormsOffset.data(), {handleBatch});
+                    AscendTensor<uint32_t, DIMS_1> actualSize1(actualSize.data(), {handleBatch});
+                    AscendTensor<float16_t, DIMS_2> result(distResult[pairBegin][0][0].data(), {handleBatch, distsLen});
+                    AscendTensor<float16_t, DIMS_2> minResult(minDistResult[pairBegin][0][0].data(),
+                                                              {handleBatch, maxesLen});
+                    AscendTensor<uint16_t, DIMS_2> flag(opFlag[pairQuery][pairIndex][0][0].data(),
+                                                        {SocUtils::GetIVFSPCoreNum(), FLAG_SIZE});
+                    runSqDistOperator(query, book, base, preNorms, diff, min, baseOffset1, codebookOffset1,
+                                      preNormsOffset1, actualSize1, result, minResult, flag);
+                }
+                pairBegin += pairBatch;
             }
         }
+        else
+        {
+            for (int indexIdx = 0; indexIdx < indexSize; indexIdx++)
+            {
+                auto index = dynamic_cast<IndexIVFSPSQL2 *>(indexes[indexIdx]);
+                for (int probeIdx = 0; probeIdx < nprobeAlign; probeIdx += handleBatch)
+                {
+                    int tIdx = probeIdx / handleBatch;
+                    int segs = segsHost[nIdx][indexIdx][tIdx].value();
+                    for (int m = 0; m < segs; ++m)
+                    {
+                        int segHandleBatch = m * handleBatch;
+                        AscendTensor<float16_t, DIMS_2> query(queries[nIdx].data(), {1, dims});
+                        float16_t *bookData = faiss::ascendSearch::SocUtils::GetInstance().SupportsIVFSPBatchedAscendC()
+                                                  ? projection[nIdx].data()
+                                                  : index->coarseCentroidsShaped->data();
+                        std::array<int, DIMS_4> bookShape =
+                            faiss::ascendSearch::SocUtils::GetInstance().SupportsIVFSPBatchedAscendC()
+                                ? std::array<int, DIMS_4>{1, codebookNum, dim2, 1}
+                                : std::array<int, DIMS_4>{utils::divUp(dim2 * codebookNum, CUBE_ALIGN),
+                                                          utils::divUp(dims, CUBE_ALIGN), CUBE_ALIGN, CUBE_ALIGN};
+                        AscendTensor<float16_t, DIMS_4> book(bookData, bookShape.data());
+                        AscendTensor<uint8_t, DIMS_1> base(commonListBase, {searchListSize * dim2});
+                        AscendTensor<float, DIMS_1> preNorms(reinterpret_cast<float *>(commonListBase),
+                                                             {searchListSize});
+                        AscendTensor<float16_t, DIMS_1> diff(index->vDiff.data(), {dim2});
+                        AscendTensor<float16_t, DIMS_1> min(index->vMin.data(), {dim2});
+                        AscendTensor<uint64_t, DIMS_1> baseOffset(
+                            listOffset[nIdx][indexIdx][tIdx][segHandleBatch].data(), {handleBatch});
+                        AscendTensor<uint64_t, DIMS_1> codebookOffset(
+                            codeBookOffset[nIdx][indexIdx][tIdx][segHandleBatch].data(), {handleBatch});
+                        AscendTensor<uint64_t, DIMS_1> preNormsOffset(
+                            normOffset[nIdx][indexIdx][tIdx][segHandleBatch].data(), {handleBatch});
+                        AscendTensor<uint32_t, DIMS_1> actualSize(opSize[nIdx][indexIdx][tIdx][segHandleBatch].data(),
+                                                                  {handleBatch});
+                        int resultIndex = querySlot * MAX_INDEX_NUM + indexIdx % MAX_INDEX_NUM;
+                        AscendTensor<float16_t, DIMS_2> result(
+                            distResult[resultIndex][tIdx][segHandleBatch * distsLen].data(), {handleBatch, distsLen});
+                        AscendTensor<float16_t, DIMS_2> minResult(
+                            minDistResult[resultIndex][tIdx][segHandleBatch * maxesLen].data(),
+                            {handleBatch, maxesLen});
+                        AscendTensor<uint16_t, DIMS_2> flag(
+                            opFlag[nIdx][indexIdx][tIdx][m * SocUtils::GetIVFSPCoreNum() * FLAG_SIZE].data(),
+                            {SocUtils::GetIVFSPCoreNum(), FLAG_SIZE});
+                        runSqDistOperator(query, book, base, preNorms, diff, min, baseOffset, codebookOffset,
+                                          preNormsOffset, actualSize, result, minResult, flag);
+                    }
+                }
+            }
+        }
+        if (querySlots == 1)
+        {
+            ret = aclrtSynchronizeStream(stream);
+            APPERR_RETURN_IF_NOT_FMT(ret == ACL_SUCCESS, APP_ERR_INNER_ERROR,
+                                     "aclrtSynchronizeStream default stream: %i\n", ret);
+            ret = aclrtSynchronizeStream(streamAicpu);
+            APPERR_RETURN_IF_NOT_FMT(ret == ACL_SUCCESS, APP_ERR_INNER_ERROR,
+                                     "aclrtSynchronizeStream aicpu stream failed: %i\n", ret);
+        }
+    }
+    if (querySlots > 1)
+    {
         ret = aclrtSynchronizeStream(stream);
         APPERR_RETURN_IF_NOT_FMT(ret == ACL_SUCCESS, APP_ERR_INNER_ERROR, "aclrtSynchronizeStream default stream: %i\n",
                                  ret);
-
         ret = aclrtSynchronizeStream(streamAicpu);
         APPERR_RETURN_IF_NOT_FMT(ret == ACL_SUCCESS, APP_ERR_INNER_ERROR,
                                  "aclrtSynchronizeStream aicpu stream failed: %i\n", ret);
@@ -1337,6 +1612,24 @@ APP_ERROR IndexIVFSPSQL2Aicpu::searchFilterImpl(std::vector<Index *> indexes, in
                                                 uint32_t *filters)
 {
     APP_LOG_INFO("IndexIVFSPSQL2Aicpu::searchImpl start\n");
+    if (faiss::ascendSearch::SocUtils::GetInstance().SupportsIVFSPBatchedAscendC() &&
+        filterSize >= static_cast<uint32_t>(batchSize * FILTER_SIZE))
+    {
+        bool passthrough = true;
+        for (auto *baseIndex : indexes)
+        {
+            auto *index = dynamic_cast<IndexIVFSPSQL2Aicpu *>(baseIndex);
+            passthrough = passthrough && index != nullptr;
+            for (int queryIdx = 0; passthrough && queryIdx < batchSize; ++queryIdx)
+            {
+                passthrough = index->isFilterPassthrough(filters + queryIdx * FILTER_SIZE, FILTER_SIZE);
+            }
+        }
+        if (passthrough)
+        {
+            return searchImpl(indexes, n, batchSize, x, k, distances, labels);
+        }
+    }
     APP_ERROR ret = APP_ERR_OK;
     auto stream = resources.getDefaultStream();
     auto &mem = resources.getMemoryManager();
@@ -1349,23 +1642,22 @@ APP_ERROR IndexIVFSPSQL2Aicpu::searchFilterImpl(std::vector<Index *> indexes, in
     // L1 topk op output: top nprobe dist and top nprobe label
     std::vector<int64_t> l1TopNprobeIndicesVec(batchSize * nprobe, 0);
     AscendTensor<int64_t, DIMS_2> l1TopNprobeIndicesHost(l1TopNprobeIndicesVec.data(), {batchSize, nprobe});
-    ret = searchImplL1(queries, l1TopNprobeIndicesHost);
+    AscendTensor<float16_t, DIMS_2> projection(mem, {batchSize, codebookNum * dim2}, stream);
+    ret = searchImplL1(queries, l1TopNprobeIndicesHost, projection);
     APPERR_RETURN_IF(ret, ret);
 
-    AscendTensor<float16_t, DIMS_3> outDists(mem, {indexSize, batchSize, k}, stream);
-    AscendTensor<int64_t, DIMS_3> outIndices(mem, {indexSize, batchSize, k}, stream);
-    ret = searchFilterImplL2(indexes, queries, l1TopNprobeIndicesHost, outDists, outIndices, filterSize, filters);
-    for (int indexId = 0; indexId < indexSize; ++indexId)
+    for (int chunkBegin = 0; chunkBegin < indexSize; chunkBegin += MAX_MULTI_INDEX_BATCH)
     {
-        ret = aclrtMemcpy(distances + (size_t)indexId * (size_t)(n) * (size_t)k,
-                          (size_t)batchSize * (size_t)k * sizeof(float16_t), outDists[(size_t)indexId].data(),
-                          (size_t)batchSize * (size_t)k * sizeof(float16_t), ACL_MEMCPY_DEVICE_TO_HOST);
-        APPERR_RETURN_IF_NOT_FMT(ret == ACL_SUCCESS, APP_ERR_INNER_ERROR, "Mem operator error %d", ret);
-
-        ret = aclrtMemcpy(labels + (size_t)indexId * (size_t)(n) * (size_t)k,
-                          (size_t)batchSize * (size_t)k * sizeof(idx_t), outIndices[(size_t)indexId].data(),
-                          (size_t)batchSize * (size_t)k * sizeof(idx_t), ACL_MEMCPY_DEVICE_TO_HOST);
-        APPERR_RETURN_IF_NOT_FMT(ret == ACL_SUCCESS, APP_ERR_INNER_ERROR, "Mem operator error %d", ret);
+        int chunkSize = std::min(MAX_MULTI_INDEX_BATCH, indexSize - chunkBegin);
+        std::vector<Index *> chunkIndexes(indexes.begin() + chunkBegin, indexes.begin() + chunkBegin + chunkSize);
+        AscendTensor<float16_t, DIMS_3> outDists(mem, {chunkSize, batchSize, k}, stream);
+        AscendTensor<int64_t, DIMS_3> outIndices(mem, {chunkSize, batchSize, k}, stream);
+        ret = searchFilterImplL2(chunkIndexes, queries, l1TopNprobeIndicesHost, projection, outDists, outIndices,
+                                 filterSize, filters);
+        APPERR_RETURN_IF(ret, ret);
+        ret = CopyMultiSearchChunkResults(chunkBegin, chunkSize, n, batchSize, k, outDists, outIndices, distances,
+                                          labels);
+        APPERR_RETURN_IF(ret, ret);
     }
     return APP_ERR_OK;
 }
@@ -1375,6 +1667,25 @@ APP_ERROR IndexIVFSPSQL2Aicpu::searchFilterImpl(std::vector<Index *> indexes, in
                                                 uint32_t **filters)
 {
     APP_LOG_INFO("IndexIVFSPSQL2Aicpu::searchImpl start\n");
+    if (faiss::ascendSearch::SocUtils::GetInstance().SupportsIVFSPBatchedAscendC() &&
+        filterSize >= static_cast<uint32_t>(batchSize * FILTER_SIZE))
+    {
+        bool passthrough = true;
+        for (size_t indexIdx = 0; passthrough && indexIdx < indexes.size(); ++indexIdx)
+        {
+            auto *index = dynamic_cast<IndexIVFSPSQL2Aicpu *>(indexes[indexIdx]);
+            passthrough = index != nullptr;
+            for (int queryIdx = 0; passthrough && queryIdx < batchSize; ++queryIdx)
+            {
+                passthrough = filters[queryIdx] != nullptr &&
+                              index->isFilterPassthrough(filters[queryIdx] + indexIdx * FILTER_SIZE, FILTER_SIZE);
+            }
+        }
+        if (passthrough)
+        {
+            return searchImpl(indexes, n, batchSize, x, k, distances, labels);
+        }
+    }
     APP_ERROR ret = APP_ERR_OK;
     auto stream = resources.getDefaultStream();
     auto &mem = resources.getMemoryManager();
@@ -1387,24 +1698,28 @@ APP_ERROR IndexIVFSPSQL2Aicpu::searchFilterImpl(std::vector<Index *> indexes, in
     // L1 topk op output: top nprobe dist and top nprobe label
     std::vector<int64_t> l1TopNprobeIndicesVec(batchSize * nprobe, 0);
     AscendTensor<int64_t, DIMS_2> l1TopNprobeIndicesHost(l1TopNprobeIndicesVec.data(), {batchSize, nprobe});
-    ret = searchImplL1(queries, l1TopNprobeIndicesHost);
+    AscendTensor<float16_t, DIMS_2> projection(mem, {batchSize, codebookNum * dim2}, stream);
+    ret = searchImplL1(queries, l1TopNprobeIndicesHost, projection);
     APPERR_RETURN_IF(ret, ret);
 
-    AscendTensor<float16_t, DIMS_3> outDists(mem, {indexSize, batchSize, k}, stream);
-    AscendTensor<int64_t, DIMS_3> outIndices(mem, {indexSize, batchSize, k}, stream);
-
-    ret = searchFilterImplL2(indexes, queries, l1TopNprobeIndicesHost, outDists, outIndices, filterSize, filters);
-    for (int indexId = 0; indexId < indexSize; ++indexId)
+    for (int chunkBegin = 0; chunkBegin < indexSize; chunkBegin += MAX_MULTI_INDEX_BATCH)
     {
-        ret = aclrtMemcpy(distances + (size_t)indexId * (size_t)(n) * (size_t)k,
-                          (size_t)batchSize * (size_t)k * sizeof(float16_t), outDists[(size_t)indexId].data(),
-                          (size_t)batchSize * (size_t)k * sizeof(float16_t), ACL_MEMCPY_DEVICE_TO_HOST);
-        APPERR_RETURN_IF_NOT_FMT(ret == ACL_SUCCESS, APP_ERR_INNER_ERROR, "Mem operator error %d", ret);
+        int chunkSize = std::min(MAX_MULTI_INDEX_BATCH, indexSize - chunkBegin);
+        std::vector<Index *> chunkIndexes(indexes.begin() + chunkBegin, indexes.begin() + chunkBegin + chunkSize);
+        std::vector<uint32_t *> chunkFilters(batchSize);
+        for (int queryId = 0; queryId < batchSize; ++queryId)
+        {
+            chunkFilters[queryId] = filters[queryId] + static_cast<size_t>(chunkBegin) * FILTER_SIZE;
+        }
+        AscendTensor<float16_t, DIMS_3> outDists(mem, {chunkSize, batchSize, k}, stream);
+        AscendTensor<int64_t, DIMS_3> outIndices(mem, {chunkSize, batchSize, k}, stream);
 
-        ret = aclrtMemcpy(labels + (size_t)indexId * (size_t)(n) * (size_t)k,
-                          (size_t)batchSize * (size_t)k * sizeof(idx_t), outIndices[(size_t)indexId].data(),
-                          (size_t)batchSize * (size_t)k * sizeof(idx_t), ACL_MEMCPY_DEVICE_TO_HOST);
-        APPERR_RETURN_IF_NOT_FMT(ret == ACL_SUCCESS, APP_ERR_INNER_ERROR, "Mem operator error %d", ret);
+        ret = searchFilterImplL2(chunkIndexes, queries, l1TopNprobeIndicesHost, projection, outDists, outIndices,
+                                 filterSize, chunkFilters.data());
+        APPERR_RETURN_IF(ret, ret);
+        ret = CopyMultiSearchChunkResults(chunkBegin, chunkSize, n, batchSize, k, outDists, outIndices, distances,
+                                          labels);
+        APPERR_RETURN_IF(ret, ret);
     }
     return APP_ERR_OK;
 }
@@ -1412,21 +1727,44 @@ APP_ERROR IndexIVFSPSQL2Aicpu::searchFilterImpl(std::vector<Index *> indexes, in
 APP_ERROR IndexIVFSPSQL2Aicpu::searchFilterImplL2(std::vector<Index *> indexes,
                                                   AscendTensor<float16_t, DIMS_2> &queries,
                                                   AscendTensor<int64_t, DIMS_2> &l1TopNprobeIndices,
+                                                  AscendTensor<float16_t, DIMS_2> &projection,
                                                   AscendTensor<float16_t, DIMS_3> &outDists,
                                                   AscendTensor<int64_t, DIMS_3> &outIndices, uint32_t filterSize,
                                                   uint32_t *filters)
 {
-    VALUE_UNUSED(filterSize);
-    int indexSize = static_cast<int>(indexes.size());
-    auto stream = resources.getDefaultStream();
-    auto streamAicpu = resources.getAlternateStreams()[0];
-    auto &mem = resources.getMemoryManager();
-    int n = queries.getSize(0);
-    int allMaxListLength = maxListLength;
+    return searchFilterImplL2Common(indexes, queries, l1TopNprobeIndices, projection, outDists, outIndices, filters,
+                                    nullptr, filterSize);
+}
 
-    for (int indexId = 0; indexId < indexSize; ++indexId)
+APP_ERROR IndexIVFSPSQL2Aicpu::searchFilterImplL2(
+    std::vector<Index *> indexes, AscendTensor<float16_t, DIMS_2> &queries,
+    AscendTensor<int64_t, DIMS_2> &l1TopNprobeIndices, AscendTensor<float16_t, DIMS_2> &projection,
+    AscendTensor<float16_t, DIMS_3> &outDists, AscendTensor<int64_t, DIMS_3> &outIndices, uint32_t, uint32_t **filters)
+{
+    return searchFilterImplL2Common(indexes, queries, l1TopNprobeIndices, projection, outDists, outIndices, nullptr,
+                                    filters);
+}
+
+APP_ERROR IndexIVFSPSQL2Aicpu::searchFilterImplL2Common(
+    std::vector<Index *> &indexes, AscendTensor<float16_t, DIMS_2> &queries,
+    AscendTensor<int64_t, DIMS_2> &l1TopNprobeIndices, AscendTensor<float16_t, DIMS_2> &projection,
+    AscendTensor<float16_t, DIMS_3> &outDists, AscendTensor<int64_t, DIMS_3> &outIndices, uint32_t *sharedFilters,
+    uint32_t **perQueryFilters, uint32_t filterSize)
+{
+    int indexSize = static_cast<int>(indexes.size());
+    int allMaxListLength = maxListLength;
+    bool allMembersCompatible = sharedFilters != nullptr;
+    for (auto *baseIndex : indexes)
     {
-        auto index = dynamic_cast<IndexIVFSPSQL2 *>(indexes[indexId]);
+        auto *index = dynamic_cast<IndexIVFSPSQL2 *>(baseIndex);
+        APPERR_RETURN_IF_NOT_LOG(index != nullptr, APP_ERR_INVALID_PARAM,
+                                 "multi-index filter search requires IVFSP SQ L2 indexes");
+        if (allMembersCompatible)
+        {
+            auto *member = dynamic_cast<IndexIVFSPSQL2Aicpu *>(index);
+            allMembersCompatible = member && index->maxListLength > 0 && index->nprobe == nprobe &&
+                                   member->handleBatch == handleBatch && index->searchListSize == searchListSize;
+        }
         if (allMaxListLength < index->maxListLength)
         {
             allMaxListLength = index->maxListLength;
@@ -1435,15 +1773,62 @@ APP_ERROR IndexIVFSPSQL2Aicpu::searchFilterImplL2(std::vector<Index *> indexes,
 
     int maxScanSeg = utils::divUp(allMaxListLength, searchListSize);
     int tiles = utils::divUp(nprobe, handleBatch);
+    const int batchSize = queries.getSize(0);
+
+    // The original multi-index filter path invokes the masked distance kernel
+    // once per query and index.  On 910B the single-index implementation
+    // already has the q=4/q=9 masked kernels and batches the CID masks and
+    // distance calls.  Reuse that path for the common one-tile, one-segment
+    // case, compacting the per-index filter rows first.  Each index writes to
+    // a disjoint output slice, so processing indexes serially preserves the
+    // existing result layout and avoids changing the merge/top-k contract.
+    const size_t sharedFilterWords = static_cast<size_t>(batchSize) * FILTER_SIZE;
+    const bool perIndexFilters = filterSize >= sharedFilterWords * static_cast<size_t>(indexSize);
+    if (faiss::ascendSearch::SocUtils::GetInstance().SupportsIVFSPBatchedAscendC() && allMembersCompatible &&
+        indexSize > 1 && batchSize >= 8 && tiles == 1 && maxScanSeg == 1 && filterSize >= sharedFilterWords)
+    {
+        std::vector<uint32_t> indexFilters(static_cast<size_t>(batchSize) * FILTER_SIZE);
+        for (int indexIdx = 0; indexIdx < indexSize; ++indexIdx)
+        {
+            auto *index = dynamic_cast<IndexIVFSPSQL2Aicpu *>(indexes[indexIdx]);
+            APPERR_RETURN_IF_NOT_LOG(index != nullptr, APP_ERR_INVALID_PARAM,
+                                     "multi-index filter requires IVFSP SQ L2 AICPU indexes");
+            for (int queryIdx = 0; queryIdx < batchSize; ++queryIdx)
+            {
+                size_t sourceOffset = static_cast<size_t>(queryIdx) * FILTER_SIZE;
+                if (perIndexFilters)
+                {
+                    sourceOffset = (static_cast<size_t>(queryIdx) * indexSize + indexIdx) * FILTER_SIZE;
+                }
+                std::copy_n(sharedFilters + sourceOffset, FILTER_SIZE,
+                            indexFilters.data() + static_cast<size_t>(queryIdx) * FILTER_SIZE);
+            }
+            AscendTensor<float16_t, DIMS_2> indexOutDists(outDists[indexIdx].data(), {batchSize, outDists.getSize(2)});
+            AscendTensor<int64_t, DIMS_2> indexOutIndices(outIndices[indexIdx].data(),
+                                                          {batchSize, outIndices.getSize(2)});
+            APPERR_RETURN_IF(
+                index->searchFilterImplL2(queries, projection, static_cast<uint32_t>(batchSize * FILTER_SIZE),
+                                          indexFilters.data(), l1TopNprobeIndices, indexOutDists, indexOutIndices),
+                APP_ERR_INNER_ERROR);
+        }
+        return APP_ERR_OK;
+    }
+
+    auto stream = resources.getDefaultStream();
+    auto streamAicpu = resources.getAlternateStreams()[0];
+    auto &mem = resources.getMemoryManager();
+    int n = queries.getSize(0);
 
     // inputs of dist op
-    int mallocSize = n * indexSize * tiles * maxScanSeg * handleBatch;
+    MultiSearchBufferSizes bufferSizes{};
+    APPERR_RETURN_IF_NOT_LOG(CalculateMultiSearchBufferSizes(n, indexSize, tiles, maxScanSeg, handleBatch, bufferSizes),
+                             APP_ERR_INVALID_PARAM, "multi-index filter metadata is too large");
     int segHandleBatch = maxScanSeg * handleBatch;
     std::vector<int> listIdVec(n * tiles * segHandleBatch);
-    AscendTensor<int, DIMS_3> listIdHost(listIdVec.data(), {n, tiles, segHandleBatch});  // 0.002-0.003
+    AscendTensor<int, DIMS_3> listIdHost(listIdVec.data(), {n, tiles, segHandleBatch});
 
     // outputs of dist op, also inputs of aicpu topk op
-    int MAX_INDEX_NUM = std::min(32, indexSize);
+    int MAX_INDEX_NUM = std::min(MAX_MULTI_INDEX_BATCH, indexSize);
     AscendTensor<float16_t, DIMS_3> distResult(
         mem, {std::min(MAX_INDEX_NUM, indexSize), tiles, (segHandleBatch * distsLen)}, stream);
     AscendTensor<float16_t, DIMS_3> minDistResult(
@@ -1452,21 +1837,21 @@ APP_ERROR IndexIVFSPSQL2Aicpu::searchFilterImplL2(std::vector<Index *> indexes,
     // mask
     AscendTensor<uint8_t, DIMS_4> maskData(
         mem, {indexSize, tiles, maxScanSeg * handleBatch, searchListSize / BIT_OF_UINT8}, stream);
+    maskData.zero();
 
-    uint32_t opFlagSize =
-        static_cast<uint32_t>(n * indexSize * tiles * maxScanSeg * SP_CORE_NUM * FLAG_SIZE) * sizeof(uint16_t);
-    uint32_t attrsSize = aicpu::TOPK_MULTISEARCH_IVF_V2_ATTR_IDX_COUNT * sizeof(int64_t) * n;
-    uint32_t opSizeLen = static_cast<uint32_t>(mallocSize) * sizeof(uint32_t);
-    uint32_t normOffsetSize = static_cast<uint32_t>(mallocSize) * sizeof(uint64_t);
-    uint32_t codeBookOffsetSize = static_cast<uint32_t>(mallocSize) * sizeof(uint64_t);
-    uint32_t listOffsetSize = static_cast<uint32_t>(mallocSize) * sizeof(uint64_t);
-    uint32_t idsSize = static_cast<uint32_t>(mallocSize) * sizeof(idx_t);
-    uint32_t continuousMemSize =
-        opFlagSize + opSizeLen + attrsSize + normOffsetSize + codeBookOffsetSize + listOffsetSize + idsSize;
+    uint32_t opFlagSize = bufferSizes.opFlagBytes;
+    uint32_t attrsSize = bufferSizes.attrsBytes;
+    uint32_t opSizeLen = bufferSizes.opSizeBytes;
+    uint32_t normOffsetSize = bufferSizes.normOffsetBytes;
+    uint32_t codeBookOffsetSize = bufferSizes.codeBookOffsetBytes;
+    uint32_t listOffsetSize = bufferSizes.listOffsetBytes;
+    uint32_t continuousMemSize = bufferSizes.totalBytes;
     int OutDistTopkDim = 2;
     AscendTensor<uint8_t, DIMS_1, uint32_t> continuousMem(mem, {continuousMemSize}, streamAicpu);
-    std::vector<uint8_t> continuousValue(continuousMemSize, 0);
+    thread_local std::vector<uint8_t> continuousValue;
+    continuousValue.resize(continuousMemSize);
     uint8_t *data = continuousValue.data();
+    std::memset(data, 0, opFlagSize + opSizeLen);
     int64_t *attrs = reinterpret_cast<int64_t *>(data + opFlagSize + opSizeLen);
     int attrOffset = 0;
     for (int nIdx = 0; nIdx < n; nIdx++)
@@ -1475,7 +1860,7 @@ APP_ERROR IndexIVFSPSQL2Aicpu::searchFilterImplL2(std::vector<Index *> indexes,
         attrs[attrOffset + aicpu::TOPK_MULTISEARCH_IVF_V2_ATTR_K_IDX] = outDists.getSize(OutDistTopkDim);
         attrs[attrOffset + aicpu::TOPK_MULTISEARCH_IVF_V2_ATTR_BURST_LEN_IDX] = burstLen;
         attrs[attrOffset + aicpu::TOPK_MULTISEARCH_IVF_V2_ATTR_BLOCK_NUM_IDX] = tiles * maxScanSeg;
-        attrs[attrOffset + aicpu::TOPK_MULTISEARCH_IVF_V2_ATTR_FLAG_NUM_IDX] = SP_CORE_NUM;
+        attrs[attrOffset + aicpu::TOPK_MULTISEARCH_IVF_V2_ATTR_FLAG_NUM_IDX] = SocUtils::GetIVFSPCoreNum();
         attrs[attrOffset + aicpu::TOPK_MULTISEARCH_IVF_V2_ATTR_MAX_INDEX_NUM_IDX] = MAX_INDEX_NUM;
         attrs[attrOffset + aicpu::TOPK_MULTISEARCH_IVF_V2_ATTR_INDEX_NUM_IDX] = indexSize;
         attrs[attrOffset + aicpu::TOPK_MULTISEARCH_IVF_V2_ATTR_Q_IDX] = nIdx;
@@ -1494,15 +1879,18 @@ APP_ERROR IndexIVFSPSQL2Aicpu::searchFilterImplL2(std::vector<Index *> indexes,
     auto nprobeAlign = utils::roundUp(nprobe, handleBatch);
     std::vector<int> segsVec(n * indexSize * utils::divUp(nprobeAlign, handleBatch));
     AscendTensor<int, DIMS_3> segsHost(segsVec.data(), {n, indexSize, utils::divUp(nprobeAlign, handleBatch)});
+
     for (int nIdx = 0; nIdx < n; ++nIdx)
     {
         for (int indexId = 0; indexId < indexSize; ++indexId)
         {
             auto index = dynamic_cast<IndexIVFSPSQL2 *>(indexes[indexId]);
+
             AscendTensor<float, DIMS_1> preNorms(reinterpret_cast<float *>(index->pListBase), {searchListSize});
             for (int probeIdx = 0; probeIdx < nprobeAlign; probeIdx += handleBatch)
             {
                 int tIdx = probeIdx / handleBatch;
+
                 AscendTensor<int, DIMS_1> listId(listIdHost[nIdx][tIdx].data(), {handleBatch});
                 int *listId_ptr = listId.data();
                 int64_t *l1KIndices_ptr = l1TopNprobeIndices[nIdx].data();
@@ -1510,6 +1898,7 @@ APP_ERROR IndexIVFSPSQL2Aicpu::searchFilterImplL2(std::vector<Index *> indexes,
                 {
                     *(listId_ptr + i) = *(l1KIndices_ptr + std::min(probeIdx + i, nprobe - 1));
                 }
+
                 auto maxSize = index->isEmptyList[listId[0].value()] ? 0 : index->bucketSize[listId[0].value()];
                 for (int i = 1; i < handleBatch; ++i)
                 {
@@ -1522,25 +1911,32 @@ APP_ERROR IndexIVFSPSQL2Aicpu::searchFilterImplL2(std::vector<Index *> indexes,
                 {
                     int nOffset = nIdx * indexSize * tiles * segHandleBatch + indexId * tiles * segHandleBatch +
                                   tIdx * segHandleBatch + m * handleBatch;
+
                     int segOffset = m * distsLen;
                     for (int i = 0; i < handleBatch; ++i)
                     {
                         int bucketIdx = listId[i].value();
-                        int listSize =
-                            index->isEmptyList[bucketIdx] ? 0 : static_cast<int>(index->bucketSize[bucketIdx]);
+                        bool empty = index->isEmptyList[bucketIdx];
+                        int listSize = empty ? 0 : static_cast<int>(index->bucketSize[bucketIdx]);
                         int tmpLen = utils::roundUp(listSize, static_cast<size_t>(CUBE_ALIGN));
                         uint32_t size = static_cast<uint32_t>(std::max(std::min(distsLen, listSize - segOffset), 0));
                         *(opSizeData + nOffset + i) = (probeIdx + i) >= nprobe ? 0 : size;
-                        *(listOffsetData + nOffset + i) =
-                            index->deviceAllData[bucketIdx]->data() - index->pListBase + segOffset * dim2;
-                        *(normOffsetData + nOffset + i) =
-                            reinterpret_cast<float *>(index->deviceAllData[bucketIdx]->data() + tmpLen * dim2) -
-                            preNorms.data() + segOffset;
                         *(codeBookOffsetData + nOffset + i) = bucketIdx;
-                        *(idsData + nOffset + i) = reinterpret_cast<int64_t>(
-                            reinterpret_cast<idx_t *>(index->deviceAllData[bucketIdx]->data() +
-                                                      tmpLen * (dim2 + sizeof(float))) +
-                            segOffset);
+                        if (empty)
+                        {
+                            *(listOffsetData + nOffset + i) = 0;
+                            *(normOffsetData + nOffset + i) = 0;
+                            *(idsData + nOffset + i) = reinterpret_cast<int64_t>(index->pListBase);
+                        }
+                        else
+                        {
+                            uint8_t *bucketData = index->deviceAllData[bucketIdx]->data();
+                            *(listOffsetData + nOffset + i) = bucketData - index->pListBase + segOffset * dim2;
+                            *(normOffsetData + nOffset + i) =
+                                reinterpret_cast<float *>(bucketData + tmpLen * dim2) - preNorms.data() + segOffset;
+                            *(idsData + nOffset + i) = reinterpret_cast<int64_t>(
+                                reinterpret_cast<idx_t *>(bucketData + tmpLen * (dim2 + sizeof(float))) + segOffset);
+                        }
                     }
                 }
             }
@@ -1552,7 +1948,8 @@ APP_ERROR IndexIVFSPSQL2Aicpu::searchFilterImplL2(std::vector<Index *> indexes,
     APPERR_RETURN_IF_NOT_FMT((ret == ACL_SUCCESS), APP_ERR_INNER_ERROR, "Mem operator error %d", static_cast<int>(ret));
 
     uint16_t *opFlagMem = reinterpret_cast<uint16_t *>(continuousMem.data());
-    AscendTensor<uint16_t, DIMS_4> opFlag(opFlagMem, {n, indexSize, tiles, (maxScanSeg * SP_CORE_NUM * FLAG_SIZE)});
+    AscendTensor<uint16_t, DIMS_4> opFlag(
+        opFlagMem, {n, indexSize, tiles, (maxScanSeg * SocUtils::GetIVFSPCoreNum() * FLAG_SIZE)});
     uint32_t *opSizeMem = reinterpret_cast<uint32_t *>(continuousMem.data() + opFlagSize);
     AscendTensor<uint32_t, DIMS_4> opSize(opSizeMem, {n, indexSize, tiles, segHandleBatch});
     int64_t *attrMem = reinterpret_cast<int64_t *>(continuousMem.data() + opFlagSize + opSizeLen);
@@ -1579,7 +1976,9 @@ APP_ERROR IndexIVFSPSQL2Aicpu::searchFilterImplL2(std::vector<Index *> indexes,
 
         for (int indexIdx = 0; indexIdx < indexSize; indexIdx++)
         {
-            auto index = dynamic_cast<IndexIVFSPSQL2 *>(indexes[indexIdx]);
+            auto index = dynamic_cast<IndexIVFSPSQL2Aicpu *>(indexes[indexIdx]);
+            APPERR_RETURN_IF_NOT_LOG(index != nullptr, APP_ERR_INVALID_PARAM,
+                                     "multi-index filter requires IVFSP SQ L2 AICPU indexes");
             for (int probeIdx = 0; probeIdx < nprobeAlign; probeIdx += handleBatch)
             {
                 int tIdx = probeIdx / handleBatch;
@@ -1589,238 +1988,25 @@ APP_ERROR IndexIVFSPSQL2Aicpu::searchFilterImplL2(std::vector<Index *> indexes,
                 {
                     AscendTensor<uint8_t, DIMS_1> mask1(maskData[indexIdx][tIdx][m * handleBatch].data(),
                                                         {handleBatch * searchListSize / BIT_OF_UINT8});
-                    computeMask(1, m, filters + nIdx * FILTER_SIZE, mask1, listId);
+                    uint32_t *queryFilters = (sharedFilters != nullptr)
+                                                 ? (sharedFilters + nIdx * FILTER_SIZE)
+                                                 : (*(perQueryFilters + nIdx) + indexIdx * FILTER_SIZE);
+                    index->computeMask(1, m, queryFilters, mask1, listId);
                     int segHandleBatch = m * handleBatch;
                     AscendTensor<float16_t, DIMS_2> query(queries[nIdx].data(), {1, dims});
-                    AscendTensor<float16_t, DIMS_4> book(index->coarseCentroidsShaped->data(),
-                                                         {utils::divUp(dim2 * codebookNum, CUBE_ALIGN),
-                                                          utils::divUp(dims, CUBE_ALIGN), CUBE_ALIGN, CUBE_ALIGN});
+                    float16_t *bookData = faiss::ascendSearch::SocUtils::GetInstance().SupportsIVFSPBatchedAscendC()
+                                              ? projection[nIdx].data()
+                                              : index->coarseCentroidsShaped->data();
+                    std::array<int, DIMS_4> bookShape =
+                        faiss::ascendSearch::SocUtils::GetInstance().SupportsIVFSPBatchedAscendC()
+                            ? std::array<int, DIMS_4>{1, codebookNum, dim2, 1}
+                            : std::array<int, DIMS_4>{utils::divUp(dim2 * codebookNum, CUBE_ALIGN),
+                                                      utils::divUp(dims, CUBE_ALIGN), CUBE_ALIGN, CUBE_ALIGN};
+                    AscendTensor<float16_t, DIMS_4> book(bookData, bookShape.data());
                     AscendTensor<uint8_t, DIMS_1> base(index->pListBase, {searchListSize * dim2});
                     AscendTensor<uint8_t, DIMS_2> mask(mask1.data(), {handleBatch, utils::divUp(searchListSize, 8)});
-                    AscendTensor<float, DIMS_1> preNorms(reinterpret_cast<float *>(index->pListBase),
-                                                         {searchListSize});  //
-                    AscendTensor<float16_t, DIMS_2> dm(vDM.data(), {2, dim2});
-                    AscendTensor<uint64_t, DIMS_1> baseOffset(listOffset[nIdx][indexIdx][tIdx][segHandleBatch].data(),
-                                                              {handleBatch});
-                    AscendTensor<uint64_t, DIMS_1> codebookOffset(
-                        codeBookOffset[nIdx][indexIdx][tIdx][segHandleBatch].data(), {handleBatch});
-                    AscendTensor<uint64_t, DIMS_1> preNormsOffset(
-                        normOffset[nIdx][indexIdx][tIdx][segHandleBatch].data(), {handleBatch});
-                    AscendTensor<uint32_t, DIMS_1> actualSize(opSize[nIdx][indexIdx][tIdx][segHandleBatch].data(),
-                                                              {handleBatch});
-                    AscendTensor<float16_t, DIMS_2> result(
-                        distResult[indexIdx % MAX_INDEX_NUM][tIdx][segHandleBatch * distsLen].data(),
-                        {handleBatch, distsLen});
-                    AscendTensor<float16_t, DIMS_2> minResult(
-                        minDistResult[indexIdx % MAX_INDEX_NUM][tIdx][segHandleBatch * maxesLen].data(),
-                        {handleBatch, maxesLen});
-                    AscendTensor<uint16_t, DIMS_2> flag(
-                        opFlag[nIdx][indexIdx][tIdx][m * SP_CORE_NUM * FLAG_SIZE].data(), {SP_CORE_NUM, FLAG_SIZE});
-                    runSqDistOperator(query, book, base, mask, preNorms, dm, baseOffset, codebookOffset, preNormsOffset,
-                                      actualSize, result, minResult, flag);
-                }
-            }
-        }
-        ret = aclrtSynchronizeStream(stream);
-        APPERR_RETURN_IF_NOT_FMT(ret == ACL_SUCCESS, APP_ERR_INNER_ERROR, "aclrtSynchronizeStream default stream: %i\n",
-                                 ret);
-
-        ret = aclrtSynchronizeStream(streamAicpu);
-        APPERR_RETURN_IF_NOT_FMT(ret == ACL_SUCCESS, APP_ERR_INNER_ERROR,
-                                 "aclrtSynchronizeStream aicpu stream failed: %i\n", ret);
-    }
-    return APP_ERR_OK;
-}
-
-APP_ERROR IndexIVFSPSQL2Aicpu::searchFilterImplL2(std::vector<Index *> indexes,
-                                                  AscendTensor<float16_t, DIMS_2> &queries,
-                                                  AscendTensor<int64_t, DIMS_2> &l1TopNprobeIndices,
-                                                  AscendTensor<float16_t, DIMS_3> &outDists,
-                                                  AscendTensor<int64_t, DIMS_3> &outIndices, uint32_t,
-                                                  uint32_t **filters)
-{
-    int indexSize = static_cast<int>(indexes.size());
-    auto stream = resources.getDefaultStream();
-    auto streamAicpu = resources.getAlternateStreams()[0];
-    auto &mem = resources.getMemoryManager();
-    int n = queries.getSize(0);
-    int allMaxListLength = maxListLength;
-    for (int indexId = 0; indexId < indexSize; ++indexId)
-    {
-        auto index = dynamic_cast<IndexIVFSPSQL2 *>(indexes[indexId]);
-        if (allMaxListLength < index->maxListLength)
-        {
-            allMaxListLength = index->maxListLength;
-        }
-    }
-
-    int maxScanSeg = utils::divUp(allMaxListLength, searchListSize);
-    int tiles = utils::divUp(nprobe, handleBatch);
-
-    // inputs of dist op
-    int mallocSize = n * indexSize * tiles * maxScanSeg * handleBatch;
-    int segHandleBatch = maxScanSeg * handleBatch;
-    std::vector<int> listIdVec(n * tiles * segHandleBatch);
-    AscendTensor<int, DIMS_3> listIdHost(listIdVec.data(), {n, tiles, segHandleBatch});  // 0.002-0.003
-
-    // outputs of dist op, also inputs of aicpu topk op
-    int MAX_INDEX_NUM = std::min(32, indexSize);
-    AscendTensor<float16_t, DIMS_3> distResult(
-        mem, {std::min(MAX_INDEX_NUM, indexSize), tiles, (segHandleBatch * distsLen)}, stream);
-    AscendTensor<float16_t, DIMS_3> minDistResult(
-        mem, {std::min(MAX_INDEX_NUM, indexSize), tiles, (segHandleBatch * maxesLen)}, stream);
-
-    // mask
-    AscendTensor<uint8_t, DIMS_4> maskData(
-        mem, {indexSize, tiles, maxScanSeg * handleBatch, searchListSize / BIT_OF_UINT8}, stream);
-
-    uint32_t opFlagSize =
-        static_cast<uint32_t>(n * indexSize * tiles * maxScanSeg * SP_CORE_NUM * FLAG_SIZE) * sizeof(uint16_t);
-    uint32_t attrsSize = aicpu::TOPK_MULTISEARCH_IVF_V2_ATTR_IDX_COUNT * sizeof(int64_t) * n;
-    uint32_t opSizeLen = static_cast<uint32_t>(mallocSize) * sizeof(uint32_t);
-    uint32_t normOffsetSize = static_cast<uint32_t>(mallocSize) * sizeof(uint64_t);
-    uint32_t codeBookOffsetSize = static_cast<uint32_t>(mallocSize) * sizeof(uint64_t);
-    uint32_t listOffsetSize = static_cast<uint32_t>(mallocSize) * sizeof(uint64_t);
-    uint32_t idsSize = static_cast<uint32_t>(mallocSize) * sizeof(idx_t);
-    uint32_t continuousMemSize =
-        opFlagSize + opSizeLen + attrsSize + normOffsetSize + codeBookOffsetSize + listOffsetSize + idsSize;
-    int OutDistTopkDim = 2;
-    AscendTensor<uint8_t, DIMS_1, uint32_t> continuousMem(mem, {continuousMemSize}, streamAicpu);
-    std::vector<uint8_t> continuousValue(continuousMemSize, 0);
-    uint8_t *data = continuousValue.data();
-    int64_t *attrs = reinterpret_cast<int64_t *>(data + opFlagSize + opSizeLen);
-    int attrOffset = 0;
-    for (int nIdx = 0; nIdx < n; nIdx++)
-    {
-        attrs[attrOffset + aicpu::TOPK_MULTISEARCH_IVF_V2_ATTR_ASC_IDX] = 1;
-        attrs[attrOffset + aicpu::TOPK_MULTISEARCH_IVF_V2_ATTR_K_IDX] = outDists.getSize(OutDistTopkDim);
-        attrs[attrOffset + aicpu::TOPK_MULTISEARCH_IVF_V2_ATTR_BURST_LEN_IDX] = burstLen;
-        attrs[attrOffset + aicpu::TOPK_MULTISEARCH_IVF_V2_ATTR_BLOCK_NUM_IDX] = tiles * maxScanSeg;
-        attrs[attrOffset + aicpu::TOPK_MULTISEARCH_IVF_V2_ATTR_FLAG_NUM_IDX] = SP_CORE_NUM;
-        attrs[attrOffset + aicpu::TOPK_MULTISEARCH_IVF_V2_ATTR_MAX_INDEX_NUM_IDX] = MAX_INDEX_NUM;
-        attrs[attrOffset + aicpu::TOPK_MULTISEARCH_IVF_V2_ATTR_INDEX_NUM_IDX] = indexSize;
-        attrs[attrOffset + aicpu::TOPK_MULTISEARCH_IVF_V2_ATTR_Q_IDX] = nIdx;
-        attrOffset += aicpu::TOPK_MULTISEARCH_IVF_V2_ATTR_IDX_COUNT;
-    }
-
-    uint32_t *opSizeData = reinterpret_cast<uint32_t *>(data + opFlagSize);
-    uint64_t *normOffsetData = reinterpret_cast<uint64_t *>(data + opFlagSize + opSizeLen + attrsSize);
-    uint64_t *codeBookOffsetData =
-        reinterpret_cast<uint64_t *>(data + opFlagSize + opSizeLen + attrsSize + normOffsetSize);
-    uint64_t *listOffsetData =
-        reinterpret_cast<uint64_t *>(data + opFlagSize + opSizeLen + attrsSize + normOffsetSize + codeBookOffsetSize);
-    idx_t *idsData = reinterpret_cast<idx_t *>(data + opFlagSize + opSizeLen + attrsSize + normOffsetSize +
-                                               codeBookOffsetSize + listOffsetSize);
-
-    auto nprobeAlign = utils::roundUp(nprobe, handleBatch);
-    std::vector<int> segsVec(n * indexSize * utils::divUp(nprobeAlign, handleBatch));
-    AscendTensor<int, DIMS_3> segsHost(segsVec.data(), {n, indexSize, utils::divUp(nprobeAlign, handleBatch)});
-    for (int nIdx = 0; nIdx < n; ++nIdx)
-    {
-        for (int indexId = 0; indexId < indexSize; ++indexId)
-        {
-            auto index = dynamic_cast<IndexIVFSPSQL2 *>(indexes[indexId]);
-            for (int probeIdx = 0; probeIdx < nprobeAlign; probeIdx += handleBatch)
-            {
-                int tIdx = probeIdx / handleBatch;
-                AscendTensor<int, DIMS_1> listId(listIdHost[nIdx][tIdx].data(), {handleBatch});
-                int *listId_ptr = listId.data();
-                int64_t *l1KIndices_ptr = l1TopNprobeIndices[nIdx].data();
-                for (int i = 0; i < handleBatch; ++i)
-                {
-                    *(listId_ptr + i) = *(l1KIndices_ptr + std::min(probeIdx + i, nprobe - 1));
-                }
-
-                auto maxSize = index->isEmptyList[listId[0].value()] ? 0 : index->bucketSize[listId[0].value()];
-                for (int i = 1; i < handleBatch; ++i)
-                {
-                    maxSize = std::max(
-                        maxSize, index->isEmptyList[listId[i].value()] ? 0 : index->bucketSize[listId[i].value()]);
-                }
-                int segs = (int)(utils::divUp(maxSize, (size_t)distsLen));
-                segsHost[nIdx][indexId][tIdx].value(segs);
-                for (int m = 0; m < segs; ++m)
-                {
-                    int nOffset = nIdx * indexSize * tiles * segHandleBatch + indexId * tiles * segHandleBatch +
-                                  tIdx * segHandleBatch + m * handleBatch;
                     AscendTensor<float, DIMS_1> preNorms(reinterpret_cast<float *>(index->pListBase), {searchListSize});
-                    int segOffset = m * distsLen;
-                    for (int i = 0; i < handleBatch; ++i)
-                    {
-                        int bucketIdx = listId[i].value();
-                        int listSize =
-                            index->isEmptyList[bucketIdx] ? 0 : static_cast<int>(index->bucketSize[bucketIdx]);
-                        int tmpLen = utils::roundUp(listSize, static_cast<size_t>(CUBE_ALIGN));
-                        uint32_t size = static_cast<uint32_t>(std::max(std::min(distsLen, listSize - segOffset), 0));
-                        *(opSizeData + nOffset + i) = (probeIdx + i) >= nprobe ? 0 : size;
-                        *(listOffsetData + nOffset + i) =
-                            index->deviceAllData[bucketIdx]->data() - index->pListBase + segOffset * dim2;
-                        *(normOffsetData + nOffset + i) =
-                            reinterpret_cast<float *>(index->deviceAllData[bucketIdx]->data() + tmpLen * dim2) -
-                            preNorms.data() + segOffset;
-                        *(codeBookOffsetData + nOffset + i) = bucketIdx;
-                        *(idsData + nOffset + i) = reinterpret_cast<int64_t>(
-                            reinterpret_cast<idx_t *>(index->deviceAllData[bucketIdx]->data() +
-                                                      tmpLen * (dim2 + sizeof(float))) +
-                            segOffset);
-                    }
-                }
-            }
-        }
-    }
-
-    auto ret = aclrtMemcpy(continuousMem.data(), continuousMem.getSizeInBytes(), continuousValue.data(),
-                           continuousValue.size() * sizeof(uint8_t), ACL_MEMCPY_HOST_TO_DEVICE);
-    APPERR_RETURN_IF_NOT_FMT((ret == ACL_SUCCESS), APP_ERR_INNER_ERROR, "Mem operator error %d", static_cast<int>(ret));
-
-    uint16_t *opFlagMem = reinterpret_cast<uint16_t *>(continuousMem.data());
-    AscendTensor<uint16_t, DIMS_4> opFlag(opFlagMem, {n, indexSize, tiles, (maxScanSeg * SP_CORE_NUM * FLAG_SIZE)});
-    uint32_t *opSizeMem = reinterpret_cast<uint32_t *>(continuousMem.data() + opFlagSize);
-    AscendTensor<uint32_t, DIMS_4> opSize(opSizeMem, {n, indexSize, tiles, segHandleBatch});
-    int64_t *attrMem = reinterpret_cast<int64_t *>(continuousMem.data() + opFlagSize + opSizeLen);
-    AscendTensor<int64_t, DIMS_2> attrsInputAll(attrMem, {n, aicpu::TOPK_MULTISEARCH_IVF_V2_ATTR_IDX_COUNT});
-    uint64_t *normOffsetMem = reinterpret_cast<uint64_t *>(continuousMem.data() + opFlagSize + opSizeLen + attrsSize);
-    AscendTensor<uint64_t, DIMS_4> normOffset(normOffsetMem, {n, indexSize, tiles, segHandleBatch});
-    uint64_t *codeBookOffsetMem =
-        reinterpret_cast<uint64_t *>(continuousMem.data() + opFlagSize + opSizeLen + attrsSize + normOffsetSize);
-    AscendTensor<uint64_t, DIMS_4> codeBookOffset(codeBookOffsetMem, {n, indexSize, tiles, segHandleBatch});
-    uint64_t *listOffsetMem = reinterpret_cast<uint64_t *>(continuousMem.data() + opFlagSize + opSizeLen + attrsSize +
-                                                           normOffsetSize + codeBookOffsetSize);
-    AscendTensor<uint64_t, DIMS_4> listOffset(listOffsetMem, {n, indexSize, tiles, segHandleBatch});
-    idx_t *idsMem = reinterpret_cast<idx_t *>(continuousMem.data() + opFlagSize + opSizeLen + attrsSize +
-                                              normOffsetSize + codeBookOffsetSize + listOffsetSize);
-    AscendTensor<idx_t, DIMS_4> ids(idsMem, {n, indexSize, tiles, segHandleBatch});
-    for (int nIdx = 0; nIdx < n; ++nIdx)
-    {
-        AscendTensor<int64_t, DIMS_1> attrsInput(attrsInputAll[nIdx].data(),
-                                                 {aicpu::TOPK_MULTISEARCH_IVF_V2_ATTR_IDX_COUNT});
-
-        runL2TopkMultiSearchV2Op(distResult, minDistResult, ids, opSize, opFlag, attrsInput, outDists, outIndices,
-                                 streamAicpu);
-
-        for (int indexIdx = 0; indexIdx < indexSize; indexIdx++)
-        {
-            auto index = dynamic_cast<IndexIVFSPSQL2 *>(indexes[indexIdx]);
-            for (int probeIdx = 0; probeIdx < nprobeAlign; probeIdx += handleBatch)
-            {
-                int tIdx = probeIdx / handleBatch;
-                int segs = segsHost[nIdx][indexIdx][tIdx].value();
-                AscendTensor<int, DIMS_1> listId(listIdHost[nIdx][tIdx].data(), {handleBatch});
-                for (int m = 0; m < segs; ++m)
-                {
-                    AscendTensor<uint8_t, DIMS_1> mask1(maskData[indexIdx][tIdx][m * handleBatch].data(),
-                                                        {handleBatch * searchListSize / BIT_OF_UINT8});
-                    computeMask(1, m, *(filters + nIdx) + indexIdx * FILTER_SIZE, mask1, listId);
-                    int segHandleBatch = m * handleBatch;
-                    AscendTensor<float16_t, DIMS_2> query(queries[nIdx].data(), {1, dims});
-                    AscendTensor<float16_t, DIMS_4> book(index->coarseCentroidsShaped->data(),
-                                                         {utils::divUp(dim2 * codebookNum, CUBE_ALIGN),
-                                                          utils::divUp(dims, CUBE_ALIGN), CUBE_ALIGN, CUBE_ALIGN});
-                    AscendTensor<uint8_t, DIMS_1> base(index->pListBase, {searchListSize * dim2});
-                    AscendTensor<uint8_t, DIMS_2> mask(mask1.data(), {handleBatch, utils::divUp(searchListSize, 8)});
-                    AscendTensor<float, DIMS_1> preNorms(reinterpret_cast<float *>(index->pListBase),
-                                                         {searchListSize});  //
-                    AscendTensor<float16_t, DIMS_2> dm(vDM.data(), {2, dim2});
+                    AscendTensor<float16_t, DIMS_2> dm(index->vDM.data(), {2, dim2});
                     AscendTensor<uint64_t, DIMS_1> baseOffset(listOffset[nIdx][indexIdx][tIdx][segHandleBatch].data(),
                                                               {handleBatch});
                     AscendTensor<uint64_t, DIMS_1> codebookOffset(
@@ -1836,7 +2022,8 @@ APP_ERROR IndexIVFSPSQL2Aicpu::searchFilterImplL2(std::vector<Index *> indexes,
                         minDistResult[indexIdx % MAX_INDEX_NUM][tIdx][segHandleBatch * maxesLen].data(),
                         {handleBatch, maxesLen});
                     AscendTensor<uint16_t, DIMS_2> flag(
-                        opFlag[nIdx][indexIdx][tIdx][m * SP_CORE_NUM * FLAG_SIZE].data(), {SP_CORE_NUM, FLAG_SIZE});
+                        opFlag[nIdx][indexIdx][tIdx][m * SocUtils::GetIVFSPCoreNum() * FLAG_SIZE].data(),
+                        {SocUtils::GetIVFSPCoreNum(), FLAG_SIZE});
                     runSqDistOperator(query, book, base, mask, preNorms, dm, baseOffset, codebookOffset, preNormsOffset,
                                       actualSize, result, minResult, flag);
                 }
