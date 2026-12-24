@@ -198,7 +198,7 @@ License: Apache License 2.0 / MIT License
 
 ---
 
-Software: CANN ops-math (register histogram code adapted in bm25_fused_score_top_k.cpp)
+Software: CANN ops-math (register histogram code adapted in bm25_fused_score_top_k_simt.cpp)
 Copyright (c) 2025 Huawei Technologies Co., Ltd.
 Source: https://gitcode.com/cann/ops-math/tree/a8d06fdaec5a507f9c11b1c8b886b6a0e947aadb/math/top_k_v2/op_kernel/arch35
 Files: radix_sort_topk_b32.h, radix_sort_topk_b8.h

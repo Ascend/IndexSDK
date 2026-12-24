@@ -22,6 +22,9 @@ ADD_SUBDIRECTORY(tbe)
 
 IF(BUILD_ASCENDC)
     MESSAGE(STATUS "OPS build with ascendc")
+    file(GLOB kernel_sources CONFIGURE_DEPENDS
+        "${CMAKE_CURRENT_LIST_DIR}/ascendc/op_kernel/*.cpp" "${CMAKE_CURRENT_LIST_DIR}/ascendc/op_kernel/*.h")
+    list(FILTER kernel_sources EXCLUDE REGEX "/bm25_[^/]*$")
     ADD_SUBDIRECTORY(ascendc)
     SET(ALL_MODULES ${OP_PROTO_TARGET} ai_core_ops_config_json ${AICPU_KERNEL_TARGET} aicpu_ops_config_json
         optiling_compat cust_optiling cust_op_proto_ascendc
@@ -35,8 +38,7 @@ IF(BUILD_ASCENDC)
         COMMAND cp ${CMAKE_CURRENT_SOURCE_DIR}/scripts/install.sh ./makepkg/
         COMMAND python3 ${MERGE_JSON_PY} ./ascendc/op_kernel/tbe/op_info_cfg/ai_core/ ${OPP_INSTALL_DIR}/op_impl/ai_core/tbe/config/
         COMMAND cp -r ./ascendc/op_kernel/tbe/dynamic ${OPP_INSTALL_DIR}/op_impl/ai_core/tbe/${VENDOR_NAME}_impl
-        COMMAND cp ${CMAKE_CURRENT_LIST_DIR}/ascendc/op_kernel/*.cpp ${OPP_INSTALL_DIR}/op_impl/ai_core/tbe/${VENDOR_NAME}_impl/dynamic
-        COMMAND cp ${CMAKE_CURRENT_LIST_DIR}/ascendc/op_kernel/*.h ${OPP_INSTALL_DIR}/op_impl/ai_core/tbe/${VENDOR_NAME}_impl/dynamic
+        COMMAND cp ${kernel_sources} ${OPP_INSTALL_DIR}/op_impl/ai_core/tbe/${VENDOR_NAME}_impl/dynamic
         COMMAND ${CMAKE_COMMAND} -E copy_if_different
             ${CMAKE_CURRENT_LIST_DIR}/../../../../Third_Party_Open_Source_Software_Notice ${OPP_INSTALL_DIR}/
         COMMAND mkdir -p ${OPP_INSTALL_DIR}/op_impl/ai_core/tbe/op_tiling/lib/linux/${CMAKE_HOST_SYSTEM_PROCESSOR}/
@@ -49,8 +51,9 @@ IF(BUILD_ASCENDC)
         ADD_DEPENDENCIES(prepare_op_package bm25_aclnn_package)
         ADD_CUSTOM_COMMAND(TARGET prepare_op_package POST_BUILD
             COMMAND ${CMAKE_COMMAND} -DBM25_INSTALL_DIR=${CMAKE_CURRENT_BINARY_DIR}/bm25_aclnn_install
+                -DNPU_TYPE=${NPU_TYPE} -DVENDOR_NAME=${VENDOR_NAME}
                 -DOPP_INSTALL_DIR=${OPP_INSTALL_DIR}
-                -P ${CMAKE_CURRENT_SOURCE_DIR}/ascendc/bm25/StagePackage.cmake
+                -P ${CMAKE_CURRENT_SOURCE_DIR}/ascendc/cmake/func.cmake
             VERBATIM)
     ENDIF()
     ADD_CUSTOM_TARGET(${RUN_TARGET} ALL DEPENDS prepare_op_package)

@@ -14,7 +14,7 @@
 | 平台 | Ascend950PR。使用 `--platform=Ascend950PR` 安装对应平台的专用归档 |
 | 数据组织 | 每个对象固定查询批大小、全批词容量和 Top-K。原文托管对象支持批量追加 |
 
-构造、`Add`、`Search`、`SearchText` 和析构期间，调用线程应激活对象绑定的 ACL context，并保持该 context 有效。调用方按应用的 ACL 生命周期管理方式完成初始化和设备选择。BM25 对象拥有自己的执行 stream，调用方继续管理其 context 和 stream。模型准备见[OM 准备和配置对应关系](#om-准备和配置对应关系)，调用代码见[最小使用示例](#最小使用示例)。
+构造、`Add`、`Search`、`SearchText`、`ScoreTextByIds` 和析构期间，调用线程应激活对象绑定的 ACL context，并保持该 context 有效。调用方按应用的 ACL 生命周期管理方式完成初始化和设备选择。BM25 对象拥有自己的执行 stream，调用方继续管理其 context 和 stream。模型准备见[OM 准备和配置对应关系](#om-准备和配置对应关系)，调用代码见[最小使用示例](#最小使用示例)。
 
 <a id="managed-bm25"></a>
 
@@ -30,8 +30,9 @@
 | `Add(documents)` | 接收 `std::vector<Bm25Document>`。同一 ID 和完全相同的正文可幂等重试。正文冲突、输入错误、容量不足或提交失败时返回错误，当前查询视图不变。若写入与回滚均无法确认，需重新打开索引后再写入 |
 | `EncodeQueries(queries, encoded)` | 接收 1 至 `queryCount` 条 UTF-8 问题，省略词表外词，保留已知词的出现顺序和重复词。已分配的词 ID 跨新增、合入和恢复保持稳定 |
 | `SearchText(queries, result)` | 在同一已提交视图上完成上述编码及 `Search`。输出只包含传入问题的 Top-K 结果 |
+| `ScoreTextByIds(query, ids, scores)` | 对已授权的至多 4096 个外部文档 ID 按输入顺序返回 FP32 分数。使用当前全库统计量，未命中为零，不受 Top-K 截断。未知 ID 导致调用失败并保留原输出 |
 
-`Search()` 的词 ID 输入契约不变。托管索引返回调用方提交的文档 ID。分数相同时按文档首次提交的顺序排列。同批内按文档输入顺序。`Add()`、`EncodeQueries()` 和 `SearchText()` 返回 `APP_ERROR`，失败详情可用 `GetLastError()` 取得。托管目录在对象存续期间由该对象独占。
+`Search()` 的词 ID 输入契约不变。托管索引返回调用方提交的文档 ID。分数相同时按文档首次提交的顺序排列。同批内按文档输入顺序。`Add()`、`EncodeQueries()`、`SearchText()` 和 `ScoreTextByIds()` 返回 `APP_ERROR`，失败详情可用 `GetLastError()` 取得。托管目录在对象存续期间由该对象独占。
 
 首次建库、新增和问题编码共用 UTF-8 分词。字母使用小写，字母、数字及下划线组成词，汉字按单字索引。平台需要 `C.UTF-8` 或 `C.utf8` locale 以处理其他 Unicode 字母和数字。标点分隔词，前置 UTF-8 BOM 也按分隔符处理。
 
@@ -43,6 +44,15 @@
 | `compactionThreshold` | `4096` | 增量文档数达到该水位时触发后台合入。设置为 `0` 时关闭自动合入 |
 
 安装包含 BM25 ACLNN 二进制的配套 Ascend950PR 自定义算子包，并加载 CANN 环境。SDK 从 `ASCEND_OPP_PATH` 或 `ASCEND_CUSTOM_OPP_PATH` 下的 `mxIndex` vendor 加载 `op_api/lib/libcust_opapi.so`。自定义安装时，设置 `ASCEND_CUSTOM_OPP_PATH` 指向对应的 `mxIndex` vendor 目录。主库和增量的候选结果在同一设备合并。设备内存还须容纳新增事务及后台合入期间并存的视图。
+
+默认沿用原分片布局。下列布局与缓存选项需搭配 A2 算子包，Ascend950PR 保持默认配置。
+
+| 环境变量 | 用途 |
+| --- | --- |
+| `MX_INDEX_BM25_MANAGED_SHARDS` | 仅 A2 生效，其他平台忽略该变量并采用默认分片布局。可选 1 到 8、`bounded`（限制目录开销）、`compact`（压缩补齐空间）或 `striped`（分散倒排记录）。`striped` 仅在 `config.queryCount == 1`、当前索引段的叶分片数为 2 到 32 且该段实际文档数不少于 `topK` 时重排，否则不重排。 |
+| `MX_INDEX_BM25_MANAGED_PRECOMPUTE` | 1 缓存评分贡献，2 缓存高频词的词频。启用时需预留额外设备内存 |
+| `MX_INDEX_BM25_OM_SHARDS`、`MX_INDEX_BM25_OM_DENSE` | 预构建索引的分片数（1 到 8）和稠密缓存模式（0、1、2），须与生成 OM 时一致 |
+| `MX_INDEX_BM25_CHECK_GUARDS` | 设为 1 启用内存边界检查，仅用于诊断 |
 
 ### Index
 
@@ -228,7 +238,7 @@ struct Bm25SearchResult {
 | 项目 | 说明 |
 | --- | --- |
 | API定义 | `::ascend::bm25::ErrorInfo GetLastError() const;` |
-| 功能描述 | 取得最近一次 `Search`、`SearchText`、`EncodeQueries` 或 `Add` 的错误详情副本 |
+| 功能描述 | 取得最近一次 `Search`、`SearchText`、`ScoreTextByIds`、`EncodeQueries` 或 `Add` 的错误详情副本 |
 | 输入 | 无 |
 | 输出 | 无 |
 | 返回值 | `ErrorInfo`，包含原始 ACL 返回码和错误消息 |

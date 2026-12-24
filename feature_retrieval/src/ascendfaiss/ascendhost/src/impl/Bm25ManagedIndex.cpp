@@ -18,6 +18,8 @@
 
 #include "ascendhost/include/impl/Bm25ManagedIndex.h"
 
+#include <cstdlib>
+#include <cstring>
 #include <utility>
 
 #include "acl/acl_rt.h"
@@ -55,6 +57,7 @@ struct ManagedIndex::View
     {
         sections.push_back(search->Upload(index, begin));
         sectionEnds.push_back(begin + index.norm.size());
+        sectionPostings.push_back(index.docs.size());
     }
 
     void UploadDelta(size_t begin)
@@ -66,7 +69,7 @@ struct ManagedIndex::View
         }
     }
 
-    void Prepare()
+    void Prepare(const Index* snapshot = nullptr)
     {
         std::vector<std::vector<float>> norms;
         norms.reserve(sections.size());
@@ -76,14 +79,14 @@ struct ManagedIndex::View
             norms.push_back(corpus->BuildNorms(begin, end));
             begin = end;
         }
-        deviceView = search->Prepare(sections, norms, corpus->BuildIdfs(corpus->VocabularySize()));
+        deviceView = search->Prepare(sections, norms, corpus->BuildIdfs(corpus->VocabularySize()), snapshot);
     }
 
     std::shared_ptr<const Corpus> corpus;
     std::shared_ptr<bm25large::ManagedSearch> search;
     size_t snapshotDocumentCount;
     std::vector<bm25large::ManagedSearch::Section> sections;
-    std::vector<size_t> sectionEnds;
+    std::vector<size_t> sectionEnds, sectionPostings;
     bm25large::ManagedSearch::View deviceView;
 };
 
@@ -151,7 +154,8 @@ std::unique_ptr<ManagedIndex::View> ManagedIndex::BuildView(std::shared_ptr<cons
     auto pending = std::make_unique<View>(std::move(corpus), std::move(search), snapshotDocumentCount);
     pending->Upload(base, 0);
     pending->UploadDelta(base.norm.size());
-    pending->Prepare();
+    // Never reuse snapshot contributions after journal replay or a concurrent Add.
+    pending->Prepare(pending->sections.size() == 1 ? &base : nullptr);
     return pending;
 }
 
@@ -278,7 +282,18 @@ void ManagedIndex::Add(const std::vector<Bm25Document>& documents)
     auto pending = std::make_unique<View>(corpus, current.search, current.snapshotDocumentCount);
     pending->sections = current.sections;
     pending->sectionEnds = current.sectionEnds;
-    pending->UploadDelta(begin);
+    pending->sectionPostings = current.sectionPostings;
+    // Consolidate only in memory. Persist just the newly appended documents.
+    const char* mode = std::getenv("MX_INDEX_BM25_MANAGED_PRECOMPUTE");
+    if (mode && std::strcmp(mode, "2") == 0 && config_.queryCount == 1 && pending->sections.size() > 1)
+    {
+        const auto keep = bm25large::DeltaStart(current.sectionEnds, current.sectionPostings, corpus->DocumentCount(),
+                                                corpus->PostingCount() - current.corpus->PostingCount());
+        pending->sections.resize(keep);
+        pending->sectionEnds.resize(keep);
+        pending->sectionPostings.resize(keep);
+    }
+    pending->UploadDelta(pending->sectionEnds.empty() ? begin : pending->sectionEnds.back());
     pending->Prepare();
     store_.SaveBatch(*corpus, begin, current.corpus->VocabularySize());
     view_.swap(pending);
@@ -293,7 +308,7 @@ bm25search::Queries ManagedIndex::EncodeLocked(const std::vector<std::string>& q
     size_t remaining = config_.maxQueryWords;
     for (const auto& terms : encoded)
     {
-        CheckArgument(terms.size() <= 64 && terms.size() <= remaining, "Text query exceeds BM25 word capacity");
+        CheckArgument(terms.size() <= remaining, "Text query exceeds BM25 word capacity");
         remaining -= terms.size();
     }
     return encoded;
@@ -330,6 +345,17 @@ Bm25SearchResult ManagedIndex::SearchLocked(const bm25search::Queries& queries, 
     found.scores.resize(count);
     result.scores = std::move(found.scores);
     return result;
+}
+
+std::vector<float> ManagedIndex::ScoreTextByIds(const std::string& query, const std::vector<int64_t>& ids)
+{
+    std::lock_guard<std::mutex> lock(viewMutex_);
+    RequireCurrentContext(config_);
+    const auto encoded = EncodeLocked({query});
+    if (ids.empty()) return {};
+    const auto batch = view_->corpus->Candidates(ids, encoded.front());
+    if (batch.docs.empty()) return std::vector<float>(ids.size(), 0.0F);
+    return view_->search->ScoreCandidates(batch);
 }
 
 Bm25SearchResult ManagedIndex::SearchText(const std::vector<std::string>& queries)

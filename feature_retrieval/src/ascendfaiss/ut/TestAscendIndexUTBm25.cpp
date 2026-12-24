@@ -324,6 +324,66 @@ TEST(TestAscendIndexUTBm25, PlansSplitAndMerge)
     EXPECT_THROW(bm25large::Plan(documentsPerLeaf, 2, 3, 4, 33, 24), InvalidArgument);
 }
 
+TEST(TestAscendIndexUTBm25, PlansAlignedShardsWithinDirectoryBudget)
+{
+    const bm25large::Plan split(5183, 12, 45, 8, 10, 64, 4);
+    EXPECT_EQ(split.leafCount, 4U);
+    EXPECT_EQ(split.paddedDocumentCount, 5184U);
+    EXPECT_EQ(bm25plan::BuildPostingDirectory({0, 5}, {1295, 1296, 2592, 3888, 5182}, 5184, 4, 5183),
+              (std::vector<int64_t>{0, 1, 2, 3, 5}));
+    EXPECT_EQ(bm25large::Plan(32, 12, 45, 8, 32, 64, 8).paddedDocumentCount, 256U);
+    EXPECT_EQ(bm25large::Plan(8193, 12, 45, 8, 10, 64, 4).leafCount, 2U);
+    EXPECT_EQ(bm25large::Plan(17, 10, 20, 1, 16, 64, 1, false, true).paddedDocumentCount, 24U);
+    EXPECT_EQ(bm25large::Plan(8192, 100, 200, 1, 16, 64, 1, true).leafCount, 8U);
+    EXPECT_EQ(bm25large::Plan(8192, 1U << 21, 200, 1, 16, 64, 1, true).leafCount, 2U);
+    EXPECT_THROW(bm25large::Plan(32, 1, 1, 1, 1, 1, 0), InvalidArgument);
+    EXPECT_THROW(bm25large::Plan(32, 1, 1, 1, 1, 1, 9), InvalidArgument);
+}
+
+TEST(TestAscendIndexUTBm25, StripesPostingsWithoutSeparatingFrequencies)
+{
+    const bm25large::Plan plan(16, 3, 6, 1, 1, 8, 2);
+    std::vector<int32_t> docs;
+    std::vector<float> tf;
+    bm25plan::StripePostings({0, 4, 4, 6}, {0, 1, 2, 3, 0, 1}, {1, 2, 3, 4, 5, 6}, plan, docs, tf);
+    EXPECT_EQ(docs, (std::vector<int32_t>{0, 1, 8, 9, 0, 8}));
+    EXPECT_EQ(tf, (std::vector<float>{1, 4, 2, 3, 5, 6}));
+    EXPECT_THROW(bm25plan::StripePostings({0, 2, 2, 2}, {1, 1}, {1, 2}, plan, docs, tf), std::runtime_error);
+    EXPECT_THROW(bm25plan::StripePostings({0, 1, 1, 1}, {16}, {1}, plan, docs, tf), std::runtime_error);
+}
+
+TEST(TestAscendIndexUTBm25, BoundsDeltaMergesAndSkipsOnlyKnownMisses)
+{
+    EXPECT_EQ(bm25large::DeltaStart({100, 120}, {50, 40}, 121, 1), 1U);
+    EXPECT_EQ(bm25large::DeltaStart({100, 4196}, {50, 40}, 4197, 1), 2U);
+    EXPECT_EQ(bm25large::DeltaStart({8, 20}, {30, 131072}, 21, 1), 2U);
+    EXPECT_EQ(bm25large::DeltaStart({8, 20}, {30, 40}, 21, 131073), 2U);
+    bm25large::DeltaTerms terms, large;
+    terms.Capture({0, 0, 1, 1, 3});
+    EXPECT_FALSE(terms.MayMatch({{}, {0, 2, 4}}));
+    EXPECT_TRUE(terms.MayMatch({{0}, {3, 3}}));
+    large.Capture({0, 4097});
+    EXPECT_TRUE(large.MayMatch({{1}}));
+}
+
+TEST(TestAscendIndexUTBm25, CachesDensestPostingListWithStableTies)
+{
+    const Index index({0, 1, 3, 5}, {0, 2, 3, 3, 4}, {1, 1, 1, 1, 1}, {1, 1, 1, 1, 1}, {1, 1, 1});
+    auto directory = bm25plan::BuildPostingDirectory(index.offsets, index.docs, 16, 1);
+    const auto rows = bm25large::DenseRows(index, directory, 1, 16, bm25large::DenseCapacity(5));
+    ASSERT_EQ(rows.size(), 16U);
+    EXPECT_FLOAT_EQ(rows[2], 1.1F);
+    EXPECT_FLOAT_EQ(rows[3], 1.1F);
+    EXPECT_FLOAT_EQ(rows[4], 0.0F);
+    EXPECT_EQ(directory, (std::vector<int64_t>{0, 1, (1LL << 32) + 1, 3, 3, 5}));
+    EXPECT_EQ(bm25large::DenseCapacity(INT32_MAX - 7), 7U);
+    directory = bm25plan::BuildPostingDirectory(index.offsets, index.docs, 16, 1);
+    const auto frequencies = bm25large::DenseRows(index, directory, 1, 16, 16, true);
+    ASSERT_EQ(frequencies.size(), 16U);
+    EXPECT_FLOAT_EQ(frequencies[2], 1.0F);
+    EXPECT_FLOAT_EQ(frequencies[3], 1.0F);
+}
+
 TEST(TestAscendIndexUTBm25, RejectsInvalidQueryWithoutChangingPacket)
 {
     const bm25plan::PacketLayout queryPacketLayout(2, 3, 1);

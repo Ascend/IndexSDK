@@ -159,6 +159,7 @@ class AscendIndexBm25::Impl
     std::unique_ptr<bm25::ManagedIndex> managedIndex;
 };
 
+constexpr uint64_t AscendIndexBm25::MaxScoredCandidates;
 AscendIndexBm25::~AscendIndexBm25() = default;
 
 AscendIndexBm25::AscendIndexBm25(const ::ascend::bm25::Index& index, const Bm25Config& config)
@@ -233,6 +234,13 @@ AscendIndexBm25::AscendIndexBm25(const std::string& indexDirectory)
 {
     std::lock_guard<std::mutex> lock(impl_->operationMutex);
     return bm25::InvokeSdkOperation([&] { result = impl_->Managed().SearchText(queries); }, &impl_->lastError);
+}
+
+::ascend::APP_ERROR AscendIndexBm25::ScoreTextByIds(const std::string& query, const std::vector<int64_t>& ids,
+                                                    std::vector<float>& scores)
+{
+    std::lock_guard<std::mutex> lock(impl_->operationMutex);
+    return bm25::InvokeSdkOperation([&] { scores = impl_->Managed().ScoreTextByIds(query, ids); }, &impl_->lastError);
 }
 
 ::ascend::APP_ERROR AscendIndexBm25::Search(const ::bm25search::Queries& queries, Bm25SearchResult& result)

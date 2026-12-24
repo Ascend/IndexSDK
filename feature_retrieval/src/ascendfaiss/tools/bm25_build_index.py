@@ -19,7 +19,7 @@ INT32_MAX = (1 << 31) - 1
 MAX_TERM_FREQUENCY = 1 << 24
 MAX_DOCUMENTS = 65536 * 8192
 
-# Match Corpus::BuildNorms and the k1 + 1 TF multiplier in bm25_fused_score_top_k.cpp.
+# Match Corpus::BuildNorms and the k1 + 1 TF multiplier in bm25_fused_score_top_k_simt.cpp.
 BM25_K1 = 1.2
 BM25_B = 0.75
 
