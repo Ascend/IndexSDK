@@ -377,12 +377,15 @@ function parse_script_args() {
             shift
             ;;
         --platform=*)
-            ascend_type=$(echo "$1" | cut -d"=" -f2)
-            if [[ "$ascend_type" != "310P" && "$ascend_type" != "910B" && "$ascend_type" != "A3" && "$ascend_type" != "Ascend950PR" ]]; then
-                echo "not support ascend platform"
-                log "ERROR" "not support ascend platform"
-                exit 1
-            fi
+            case "${1#--platform=}" in
+                A2|A3|910B) ascend_type=910B ;;  # Shared archive. Keep the legacy A2 name.
+                310P|Ascend950PR) ascend_type="${1#--platform=}" ;;
+                *)
+                    echo "not support ascend platform"
+                    log "ERROR" "not support ascend platform"
+                    exit 1
+                    ;;
+            esac
             shift
             ;;
         --quiet)
@@ -443,8 +446,6 @@ function UnTAR()
             tar_package_name="*gcc4.8.5*310P.tar.gz"
         elif [ "$ascend_type" = "910B" ]; then
             tar_package_name="*gcc4.8.5*910B.tar.gz"
-        elif [ "$ascend_type" = "A3" ]; then
-            tar_package_name="*gcc4.8.5*910B.tar.gz"
         elif [ "$ascend_type" = "Ascend950PR" ]; then
             tar_package_name="*gcc4.8.5*Ascend950.tar.gz"
         fi
@@ -452,8 +453,6 @@ function UnTAR()
         if [ "$ascend_type" = "310P" ]; then
             tar_package_name="*gcc7.3.0*310P.tar.gz"
         elif [ "$ascend_type" = "910B" ]; then
-            tar_package_name="*gcc7.3.0*910B.tar.gz"
-        elif [ "$ascend_type" = "A3" ]; then
             tar_package_name="*gcc7.3.0*910B.tar.gz"
         elif [ "$ascend_type" = "Ascend950PR" ]; then
             tar_package_name="*gcc7.3.0*Ascend950.tar.gz"

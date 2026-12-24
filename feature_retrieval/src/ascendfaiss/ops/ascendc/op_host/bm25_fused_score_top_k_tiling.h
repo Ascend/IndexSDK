@@ -16,6 +16,9 @@ TILING_DATA_FIELD_DEF(uint32_t, shards);
 TILING_DATA_FIELD_DEF(uint32_t, k);
 TILING_DATA_FIELD_DEF(uint32_t, debug);
 TILING_DATA_FIELD_DEF(uint32_t, blockNum);
+#ifdef INDEXSDK_BM25_A2_A3
+TILING_DATA_FIELD_DEF(uint32_t, denseCount);
+#endif
 END_TILING_DATA_DEF;
 REGISTER_TILING_DATA_CLASS(Bm25FusedScoreTopK, Bm25FusedScoreTopKTilingData)
 }  // namespace optiling

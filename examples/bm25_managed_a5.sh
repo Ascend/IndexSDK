@@ -7,6 +7,7 @@ set -eo pipefail
 usage()
 {
     echo "Usage: bash examples/bm25_managed_a5.sh /path/to/scifact.zip [device_id]"
+    echo "Set BM25_DT_NPU_TYPE to the ATC model, e.g. 910B2 (A2) or 910_9382 (A3). Default: Ascend950PR."
     echo "Set BM25_TIMING_ROUNDS=7 to include stage and end-to-end timings."
     echo "Set BM25_PR_CHECK=1 to include boundary tests, full SciFact and the offline OM example."
     echo "Set BM25_FULL_CHECK=1 to also check retrieval quality and compare performance with BM25S."
@@ -39,7 +40,13 @@ fi
 [[ $device =~ ^[0-9]+$ ]] || fail "设备号须为非负整数。"
 [[ $timing_rounds =~ ^(0|[1-9][0-9]?|100)$ ]] || fail "BM25_TIMING_ROUNDS 须为 0 到 100。"
 [[ $pr_check == 0 || $pr_check == 1 ]] || fail "BM25_PR_CHECK 须为 0 或 1。"
-ops_type=Ascend950
+npu_type=${BM25_DT_NPU_TYPE:-Ascend950PR}
+case "$npu_type" in
+    910B[1-4]|910B4-1) ops_type=A2; unit=ascend910b ;;
+    910_93[6-9]2) ops_type=A3; unit=ascend910_93 ;;
+    Ascend950PR) ops_type=Ascend950; unit=ascend950 ;;
+    *) fail "Unsupported BM25_DT_NPU_TYPE=$npu_type" ;;
+esac
 [[ -f $1 && -r $1 ]] || fail "找不到可读取的 SciFact ZIP：$1"
 archive=$(realpath -- "$1")
 examples=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)
@@ -168,7 +175,7 @@ export LD_LIBRARY_PATH="$faiss_home/lib:$faiss_home/lib64:$openblas/lib:$cann_ho
 runner="$build_dir/TestAscendIndexBm25Managed"
 vendor="$build_dir/ops/makepkg/packages/vendors/mxIndex"
 op_api="$vendor/op_api/lib/libcust_opapi.so"
-kernel_info="$vendor/op_impl/ai_core/tbe/kernel/config/ascend950/binary_info_config.json"
+kernel_info="$vendor/op_impl/ai_core/tbe/kernel/config/$unit/binary_info_config.json"
 export LD_LIBRARY_PATH="$build_dir/host:$LD_LIBRARY_PATH"
 
 if [[ -f $build_dir/.ready && -x $runner && -r $op_api && -r $kernel_info && -r $build_dir/host/libascendfaiss.so ]]; then
@@ -212,12 +219,8 @@ if [[ $pr_check == 1 ]]; then
         -o "$legacy/TestAscendIndexBm25"
     (
         cd "$legacy"
-        run_stage legacy-model-specs python3 -B "$sdk_src/tools/bm25_generate_model.py" --json-only \
-            --docs 8193 --vocab-size 2 --posting-count 5 --query-count 4 --max-query-words 8 --top-k 3 -t Ascend950PR
-        for spec in config/ascendc_bm25_*.json; do
-            run_stage "legacy-atc-$(basename "$spec" .json)" "$atc" --singleop="$spec" \
-                --soc_version=Ascend950PR_957c --output=op_models --log=error
-        done
+        run_stage legacy-models python3 -B "$sdk_src/tools/bm25_generate_model.py" --atc "$atc" \
+            --docs 8193 --vocab-size 2 --posting-count 5 --query-count 4 --max-query-words 8 --top-k 3 -t "$npu_type"
     )
     run_stage legacy-search env -u MX_INDEX_USE_ONLINEOP MX_INDEX_MODELPATH="$legacy/op_models" \
         "$legacy/TestAscendIndexBm25" "$device"
@@ -235,6 +238,7 @@ if [[ $full_check == 1 ]]; then
         -lascendfaiss -lascendcl -o "$benchmark_runner"
     full_status=0
     profile_args=(--sdk "$profile_sdk" --runner "$benchmark_runner" --real-root "$real_root" --device "$device" --atc "$atc")
+    profile_args+=(--npu-type "$npu_type")
     if ! python3 -B "$examples/bm25_quality.py" "${profile_args[@]}" --reference "$quality_reference" \
         --output "$run_dir/quality" 2>&1 | tee "$run_dir/quality.log"; then
         full_status=1

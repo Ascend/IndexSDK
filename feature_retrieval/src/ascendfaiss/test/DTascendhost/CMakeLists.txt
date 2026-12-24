@@ -172,7 +172,7 @@ FOREACH(FILE_PATH ${TEST_SRC_FILES})
         WORKING_DIRECTORY ${CMAKE_BINARY_DIR}/test)
 ENDFOREACH(FILE_PATH)
 
-OPTION(ENABLE_BM25_DT "Include Ascend950PR BM25 device tests using ATC-generated OMs" OFF)
+OPTION(ENABLE_BM25_DT "Include BM25 device tests using ATC-generated OMs" OFF)
 IF(ENABLE_BM25_DT)
     IF(NOT TARGET ascendfaiss_host)
         MESSAGE(FATAL_ERROR "ENABLE_BM25_DT requires the IndexSDK Host library target")

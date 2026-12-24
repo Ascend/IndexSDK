@@ -1,5 +1,5 @@
 /* Copyright (c) 2026 Huawei Technologies Co.,Ltd. Licensed under Mulan PSL v2. */
-// Register the bounded BM25 Top-K merge for Ascend950.
+// Register the bounded BM25 Top-K merge.
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
@@ -109,7 +109,11 @@ class Bm25TopKMerge : public OpDef
         this->Attr("doc_count").AttrType(REQUIRED).Int();
         this->SetInferShape(InferShape).SetInferDataType(InferDataType);
         this->AICore().SetTiling(Tiling);
+#ifdef INDEXSDK_BM25_A2_A3
+        this->AICore().AddConfig("ascend910b").AddConfig("ascend910_93");
+#else
         this->AICore().AddConfig("ascend950");
+#endif
     }
 };
 OP_ADD(Bm25TopKMerge);
