@@ -149,6 +149,11 @@ class AscendIndexBm25
     ::ascend::APP_ERROR EncodeQueries(const std::vector<std::string>& queries, ::bm25search::Queries& encoded);
     // Encode and search 1..queryCount text queries against the same committed corpus version.
     ::ascend::APP_ERROR SearchText(const std::vector<std::string>& queries, Bm25SearchResult& result);
+    static constexpr uint64_t MaxScoredCandidates = 4096;
+    // Managed text only. Score up to MaxScoredCandidates IDs in order using current corpus statistics.
+    // Repeated IDs are preserved. Unknown IDs fail without changing the output.
+    ::ascend::APP_ERROR ScoreTextByIds(const std::string& query, const std::vector<int64_t>& ids,
+                                       std::vector<float>& scores);
     // Input has exactly queryCount rows. Managed results use the supplied document IDs.
     // Outputs are replaced only on success. Input errors permit a subsequent valid request.
     ::ascend::APP_ERROR Search(const ::bm25search::Queries& queries, Bm25SearchResult& result);

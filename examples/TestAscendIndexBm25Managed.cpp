@@ -591,6 +591,19 @@ void RunEdgeChecks(int deviceId, const std::string& directory)
                     after.labels[3] == base[1].id && after.scores[2] == 0.0F && after.scores[3] == 0.0F,
                 "Incorrect zero-score candidates after adding one document");
         Require(after.labels[0] == first[0].id && after.scores[0] > 0, "One-document batch was not searchable");
+        std::vector<int64_t> candidates(80, base[0].id);
+        candidates[37] = candidates.back() = first[0].id;
+        std::vector<float> scores;
+        RequireSuccess(index, index.ScoreTextByIds(questions.front(), candidates, scores));
+        Require(scores.size() == 80 && scores[0] == 0 && scores[37] == after.scores[0] && scores.back() == scores[37],
+                "Candidate scores differ from managed ranking");
+        const auto previous = scores;
+        Require(index.ScoreTextByIds("", {-1}, scores) != ascend::APP_ERR_OK && scores == previous,
+                "Unknown candidate replaced output");
+        RequireSuccess(index, index.ScoreTextByIds("", candidates, scores));
+        Require(scores == std::vector<float>(80, 0), "Empty query must score zero");
+        RequireSuccess(index, index.ScoreTextByIds(questions.front(), {}, scores));
+        Require(scores.empty(), "Expected empty scores for an empty candidate set");
         RequireSuccess(index, index.Add(blank));
         RequireSuccess(index, index.Add(last));
         RequireSuccess(index, index.Add(first));
@@ -611,7 +624,8 @@ void RunEdgeChecks(int deviceId, const std::string& directory)
     const std::vector<int64_t> ingestionOrder{190, 171, 50, 7, 77};
     Require(std::equal(ingestionOrder.begin(), ingestionOrder.end(), actual.labels.begin() + config.topK),
             "Unknown-word query did not preserve zero-score tie order");
-    std::cout << "PASS edge multi_batch short_delta blank_delta journal_rollback directory_lock topk_override "
+    std::cout << "PASS edge candidate_scores_80 multi_batch short_delta blank_delta journal_rollback directory_lock "
+                 "topk_override "
                  "durable_capacity regular_files\n";
 }
 

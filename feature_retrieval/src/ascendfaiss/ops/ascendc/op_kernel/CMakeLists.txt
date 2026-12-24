@@ -32,12 +32,20 @@ foreach(compute_unit ${ASCEND_COMPUTE_UNIT})
     list(APPEND ascendc_ops_info ${ASCEND_AUTOGEN_PATH}/aic-${compute_unit}-ops-info.ini)
 endforeach()
 
+# The wrapper generator checks the canonical file names before emitting Python adapters.
+set(impl_dir "${CMAKE_CURRENT_SOURCE_DIR}")
+if(bm25_aclnn_enabled)
+    set(impl_dir "${CMAKE_CURRENT_BINARY_DIR}/impl")
+    bm25_stage_kernels("${impl_dir}")
+    file(COPY ${kernel_sources} DESTINATION "${impl_dir}")
+endif()
+
 # One wrapper per operator, including operators registered only for one SoC.
 add_ops_impl_target(TARGET ascendc_impl_gen
     OPS_INFO ${ascendc_ops_info}
     OPS_BATCH ${BATCH_MODE_REPLAY_LIST}
     OPS_ITERATE ${ITERATOR_MODE_REPLAY_LIST}
-    IMPL_DIR ${CMAKE_CURRENT_SOURCE_DIR}
+    IMPL_DIR ${impl_dir}
     OUT_DIR ${CMAKE_CURRENT_BINARY_DIR}/tbe
     INSTALL_DIR packages/vendors/${vendor_name}/op_impl/ai_core/tbe/${VENDOR_NAME}_impl
 )

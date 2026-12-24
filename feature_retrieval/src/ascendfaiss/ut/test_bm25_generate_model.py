@@ -25,6 +25,7 @@ import os
 from pathlib import Path
 import subprocess
 import sys
+import shutil
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -225,6 +226,53 @@ class TestBm25Models(unittest.TestCase):
                 )
             finally:
                 os.chdir(previous_directory)
+
+
+ROOT = Path(__file__).resolve().parents[1] / 'ops/ascendc'
+OPS = ('bm25_fused_score_top_k', 'bm25_top_k_merge', 'bm25_merge_sections')
+
+
+class TestBm25Package(unittest.TestCase):
+    def setUp(self):
+        self.root = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.root)
+        vendor = self.root / 'install/packages/vendors/mxIndex'
+        self.kernel = vendor / 'op_impl/ai_core/tbe/kernel'
+        api = vendor / 'op_api/lib'
+        api.mkdir(parents=True)
+        (api / 'libcust_opapi.so').touch()
+
+    def add_unit(self, unit):
+        config = self.kernel / 'config' / unit
+        config.mkdir(parents=True)
+        (config / 'binary_info_config.json').write_text('{}', encoding='utf-8')
+        (self.kernel / unit).mkdir(parents=True)
+        for op in OPS:
+            (self.kernel / unit / f'{op}.o').touch()
+
+    def stage(self, target, error=None):
+        dest = self.root / target
+        command = ['cmake', '-DNPU_TYPE=' + target, '-DVENDOR_NAME=mxIndex']
+        command.extend([f'-DBM25_INSTALL_DIR={self.root / "install"}', f'-DOPP_INSTALL_DIR={dest}'])
+        command.extend(['-P', ROOT / 'cmake/func.cmake'])
+        result = subprocess.run(command, text=True, capture_output=True, check=False)
+        if error:
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn(error, result.stderr)
+        else:
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertTrue((dest / 'op_api/lib/libcust_opapi.so').is_file())
+        return dest / 'op_impl/ai_core/tbe'
+
+    def test_950_package(self):
+        self.add_unit('ascend950')
+        for target in ('Ascend950', 'Ascend950PR'):
+            dynamic = self.stage(target) / 'mxIndex_impl/dynamic'
+            self.assertFalse((dynamic / 'bm25_top_k.h').exists())
+            for op in OPS:
+                source = ROOT / 'op_kernel' / (op + '_simt.cpp')
+                self.assertEqual((dynamic / (op + '.cpp')).read_bytes(), source.read_bytes())
+            self.assertTrue((dynamic / 'bm25_fused_score_top_k_layout.h').is_file())
 
 
 if __name__ == '__main__':

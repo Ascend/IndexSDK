@@ -42,6 +42,7 @@ class Corpus
     static Corpus Build(const std::vector<faiss::ascend::Bm25Document>& documents);
     static Corpus BuildFiles(const faiss::ascend::Bm25FileCorpus& files, const faiss::ascend::Bm25Config& config);
     Corpus Append(const std::vector<faiss::ascend::Bm25Document>& documents) const;
+    Index Candidates(const std::vector<int64_t>& ids, const std::vector<int32_t>& terms) const;
     Index BuildIndex(size_t begin, size_t end) const;
     // Consumes the restored base snapshot index. Replayed batches are a separate delta.
     Index TakeSnapshotIndex();
@@ -65,6 +66,8 @@ class Corpus
         uint64_t prefixFingerprint = 0;
     };
 
+    float TermIdf(size_t term) const;
+    float Norm(size_t position, double averageLength) const;
     void AppendRaw(const std::vector<faiss::ascend::Bm25Document>& documents);
     template <typename Text>
     void AddText(int64_t id, Text&& text);

@@ -12,14 +12,47 @@
 # MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
 # See the Mulan PSL v2 for more details.
 
+include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/func.cmake)
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${bm25_kernel_dir}/bm25_fused_score_top_k_layout.h")
+foreach(op IN LISTS bm25_ops)
+    set(host_source "${CMAKE_CURRENT_SOURCE_DIR}/op_host/${op}.cpp")
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${host_source}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/op_host/${op}_tiling.h")
+    list(APPEND bm25_host_sources "${host_source}")
+    list(APPEND bm25_api_sources "${CMAKE_CURRENT_BINARY_DIR}/autogen/aclnn_${op}.cpp")
+endforeach()
+
+# CANN defines its own cust_optiling target in the external build.
+if(CMAKE_CURRENT_SOURCE_DIR STREQUAL CMAKE_SOURCE_DIR)
+    cmake_minimum_required(VERSION 3.16)
+    project(indexsdk_bm25_ops LANGUAGES C CXX)
+    set(vendor_name mxIndex)
+    set(ASCEND_COMPUTE_UNIT ${bm25_units})
+    set(ASCEND_AUTOGEN_PATH ${CMAKE_CURRENT_BINARY_DIR}/autogen)
+    find_package(ASC REQUIRED CONFIG)
+    npu_op_package(${vendor_name} TYPE RUN CONFIG ENABLE_SOURCE_PACKAGE False
+        ENABLE_BINARY_PACKAGE True ENABLE_CPACK False INSTALL_PATH ${CMAKE_INSTALL_PREFIX})
+    npu_op_code_gen(SRC ${bm25_host_sources} OUT_DIR ${ASCEND_AUTOGEN_PATH} PACKAGE ${vendor_name})
+    set_source_files_properties(${bm25_api_sources} PROPERTIES GENERATED TRUE)
+    npu_op_library(cust_opapi ACLNN ${bm25_api_sources})
+    npu_op_library(cust_optiling TILING ${bm25_host_sources})
+    npu_op_package_add(${vendor_name} LIBRARY cust_opapi cust_optiling)
+    bm25_stage_kernels("${CMAKE_CURRENT_BINARY_DIR}/op_kernel")
+    npu_op_kernel_sources(bm25_kernels OP_TYPE Bm25FusedScoreTopK KERNEL_DIR ./ KERNEL_FILE bm25_fused_score_top_k.cpp)
+    npu_op_kernel_sources(bm25_kernels OP_TYPE Bm25TopKMerge ${merge_headers} KERNEL_FILE bm25_top_k_merge.cpp)
+    npu_op_kernel_sources(bm25_kernels OP_TYPE Bm25MergeSections ${merge_headers} KERNEL_FILE bm25_merge_sections.cpp)
+    npu_op_kernel_library(bm25_kernels SRC_BASE "${CMAKE_CURRENT_BINARY_DIR}/op_kernel" TILING_LIBRARY cust_optiling)
+    npu_op_package_add(${vendor_name} LIBRARY bm25_kernels)
+    return()
+endif()
+
 set(CMAKE_COMPILE ${CMAKE_CXX_COMPILER})
 
 include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/config.cmake)
-include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/func.cmake)
 include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/intf.cmake)
 
 option(BUILD_BM25_ACLNN "Build and package the Ascend950 BM25 operators" ON)
-if (BUILD_BM25_ACLNN AND NPU_TYPE MATCHES "^[Aa]scend950(PR)?$")
+if (BUILD_BM25_ACLNN AND bm25_units)
     set(bm25_aclnn_enabled ON)
 else()
     set(bm25_aclnn_enabled OFF)
@@ -35,11 +68,12 @@ if (bm25_aclnn_enabled)
     if (ASC_FOUND AND COMMAND npu_op_package)
         include(ExternalProject)
         ExternalProject_Add(bm25_aclnn_package
-            SOURCE_DIR ${CMAKE_CURRENT_SOURCE_DIR}/bm25
+            SOURCE_DIR ${CMAKE_CURRENT_SOURCE_DIR}
+            PREFIX ${CMAKE_CURRENT_BINARY_DIR}/bm25_package_${NPU_TYPE}
             INSTALL_DIR ${CMAKE_CURRENT_BINARY_DIR}/../bm25_aclnn_install
             CMAKE_ARGS -DASC_DIR=${ASC_DIR} -DASCEND_CANN_PACKAGE_PATH=${ASCEND_TOOLKIT_PATH}
                 -DCMAKE_CXX_COMPILER=${CMAKE_CXX_COMPILER} -DCMAKE_C_COMPILER=${CMAKE_C_COMPILER}
-                -DCMAKE_INSTALL_PREFIX=<INSTALL_DIR>
+                -DNPU_TYPE=${NPU_TYPE} -DCMAKE_INSTALL_PREFIX=<INSTALL_DIR>
             BUILD_COMMAND ${CMAKE_COMMAND} --build <BINARY_DIR> --target binary
             INSTALL_COMMAND ${CMAKE_COMMAND} --build <BINARY_DIR> --target install
             BUILD_ALWAYS TRUE)

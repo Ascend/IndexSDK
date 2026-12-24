@@ -46,10 +46,7 @@ set(ops_srcs
 )
 
 if (bm25_aclnn_enabled)
-    list(APPEND ops_srcs
-        ${CMAKE_CURRENT_LIST_DIR}/bm25_fused_score_top_k.cpp
-        ${CMAKE_CURRENT_LIST_DIR}/bm25_top_k_merge.cpp
-        ${CMAKE_CURRENT_LIST_DIR}/bm25_merge_sections.cpp)
+    list(APPEND ops_srcs ${bm25_host_sources})
 endif()
 
 set(ascend_search_ops_srcs

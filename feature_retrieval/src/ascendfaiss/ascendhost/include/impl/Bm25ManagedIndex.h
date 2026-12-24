@@ -39,6 +39,7 @@ class ManagedIndex
                                               const faiss::ascend::Bm25Config* config = nullptr);
     ~ManagedIndex();
 
+    std::vector<float> ScoreTextByIds(const std::string& query, const std::vector<int64_t>& ids);
     void Add(const std::vector<faiss::ascend::Bm25Document>& documents);
     bm25search::Queries Encode(const std::vector<std::string>& queries);
     faiss::ascend::Bm25SearchResult Search(const bm25search::Queries& queries);

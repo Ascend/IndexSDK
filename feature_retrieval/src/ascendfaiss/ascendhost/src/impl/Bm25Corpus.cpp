@@ -38,6 +38,7 @@
 #include <unordered_set>
 
 #include "ascendhost/include/impl/Bm25Error.h"
+#include "ascendhost/include/impl/Bm25SearchPlan.h"
 
 namespace ascend
 {
@@ -45,6 +46,7 @@ namespace bm25
 {
 namespace
 {
+constexpr double BM25_B = 0.75, IDF_SMOOTHING = 0.5;
 constexpr uint32_t MAX_TERM_FREQUENCY = 1U << 24;
 constexpr uint64_t CHECKSUM_OFFSET_BASIS = 14695981039346656037ULL, CHECKSUM_PRIME = 1099511628211ULL;
 
@@ -344,7 +346,7 @@ std::vector<float> Corpus::BuildNorms(size_t begin, size_t end) const
     norms.reserve(end - begin);
     for (size_t document = begin; document < end; ++document)
     {
-        norms.push_back(static_cast<float>(1.2 * (1 - 0.75 + 0.75 * documents_[document]->length / averageLength)));
+        norms.push_back(Norm(document, averageLength));
     }
     return norms;
 }
@@ -356,10 +358,56 @@ std::vector<float> Corpus::BuildIdfs(size_t vocabularySize) const
     idfs.reserve(vocabularySize);
     for (size_t word = 0; word < vocabularySize; ++word)
     {
-        const auto frequency = documentFrequencies_[word];
-        idfs.push_back(static_cast<float>(std::log1p((DocumentCount() - frequency + 0.5) / (frequency + 0.5))));
+        idfs.push_back(TermIdf(word));
     }
     return idfs;
+}
+
+float Corpus::Norm(size_t position, double avgLength) const
+{
+    return static_cast<float>(bm25large::BM25_K1 * (1 - BM25_B + BM25_B * documents_[position]->length / avgLength));
+}
+
+float Corpus::TermIdf(size_t term) const
+{
+    const auto frequency = documentFrequencies_[term];
+    return static_cast<float>(std::log1p((DocumentCount() - frequency + IDF_SMOOTHING) / (frequency + IDF_SMOOTHING)));
+}
+
+// Use query and candidate ordinals as local IDs to preserve order and repetitions.
+Index Corpus::Candidates(const std::vector<int64_t>& ids, const std::vector<int32_t>& terms) const
+{
+    CheckArgument(ids.size() <= faiss::ascend::AscendIndexBm25::MaxScoredCandidates &&
+                      terms.size() <= bm25large::MAX_QUERY_WORDS_PER_QUERY && totalLength_ > 0,
+                  "Invalid BM25 candidate dimensions");
+    const double average = static_cast<double>(totalLength_) / DocumentCount();
+    std::vector<float> norms, tf, weights(std::max<size_t>(1, terms.size()));  // Index requires at least one IDF.
+    std::vector<int32_t> docs;
+    std::vector<int64_t> offsets(weights.size() + 1);
+    std::vector<const Document*> selected;
+    for (const auto id : ids)
+    {
+        const auto it = documentPositions_.find(id);
+        CheckArgument(it != documentPositions_.end(), "Unknown BM25 candidate ID");
+        selected.push_back(documents_[it->second].get());
+        norms.push_back(Norm(it->second, average));
+    }
+    for (size_t t = 0; t < terms.size(); ++t)
+    {
+        const auto term = terms[t];
+        CheckArgument(term >= 0 && static_cast<size_t>(term) < VocabularySize(), "Bad candidate term");
+        weights[t] = TermIdf(term);
+        for (size_t i = 0; i < selected.size(); ++i)
+        {
+            const auto& words = selected[i]->terms;
+            const auto it = std::lower_bound(words.begin(), words.end(), std::make_pair(term, uint32_t{0}));
+            if (it == words.end() || it->first != term) continue;
+            docs.push_back(static_cast<int32_t>(i));
+            tf.push_back(static_cast<float>(it->second));
+        }
+        offsets[t + 1] = docs.size();
+    }
+    return Index(std::move(offsets), std::move(docs), std::move(tf), std::move(norms), std::move(weights));
 }
 
 Index Corpus::BuildIndex(size_t begin, size_t end) const
@@ -414,7 +462,7 @@ bm25search::Queries Corpus::Encode(const std::vector<std::string>& queries) cons
                      const auto term = wordIds_.find(word);
                      if (term != wordIds_.end())
                      {
-                         CheckInput(words.size() < 64, "A BM25 query exceeds 64 indexed terms");
+                         CheckInput(words.size() < bm25large::MAX_QUERY_WORDS_PER_QUERY, "Too many query terms");
                          words.push_back(term->second);
                      }
                  });

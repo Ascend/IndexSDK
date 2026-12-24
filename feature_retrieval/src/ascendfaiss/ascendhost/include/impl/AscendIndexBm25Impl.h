@@ -39,6 +39,7 @@ class AscendIndexBm25Impl
 {
     const Index& indexData;
     Plan searchPlan;
+    uint64_t denseCapacity = 0;
     bm25search::PlanResources searchResources;
     bm25plan::PacketLayout queryPacketLayout;
     std::vector<int64_t> postingDirectory;
@@ -75,6 +76,7 @@ class AscendIndexBm25Impl
     PlannedResult Search(const Queries& queries);
 };
 
+class CandidateScorer;
 class ManagedSearchSection;
 class ManagedSearchView;
 
@@ -86,15 +88,17 @@ class ManagedSearch
 
     ManagedSearch(int deviceId, uint64_t queryCount, uint64_t topK, uint64_t queryWordCapacity,
                   const ascend::bm25::RuntimeBinding& binding);
+    std::vector<float> ScoreCandidates(const Index& batch);
     Section Upload(const Index& index, size_t documentBegin);
     View Prepare(std::vector<Section> sections, const std::vector<std::vector<float>>& norms,
-                 const std::vector<float>& idfs);
+                 const std::vector<float>& idfs, const Index* snapshot = nullptr);
     // Callers must serialize Search calls on the same view because it reuses query and result buffers.
     PlannedResult Search(const View& view, const Queries& queries);
 
    private:
     std::shared_ptr<ascend::bm25::Runtime> runtime_;
     bm25plan::PacketLayout layout_;
+    std::shared_ptr<CandidateScorer> scorer_;
 };
 }  // namespace bm25large
 
