@@ -339,6 +339,9 @@ def benchmark(arguments):
     )
     print(f'CPU baseline={cpu_baseline}, bound CPUs={cpu_ids}, NUMA memory policy=inherited', flush=True)
     model_metadata = {
+        'npu_type': arguments.npu_type,
+        'dense_cache': environment.get('MX_INDEX_BM25_OM_DENSE', '0'),
+        'small_index_shards': environment.get('MX_INDEX_BM25_OM_SHARDS', '1'),
         'sdk_sha256': digest(sdk / 'host/lib/libascendfaiss.so'),
         'model_generator_sha256': digest(generator),
         'inputs': input_records,
@@ -357,7 +360,7 @@ def benchmark(arguments):
             model_workspace = models / name
             model_workspace.mkdir()
             run(
-                [sys.executable, '-B', generator, *options, '-t', 'Ascend950PR', *atc_options],
+                [sys.executable, '-B', generator, *options, '-t', arguments.npu_type, *atc_options],
                 output / (name + '-atc.log'),
                 environment,
                 directory=model_workspace,
@@ -365,6 +368,10 @@ def benchmark(arguments):
     else:
         previous_run = arguments.reuse_models_from.resolve(strict=True)
         previous_report = json.loads((previous_run / 'performance.json').read_text(encoding='utf-8'))
+        # Reports predating target selection always generated Ascend950PR models.
+        previous_report.setdefault('npu_type', 'Ascend950PR')
+        previous_report.setdefault('dense_cache', '0')
+        previous_report.setdefault('small_index_shards', '1')
         for key, value in model_metadata.items():
             if previous_report.get(key) != value:
                 raise ValueError(f'Previous OM run differs in {key}: {previous_run}')
@@ -522,6 +529,9 @@ def main():
     )
     parser.add_argument(
         '--reuse-models-from', type=Path, help='Reuse verified OM files from a previous output directory'
+    )
+    parser.add_argument(
+        '--npu-type', default='Ascend950PR', help='Exact ATC target accepted by the installed BM25 generator'
     )
     parser.add_argument('--device', type=int, default=7)
     parser.add_argument('--atc', type=Path, help='ATC executable from the loaded CANN environment')

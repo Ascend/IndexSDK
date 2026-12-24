@@ -13,6 +13,7 @@
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
+#include <cstdlib>
 #include <fstream>
 #include <iomanip>
 #include <iostream>
@@ -524,6 +525,44 @@ void CheckOpenFails(const std::string& directory)
     throw std::runtime_error("A second BM25 object acquired the live index directory");
 }
 
+void CheckDeltaBoundaries(Bm25Config config, const std::string& directory)
+{
+    config.queryCount = 1;
+    config.topK = 16;
+    Require(aclrtGetCurrentContext(&config.context) == ACL_SUCCESS && config.context, "Missing ACL context");
+    std::vector<Bm25Document> docs;
+    for (int i = 0; i < 32; ++i) docs.push_back({i + 1, "base common"});
+    const auto path = directory + "/tail-index";
+    const auto verify = [&](AscendIndexBm25& index, AscendIndexBm25& reference)
+    {
+        for (const std::string query : {"base", "tail32", "tail159", "tail160", "tail287", "tail288", "common common",
+                                        "tail160 base", "notpresent"})
+        {
+            Bm25SearchResult actual, expected;
+            RequireSuccess(index, index.SearchText({query}, actual));
+            RequireSuccess(reference, reference.SearchText({query}, expected));
+            CheckResult(actual, expected, "Tail check " + query);
+        }
+    };
+    {
+        AscendIndexBm25 index(docs, path, config);
+        for (size_t count : {127, 1, 1, 127, 1})
+        {
+            const auto begin = docs.size();
+            for (size_t id = begin; id < begin + count; ++id)
+                docs.push_back({static_cast<int64_t>(id + 1), "common tail" + std::to_string(id)});
+            const std::vector<Bm25Document> delta(docs.begin() + begin, docs.end());
+            RequireSuccess(index, index.Add(delta));
+            AscendIndexBm25 reference(docs, directory + "/tail-ref-" + std::to_string(docs.size()), config);
+            verify(index, reference);
+        }
+    }
+    AscendIndexBm25 reopened(path, config);
+    AscendIndexBm25 reference(docs, directory + "/tail-ref-final", config);
+    verify(reopened, reference);
+    std::cout << "PASS tail boundaries 127/128/129/256/257 and journal replay\n";
+}
+
 void RunEdgeChecks(int deviceId, const std::string& directory)
 {
     AclDevice device(deviceId);
@@ -532,6 +571,8 @@ void RunEdgeChecks(int deviceId, const std::string& directory)
     config.queryCount = 2;
     config.topK = 2;
     config.compactionThreshold = 0;
+    const auto* mode = std::getenv("MX_INDEX_BM25_MANAGED_PRECOMPUTE");
+    if (mode && std::string(mode) == "2") CheckDeltaBoundaries(config, directory);
     const std::vector<std::string> questions{"raptor", "zzqmissingterm"};
     const std::vector<Bm25Document> base{{190, "oak oak birch"}, {171, "oak elm"}};
     const std::vector<Bm25Document> first{{50, "raptor oak"}};

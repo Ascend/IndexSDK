@@ -106,8 +106,9 @@ def verify_quality(arguments):
                 raise ValueError(f'Frozen query count differs for {name}')
             inputs = data / 'quality'
             options, dimensions = model_arguments(runner, inputs, environment)
+            target = arguments.npu_type
             run(
-                [sys.executable, '-B', generator, *options, '-t', 'Ascend950PR', '--atc', arguments.atc.absolute()],
+                [sys.executable, '-B', generator, *options, '-t', target, '--atc', arguments.atc.absolute()],
                 directory / 'atc.log',
                 environment,
                 directory,
@@ -139,6 +140,7 @@ def main():
     for option in ('sdk', 'runner', 'real-root', 'reference', 'atc', 'output'):
         parser.add_argument('--' + option, type=Path, required=True)
     parser.add_argument('--device', type=int, required=True)
+    parser.add_argument('--npu-type', default='Ascend950PR')
     arguments = parser.parse_args()
     if not 0 <= arguments.device <= 2147483647:
         parser.error('--device must be a nonnegative INT32 device ID')

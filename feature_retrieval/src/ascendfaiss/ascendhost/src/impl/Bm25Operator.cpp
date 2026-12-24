@@ -90,7 +90,7 @@ std::string FindBm25Api()
         if (IsRegularFile(candidate)) return candidate;
     }
     throw InvalidState(
-        "Install the SDK Ascend950PR operator package and set ASCEND_CUSTOM_OPP_PATH or ASCEND_OPP_PATH");
+        "Install the SDK BM25 operator package for your NPU and set ASCEND_CUSTOM_OPP_PATH or ASCEND_OPP_PATH");
 }
 
 template <typename Symbol>

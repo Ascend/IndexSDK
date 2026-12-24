@@ -43,6 +43,13 @@ def model_specs(document_count, vocab_size, posting_count, query_count, max_quer
         raise ValueError("Unsupported BM25 index/query/K dimensions")
     leaf_count = (document_count + DOCUMENTS_PER_LEAF - 1) // DOCUMENTS_PER_LEAF
     padded_document_count = leaf_count * DOCUMENTS_PER_LEAF
+    shards = os.environ.get("MX_INDEX_BM25_OM_SHARDS", "1")
+    if len(shards) != 1 or shards not in "12345678":
+        raise ValueError("Expected MX_INDEX_BM25_OM_SHARDS=1..8")
+    if leaf_count == 1 and shards != "1":
+        leaf_count = int(shards)
+        width = max(top_k, (document_count + leaf_count - 1) // leaf_count)
+        padded_document_count = leaf_count * ((width + 7) // 8 * 8)
     if (
         leaf_count > 65536
         or padded_document_count > INT32_DIMENSION_LIMIT
@@ -50,11 +57,17 @@ def model_specs(document_count, vocab_size, posting_count, query_count, max_quer
     ):
         raise ValueError("Padded index/Q*N exceeds explicit INT32 contract")
     query_word_storage_count = max(1, max_query_words)
+    dense = os.environ.get('MX_INDEX_BM25_OM_DENSE', '0')
+    if dense not in ('0', '1', '2'):
+        raise ValueError('Expected MX_INDEX_BM25_OM_DENSE=0, 1 or 2')
+    extra = min(4 * posting_count, 1 << 26, INT32_DIMENSION_LIMIT - posting_count) if dense != '0' else 0
+    if dense == '2' and extra > 1:
+        extra -= 1  # Distinguish precomputed scores from raw TF in the OM descriptor.
     fused_op = OpJsonGenerator("Bm25FusedScoreTopK")
     for element_count, dtype in (
         (vocab_size * (leaf_count + 1), "int64"),
         (posting_count, "int32"),
-        (posting_count, "float32"),
+        (posting_count + extra, "float32"),
         (padded_document_count, "float32"),
         (vocab_size, "float32"),
         (query_count + 1, "int64"),
@@ -70,6 +83,8 @@ def model_specs(document_count, vocab_size, posting_count, query_count, max_quer
         f"ascendc_bm25_fused_n{padded_document_count}_v{vocab_size}_m{posting_count}"
         f"_q{query_count}_w{query_word_storage_count}_k{top_k}"
     )
+    if extra:
+        model_name += f"_dense{extra}"
     model_definitions = [(model_name, fused_op.generate_obj())]
     # There is a merge even for a single leaf, as in the existing execution plan.
     input_list_count = leaf_count
@@ -97,6 +112,10 @@ def generate_models(arguments, atc=None):
         arguments.max_query_words,
         arguments.top_k,
     )
+    if arguments.npu_type == "Ascend950PR" and os.environ.get("MX_INDEX_BM25_OM_SHARDS", "1") != "1":
+        raise ValueError("Small-index OM splitting is only supported on A2/A3")
+    if arguments.npu_type == 'Ascend950PR' and os.environ.get('MX_INDEX_BM25_OM_DENSE', '0') != '0':
+        raise ValueError('Dense OM caching requires A2/A3')
     soc_version = model_utils.get_soc_version_from_npu_type(arguments.npu_type)
     config_path = model_utils.get_config_path('.')
     for model_name, model_definition in model_definitions:
@@ -142,7 +161,13 @@ def arg_parse():
         '--max-query-words', required=True, type=int, help='config.maxQueryWords (total batch capacity)'
     )
     parser.add_argument('--top-k', required=True, type=int, help='config.topK')
-    parser.add_argument('-t', dest='npu_type', choices=['Ascend950PR'], default='Ascend950PR')
+    parser.add_argument(
+        '-t',
+        dest='npu_type',
+        choices='910B1 910B2 910B3 910B4 910B4-1 910_9392 910_9382 910_9372 910_9362 Ascend950PR'.split(),
+        default='Ascend950PR',
+        help='Exact NPU model used by ATC, e.g. 910B2 (A2) or 910_9382 (A3)',
+    )
     parser.add_argument('--json-only', action='store_true', help='Validate and write JSON without CANN/ATC')
     parser.add_argument('--atc', type=Path, help='ATC executable from the loaded CANN environment')
     return parser.parse_args()

@@ -18,6 +18,11 @@ foreach(op IN LISTS bm25_ops)
     set(host_source "${CMAKE_CURRENT_SOURCE_DIR}/op_host/${op}.cpp")
     set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${host_source}"
         "${CMAKE_CURRENT_SOURCE_DIR}/op_host/${op}_tiling.h")
+    if(bm25_units MATCHES "ascend910b")
+        set(wrapper "${CMAKE_CURRENT_BINARY_DIR}/${op}.cpp")
+        file(WRITE "${wrapper}" "#define INDEXSDK_BM25_A2_A3 1\n#include \"${host_source}\"\n")
+        set(host_source "${wrapper}")
+    endif()
     list(APPEND bm25_host_sources "${host_source}")
     list(APPEND bm25_api_sources "${CMAKE_CURRENT_BINARY_DIR}/autogen/aclnn_${op}.cpp")
 endforeach()
@@ -51,7 +56,7 @@ set(CMAKE_COMPILE ${CMAKE_CXX_COMPILER})
 include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/config.cmake)
 include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/intf.cmake)
 
-option(BUILD_BM25_ACLNN "Build and package the Ascend950 BM25 operators" ON)
+option(BUILD_BM25_ACLNN "Build and package the BM25 operators for the target platform" ON)
 if (BUILD_BM25_ACLNN AND bm25_units)
     set(bm25_aclnn_enabled ON)
 else()
@@ -70,7 +75,7 @@ if (bm25_aclnn_enabled)
         ExternalProject_Add(bm25_aclnn_package
             SOURCE_DIR ${CMAKE_CURRENT_SOURCE_DIR}
             PREFIX ${CMAKE_CURRENT_BINARY_DIR}/bm25_package_${NPU_TYPE}
-            INSTALL_DIR ${CMAKE_CURRENT_BINARY_DIR}/../bm25_aclnn_install
+            INSTALL_DIR ${CMAKE_CURRENT_BINARY_DIR}/../bm25_aclnn_install/${NPU_TYPE}
             CMAKE_ARGS -DASC_DIR=${ASC_DIR} -DASCEND_CANN_PACKAGE_PATH=${ASCEND_TOOLKIT_PATH}
                 -DCMAKE_CXX_COMPILER=${CMAKE_CXX_COMPILER} -DCMAKE_C_COMPILER=${CMAKE_C_COMPILER}
                 -DNPU_TYPE=${NPU_TYPE} -DCMAKE_INSTALL_PREFIX=<INSTALL_DIR>
@@ -78,7 +83,7 @@ if (bm25_aclnn_enabled)
             INSTALL_COMMAND ${CMAKE_COMMAND} --build <BINARY_DIR> --target install
             BUILD_ALWAYS TRUE)
     else()
-        message(FATAL_ERROR "Ascend950 BM25 requires CANN Ascend C package tools (validated with CANN 9.2). "
+        message(FATAL_ERROR "BM25 on ${NPU_TYPE} requires CANN Ascend C package tools. "
             "Searched: ${bm25_asc_paths}. Set -DBUILD_BM25_ACLNN=OFF to build without BM25 operators.")
     endif()
 endif()

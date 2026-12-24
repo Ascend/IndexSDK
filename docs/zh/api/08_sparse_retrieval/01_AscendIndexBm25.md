@@ -4,14 +4,14 @@
 
 ### 功能介绍
 
-`faiss::ascend::AscendIndexBm25` 在 Ascend950PR 上完成 BM25 评分、分叶 Top-K 和逐级合并，返回文档 ID 和 FP32 分数。SDK 支持原文托管索引和预构建倒排索引。
+`faiss::ascend::AscendIndexBm25` 在 Atlas A2/A3 和 Ascend950PR 上完成 BM25 评分、分叶 Top-K 和逐级合并，返回文档 ID 和 FP32 分数。SDK 支持原文托管索引和预构建倒排索引。
 
 | 项目 | 说明 |
 | --- | --- |
 | 头文件 | `faiss/ascend/AscendIndexBm25.h` |
 | 命名空间 | `faiss::ascend`。索引和错误详情类型位于 `::ascend::bm25`，查询类型位于 `::bm25search` |
 | 动态库 | `libascendfaiss.so`，位于已安装 SDK 的 `host/lib` |
-| 平台 | Ascend950PR。使用 `--platform=Ascend950PR` 安装对应平台的专用归档 |
+| 平台 | Atlas A2/A3、Ascend950PR。安装时选择与设备匹配的平台和算子包 |
 | 数据组织 | 每个对象固定查询批大小、全批词容量和 Top-K。原文托管对象支持批量追加 |
 
 构造、`Add`、`Search`、`SearchText`、`ScoreTextByIds` 和析构期间，调用线程应激活对象绑定的 ACL context，并保持该 context 有效。调用方按应用的 ACL 生命周期管理方式完成初始化和设备选择。BM25 对象拥有自己的执行 stream，调用方继续管理其 context 和 stream。模型准备见[OM 准备和配置对应关系](#om-准备和配置对应关系)，调用代码见[最小使用示例](#最小使用示例)。
@@ -43,9 +43,9 @@
 | `maxPostings` | `8388608` | 全库倒排记录数上限 |
 | `compactionThreshold` | `4096` | 增量文档数达到该水位时触发后台合入。设置为 `0` 时关闭自动合入 |
 
-安装包含 BM25 ACLNN 二进制的配套 Ascend950PR 自定义算子包，并加载 CANN 环境。SDK 从 `ASCEND_OPP_PATH` 或 `ASCEND_CUSTOM_OPP_PATH` 下的 `mxIndex` vendor 加载 `op_api/lib/libcust_opapi.so`。自定义安装时，设置 `ASCEND_CUSTOM_OPP_PATH` 指向对应的 `mxIndex` vendor 目录。主库和增量的候选结果在同一设备合并。设备内存还须容纳新增事务及后台合入期间并存的视图。
+安装包含 BM25 ACLNN 二进制的对应平台自定义算子包，并加载 CANN 环境。SDK 从 `ASCEND_OPP_PATH` 或 `ASCEND_CUSTOM_OPP_PATH` 下的 `mxIndex` vendor 加载 `op_api/lib/libcust_opapi.so`。自定义安装时，设置 `ASCEND_CUSTOM_OPP_PATH` 指向对应的 `mxIndex` vendor 目录。主库和增量的候选结果在同一设备合并。设备内存还须容纳新增事务及后台合入期间并存的视图。
 
-默认沿用原分片布局。下列布局与缓存选项需搭配 A2 算子包，Ascend950PR 保持默认配置。
+默认沿用原分片布局。在 A2 上按需设置以下选项，创建索引前完成配置。
 
 | 环境变量 | 用途 |
 | --- | --- |
@@ -323,7 +323,7 @@ Search(queries, result)，按需重复
 | `--query-count` | `config.queryCount` |
 | `--max-query-words` | `config.maxQueryWords`，全批词容量 |
 | `--top-k` | `config.topK` |
-| `-t Ascend950PR` | 目标 SoC |
+| `-t Ascend950PR` | 目标 SoC。A2/A3 请按实际型号指定，例如 910B2 或 910_9382。运行设备测试时通过 `BM25_DT_NPU_TYPE` 传入相同型号 |
 
 工具生成单算子 JSON，并调用 ATC `--singleop` 产生评分及全部合并 OM。单叶索引也需要一个合并 OM。使用按完整签名命名输出的新版工具时，多组配置可生成到同一模型目录。同一 padded shape 的模型能否复用取决于输入输出 shape、dtype、format 和全部属性是否一致。完整参数见[BM25 模型生成工具](../../../../feature_retrieval/src/ascendfaiss/tools/bm25_generate_model.py)，命令见[最小使用示例](#最小使用示例)。
 

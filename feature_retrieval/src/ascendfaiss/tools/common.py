@@ -191,6 +191,7 @@ def get_soc_version_from_npu_type(npu_type):
         "910B2": "Ascend910B2",
         "910B3": "Ascend910B3",
         "910B4": "Ascend910B4",
+        "910B4-1": "Ascend910B4-1",
         "910_9392": "Ascend910_9392",
         "910_9382": "Ascend910_9382",
         "910_9372": "Ascend910_9372",

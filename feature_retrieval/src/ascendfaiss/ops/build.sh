@@ -18,16 +18,16 @@ set -e
 
 if [ $# -lt 1 ] ; then
     echo "Usage:  bash build.sh NPU_TYPE"
-    echo "  Examples:  bash build.sh 310P / bash build.sh 910B / bash build.sh Ascend950"
+    echo "  Examples:  bash build.sh 310P / bash build.sh A2 / bash build.sh A3 / bash build.sh Ascend950"
     exit 1
 fi
 build_target=$1
 
 case "${build_target}" in
-    310P|910B|A3|Ascend950|Ascend950PR)
+    310P|A2|910B|A3|Ascend950|Ascend950PR)
         ;;
     *)
-        echo "[ERROR] unsupported NPU_TYPE=${build_target}; expected 310P, 910B, A3, Ascend950, or Ascend950PR"
+        echo "[ERROR] unsupported NPU_TYPE=${build_target}; expected 310P, A2, A3, 910B, Ascend950, or Ascend950PR"
         exit 1
         ;;
 esac

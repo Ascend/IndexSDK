@@ -50,7 +50,7 @@ IF(BUILD_ASCENDC)
     IF(TARGET bm25_aclnn_package)
         ADD_DEPENDENCIES(prepare_op_package bm25_aclnn_package)
         ADD_CUSTOM_COMMAND(TARGET prepare_op_package POST_BUILD
-            COMMAND ${CMAKE_COMMAND} -DBM25_INSTALL_DIR=${CMAKE_CURRENT_BINARY_DIR}/bm25_aclnn_install
+            COMMAND ${CMAKE_COMMAND} -DBM25_INSTALL_DIR=${CMAKE_CURRENT_BINARY_DIR}/bm25_aclnn_install/${NPU_TYPE}
                 -DNPU_TYPE=${NPU_TYPE} -DVENDOR_NAME=${VENDOR_NAME}
                 -DOPP_INSTALL_DIR=${OPP_INSTALL_DIR}
                 -P ${CMAKE_CURRENT_SOURCE_DIR}/ascendc/cmake/func.cmake

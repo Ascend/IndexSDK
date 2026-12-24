@@ -19,7 +19,7 @@ usage() {
     echo "Usage:"
     echo "run_dt.sh [-o openblas_path] [-f faiss_path] [-p protobuf_host_path] [-g googletest_path] [-m modelpath]"
     echo "run_dt.sh --bm25 <dt_binary> <sdk_home> <device_id> <report_dir> [gtest_filter]"
-    echo "Set BM25_DT_DEVICE to enable BM25 DT on an Ascend950PR with CANN and BM25 ops configured."
+    echo "Set BM25_DT_DEVICE and BM25_DT_NPU_TYPE (e.g. 910B2, 910_9382, default Ascend950PR) for BM25 DT."
     exit 1
 }
 
@@ -70,7 +70,8 @@ run_bm25_dt() (
 
     while IFS=$'\t' read -r docs vocab postings queries words topk; do
         python3 -B "$model_tool" --docs "$docs" --vocab-size "$vocab" --posting-count "$postings" \
-            --query-count "$queries" --max-query-words "$words" --top-k "$topk" -t Ascend950PR --atc "$atc" || exit $?
+            --query-count "$queries" --max-query-words "$words" --top-k "$topk" \
+            -t "${BM25_DT_NPU_TYPE:-Ascend950PR}" --atc "$atc" || exit $?
     done < model-configs.tsv 2>&1 | tee atc.log
 
     "$binary" --gtest_filter="$filter" --gtest_output=xml:"$report_dir/bm25-dt.xml" 2>&1 | tee device.log

@@ -1,5 +1,5 @@
 /* Copyright (c) 2026 Huawei Technologies Co.,Ltd. Licensed under Mulan PSL v2. */
-// Ascend950 merge between accumulated global candidates and one section's local Top-K.
+// Merge accumulated global candidates with one section's local Top-K.
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
@@ -10,7 +10,11 @@
 
 namespace
 {
+#ifdef INDEXSDK_BM25_A2_A3
+constexpr uint32_t kThreads = 1;  // One query per AIV, without SIMT lanes.
+#else
 constexpr uint32_t kThreads = 32;
+#endif
 
 bool Decode(const gert::Shape* const (&inputs)[5], uint32_t& queries, uint32_t& k)
 {
@@ -107,7 +111,11 @@ class Bm25MergeSections : public OpDef
         this->Output("top_ids").ParamType(REQUIRED).DataType({ge::DT_INT32}).Format({ge::FORMAT_ND});
         this->SetInferShape(InferShape).SetInferDataType(InferDataType);
         this->AICore().SetTiling(Tiling);
+#ifdef INDEXSDK_BM25_A2_A3
+        this->AICore().AddConfig("ascend910b").AddConfig("ascend910_93");
+#else
         this->AICore().AddConfig("ascend950");
+#endif
     }
 };
 OP_ADD(Bm25MergeSections);
