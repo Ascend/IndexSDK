@@ -6,6 +6,7 @@ on:
 
 env:
   Version: "26.3.0"
+  BUILD_IMAGE_X86: swr.cn-north-4.myhuaweicloud.com/ascend-mindx/mindx_x86:indexSDK_20260518
 
 # Queue Nightly runs without interrupting an active build or smoke test.
 concurrency:
@@ -52,9 +53,9 @@ stages:
           IMAGE_TAG: ${{ jobs.Prepare.outputs.image_tag }}
           OBS_PREFIX: ${{ jobs.Prepare.outputs.obs_prefix }}
           RUN_KEY: ${{ jobs.Prepare.outputs.run_key }}
-          SOURCE_REPOSITORY: ${{ atomgit.repositoryurl }}
-          SOURCE_REF: master
-          IMAGE: swr.cn-north-4.myhuaweicloud.com/ascend-mindx/mindx_x86:indexSDK_20260518
+          SOURCE_REPOSITORY: https://gitcode.com/Ascend/IndexSDK.git
+          SOURCE_REF: release_v26.3.0
+          IMAGE: ${{ env.BUILD_IMAGE_X86 }}
       Build_ARM:
         name: Build_ARM
         uses: .gitcode/workflows/.nightly_build.yml
@@ -64,15 +65,24 @@ stages:
           IMAGE_TAG: ${{ jobs.Prepare.outputs.image_tag }}
           OBS_PREFIX: ${{ jobs.Prepare.outputs.obs_prefix }}
           RUN_KEY: ${{ jobs.Prepare.outputs.run_key }}
-          SOURCE_REPOSITORY: ${{ atomgit.repositoryurl }}
-          SOURCE_REF: master
+          SOURCE_REPOSITORY: https://gitcode.com/Ascend/IndexSDK.git
+          SOURCE_REF: release_v26.3.0
           IMAGE: swr.cn-north-4.myhuaweicloud.com/ascend-mindx/mindx_arm:indexSDK_20260518
+      Archive_test_bundle:
+        needs: [Build_X86, Build_ARM]
+        uses: .gitcode/workflows/.nightly_test_bundle.yml
+        permissions:
+          repository: read
+        secrets: inherit
+        with:
+          VERSION: ${{ env.Version }}
+          IMAGE_FLAG: ${{ env.BUILD_IMAGE_X86 }}
 
   stage_2:
     name: Image build
     jobs:
       Image:
-        name: 镜像构建
+        name: docker-mindsdk-indexsdk-nightly
         uses: .gitcode/workflows/.nightly_image.yml
         permissions:
           repository: read
@@ -86,7 +96,7 @@ stages:
     name: Smoke tests
     jobs:
       Smoke_1:
-        name: 冒烟测试 (910B)
+        name: Test_nightlySmoke_910B
         uses: .gitcode/workflows/.nightly_smoke.yml
         permissions:
           repository: read
@@ -105,7 +115,7 @@ stages:
           RUNNER_LABEL: k8s=public
           RUNNER_PLATFORM_LABEL: arch=x86
       Smoke_2:
-        name: 冒烟测试 (310P_202)
+        name: Test_nightlySmoke_310P
         uses: .gitcode/workflows/.nightly_smoke.yml
         permissions:
           repository: read
@@ -123,7 +133,7 @@ stages:
           RUNNER_LABEL: 310p=202
           RUNNER_PLATFORM_LABEL: os=ubuntu
       Smoke_3:
-        name: 冒烟测试 (310P_203)
+        name: Test_nightlySmoke_310P_203
         uses: .gitcode/workflows/.nightly_smoke.yml
         permissions:
           repository: read
@@ -145,5 +155,5 @@ stages:
     name: Artifact archive
     jobs:
       Archive:
-        name: 冒烟归档
+        name: Archive_artifacts
         uses: .gitcode/workflows/.nightly_archive.yml

@@ -4,7 +4,7 @@ on:
 jobs:
   Archive:
     name: Archive artifacts after smoke tests pass
-    runs-on: [self-hosted, x86, cpu=16]
+    runs-on: [self-hosted, version, x86, cpu=16]
     container:
       image: swr.cn-north-4.myhuaweicloud.com/atlas-ci/common:latest
       options: --user root
