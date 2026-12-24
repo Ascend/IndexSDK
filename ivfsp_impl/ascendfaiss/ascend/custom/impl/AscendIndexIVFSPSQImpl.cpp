@@ -10,7 +10,6 @@
  * See the Mulan PSL v2 for more details.
  */
 
-
 #include "ascend/custom/impl/AscendIndexIVFSPSQImpl.h"
 
 #include <algorithm>
@@ -50,7 +49,7 @@ const size_t VEC_SIZE = 512U * KB;
 const size_t DEFAULT_DIM = 512;
 
 // The value range of dim
-const std::vector<int> DIMS = {64, 128, 256, 512, 768};
+const std::vector<int> DIMS = { 64, 128, 256, 512, 768 };
 
 const int USE_TRANSFORM_THRES = 48;
 
@@ -104,14 +103,11 @@ const int USE_NPU_ADD_LIMIT = 100000;
 
 } // namespace
 
-AscendIndexIVFSPSQImpl::AscendIndexIVFSPSQImpl(int dims, int dims2, int k, int nlist,
-                                               AscendIndex *intf,
-                                               faiss::ScalarQuantizer::QuantizerType qType,
-                                               faiss::MetricType metric, bool encodeResidual,
-                                               AscendIndexIVFSPSQConfig config)
-    : AscendIndexImpl(dims, metric, config, intf),
-    spSq(dims2, qType), spSqConfig(config), dims2(dims2),
-    byResidual(encodeResidual), nCentroid(0), k(k), nlist(nlist), oriFeature(false)
+AscendIndexIVFSPSQImpl::AscendIndexIVFSPSQImpl(int dims, int dims2, int k, int nlist, AscendIndex *intf,
+    faiss::ScalarQuantizer::QuantizerType qType, faiss::MetricType metric, bool encodeResidual,
+    AscendIndexIVFSPSQConfig config)
+    : AscendIndexImpl(dims, metric, config, intf), spSq(dims2, qType), spSqConfig(config), dims2(dims2),
+      byResidual(encodeResidual), nCentroid(0), k(k), nlist(nlist), oriFeature(false)
 {
     codeBook = std::make_shared<std::vector<float>>();
     checkParams();
@@ -131,10 +127,8 @@ int AscendIndexIVFSPSQImpl::CreateIndex(rpcContext ctx)
 {
     int indexId;
     IndexIVFSPSQParameter spSqIvfParameter(this->intf_->d, dims2, k, spSq.qtype, this->intf_->metric_type,
-                                           spSqConfig.resourceSize, spSqConfig.slim,
-                                           spSqConfig.filterable, nlist, byResidual,
-                                           spSqConfig.handleBatch, spSqConfig.nprobe,
-                                           spSqConfig.searchListSize);
+        spSqConfig.resourceSize, spSqConfig.slim, spSqConfig.filterable, nlist, byResidual, spSqConfig.handleBatch,
+        spSqConfig.nprobe, spSqConfig.searchListSize);
     auto ret = RpcCreateIndexIVFSPSQ(ctx, indexId, spSqIvfParameter);
     FAISS_THROW_IF_NOT_FMT(ret == RPC_ERROR_NONE, "Create IndexSP failed(%d).", ret);
 
@@ -152,30 +146,26 @@ void AscendIndexIVFSPSQImpl::initDeviceAddNumMap()
     APP_LOG_INFO("AscendIndexIVF initDeviceAddNumMap operation finished.\n");
 }
 
-
 void AscendIndexIVFSPSQImpl::checkParams()
 {
     // only support L2 and INNER_PRODUCT
-    FAISS_THROW_IF_NOT_MSG(this->intf_->metric_type == MetricType::METRIC_L2,
-                           "Unsupported metric type");
+    FAISS_THROW_IF_NOT_MSG(this->intf_->metric_type == MetricType::METRIC_L2, "Unsupported metric type");
 
     // only support SQ8
-    FAISS_THROW_IF_NOT_MSG(this->spSq.qtype == faiss::ScalarQuantizer::QT_8bit ||
-                           spSq.qtype == faiss::ScalarQuantizer::QT_8bit_uniform,
-                           "Unsupported qtype");
+    FAISS_THROW_IF_NOT_MSG(
+        this->spSq.qtype == faiss::ScalarQuantizer::QT_8bit || spSq.qtype == faiss::ScalarQuantizer::QT_8bit_uniform,
+        "Unsupported qtype");
 
     FAISS_THROW_IF_NOT_MSG(std::find(DIMS.begin(), DIMS.end(), this->intf_->d) != DIMS.end(), "Unsupported dims");
     FAISS_THROW_IF_NOT_MSG(std::find(NLISTS.begin(), NLISTS.end(), nlist) != NLISTS.end(), "Unsupported nlists");
 
     if (std::find(HIGH_DIMS.begin(), HIGH_DIMS.end(), this->intf_->d) != HIGH_DIMS.end()) {
-        FAISS_THROW_IF_NOT_FMT(this->nlist <= HIGH_DIMS_NLIST_LIMIT,
-            "nlist should be <= %d if dims >= %d; yours is %d",
+        FAISS_THROW_IF_NOT_FMT(this->nlist <= HIGH_DIMS_NLIST_LIMIT, "nlist should be <= %d if dims >= %d; yours is %d",
             HIGH_DIMS_NLIST_LIMIT, HIGH_DIMS[0], this->nlist);
     }
 
-    FAISS_THROW_IF_NOT_MSG(this->dims2 <= this->intf_->d &&
-        this->dims2 <= MAX_NONZERO_NUM &&
-        this->dims2 % MULTIPLES_DIM2 == 0,
+    FAISS_THROW_IF_NOT_MSG(
+        this->dims2 <= this->intf_->d && this->dims2 <= MAX_NONZERO_NUM && this->dims2 % MULTIPLES_DIM2 == 0,
         "Unsupported nonzeroNum");
 
     FAISS_THROW_IF_NOT_MSG(this->nlist == this->k, "k must be equal to nlist");
@@ -183,34 +173,33 @@ void AscendIndexIVFSPSQImpl::checkParams()
     // 对deviceList做校验
     FAISS_THROW_IF_NOT_MSG(spSqConfig.deviceList.size() == 1, "the size of deviceList must be 1.");
     uint32_t deviceId = static_cast<uint32_t>(spSqConfig.deviceList.front());
-    FAISS_THROW_IF_NOT_FMT(deviceId < MAX_DEVICEID, "device id %u should be in [0, %u)",
-        deviceId, MAX_DEVICEID);
+    FAISS_THROW_IF_NOT_FMT(deviceId < MAX_DEVICEID, "device id %u should be in [0, %u)", deviceId, MAX_DEVICEID);
 
     // 对config的所有参数进行校验
     FAISS_THROW_IF_NOT_MSG(spSqConfig.nprobe > 0 && spSqConfig.nprobe <= this->nlist,
         "nprobe must be greater than 0, and be less than or equal to nlist");
-    FAISS_THROW_IF_NOT_FMT(spSqConfig.nprobe % CONFIG_PARAM_BASE_FACTOR == 0,
-        "nprobe need to be a multiple of %d.", CONFIG_PARAM_BASE_FACTOR);
+    FAISS_THROW_IF_NOT_FMT(spSqConfig.nprobe % CONFIG_PARAM_BASE_FACTOR == 0, "nprobe need to be a multiple of %d.",
+        CONFIG_PARAM_BASE_FACTOR);
     FAISS_THROW_IF_NOT_FMT(spSqConfig.handleBatch % CONFIG_PARAM_BASE_FACTOR == 0 &&
-        spSqConfig.handleBatch >= HANDLE_BATCH_MIN_VALUE &&
-        spSqConfig.handleBatch <= HANDLE_BATCH_MAX_VALUE,
-        "handleBatch must be in multiples of %d, and between %d and %d.",
-        CONFIG_PARAM_BASE_FACTOR, HANDLE_BATCH_MIN_VALUE, HANDLE_BATCH_MAX_VALUE);
+                               spSqConfig.handleBatch >= HANDLE_BATCH_MIN_VALUE &&
+                               spSqConfig.handleBatch <= HANDLE_BATCH_MAX_VALUE,
+        "handleBatch must be in multiples of %d, and between %d and %d.", CONFIG_PARAM_BASE_FACTOR,
+        HANDLE_BATCH_MIN_VALUE, HANDLE_BATCH_MAX_VALUE);
     FAISS_THROW_IF_NOT_FMT(spSqConfig.searchListSize % CONFIG_PARAM_BASE_FACTOR == 0,
         "searchListSize must be in multiples of %d.", CONFIG_PARAM_BASE_FACTOR);
 }
 
-void AscendIndexIVFSPSQImpl::checkParamsSame(AscendIndexImpl& index)
+void AscendIndexIVFSPSQImpl::checkParamsSame(AscendIndexImpl &index)
 {
     try {
-        AscendIndexIVFSPSQImpl& spSqIndex = dynamic_cast<AscendIndexIVFSPSQImpl&>(index);
+        AscendIndexIVFSPSQImpl &spSqIndex = dynamic_cast<AscendIndexIVFSPSQImpl &>(index);
 
-        FAISS_THROW_IF_NOT_MSG(this->intf_->metric_type == spSqIndex.intf_->metric_type,
-            "the metric type must be same");
+        FAISS_THROW_IF_NOT_MSG(
+            this->intf_->metric_type == spSqIndex.intf_->metric_type, "the metric type must be same");
         FAISS_THROW_IF_NOT_MSG(this->spSq.qtype == spSqIndex.spSq.qtype, "the qtype must be same");
         FAISS_THROW_IF_NOT_MSG(this->intf_->d == spSqIndex.intf_->d, "the dim must be same.");
-        FAISS_THROW_IF_NOT_MSG(this->spSqConfig.deviceList == spSqIndex.spSqConfig.deviceList,
-                               "the deviceList must be same.");
+        FAISS_THROW_IF_NOT_MSG(
+            this->spSqConfig.deviceList == spSqIndex.spSqConfig.deviceList, "the deviceList must be same.");
         FAISS_THROW_IF_NOT_MSG(this->codeBook == spSqIndex.codeBook, "codebook must be the same.");
         spSqIndex.checkAndSetAddFinish();
     } catch (std::bad_cast &e) {
@@ -224,10 +213,10 @@ void AscendIndexIVFSPSQImpl::loadAllData(const char *dataPath)
     APP_LOG_INFO("AscendIndexIVFSPSQImpl loadAllData operation started.\n");
     for (auto &index : indexMap) {
         uint32_t size = 0;
-        codeBook->resize(this->dims2*this->nlist*this->intf_->d);
+        codeBook->resize(this->dims2 * this->nlist * this->intf_->d);
         spSq.trained.resize(this->dims2 + this->dims2);
-        RpcError ret = RpcIndexIVFSPSQLoadAllData(index.first, index.second, dataPath,
-            codeBook->data(), spSq.trained.data());
+        RpcError ret =
+            RpcIndexIVFSPSQLoadAllData(index.first, index.second, dataPath, codeBook->data(), spSq.trained.data());
         FAISS_THROW_IF_NOT_FMT(ret == RPC_ERROR_NONE, "RpcIndexIVFSPSQLoadAllData failed(%d).", ret);
         RpcIndexIVFSPSQGetBaseSize(index.first, index.second, size);
         this->intf_->ntotal = size;
@@ -239,13 +228,12 @@ void AscendIndexIVFSPSQImpl::loadAllData(const char *dataPath)
 
 void AscendIndexIVFSPSQImpl::checkSharedCodebookParams(const AscendIndexIVFSPSQImpl &loadedIndex) const
 {
-    FAISS_THROW_IF_NOT_MSG(loadedIndex.codebookFinished,
-        "loadedIndex itself does not have its codebook added.\n");
+    FAISS_THROW_IF_NOT_MSG(loadedIndex.codebookFinished, "loadedIndex itself does not have its codebook added.\n");
     FAISS_THROW_IF_NOT_FMT(loadedIndex.nlist == this->nlist,
         "nlist mismatch: loadedIndex's nlist = %d, current index's nlist = %d\n", loadedIndex.nlist, this->nlist);
     FAISS_THROW_IF_NOT_FMT(loadedIndex.dims2 == this->dims2,
-        "nonZeroNum mismatch: loadedIndex's nonZeroNum = %d, current index's nonZeroNum = %d\n",
-        loadedIndex.dims2, this->dims2);
+        "nonZeroNum mismatch: loadedIndex's nonZeroNum = %d, current index's nonZeroNum = %d\n", loadedIndex.dims2,
+        this->dims2);
     FAISS_THROW_IF_NOT_FMT(loadedIndex.intf_->d == this->intf_->d,
         "dim mismatch: loadedIndex's dim = %d, current index's dim = %d\n", loadedIndex.intf_->d, this->intf_->d);
     // 校验 loadedIndex和当前index的所有deviceId是否匹配; 当前版本deviceList应该只有一个id
@@ -268,13 +256,13 @@ void AscendIndexIVFSPSQImpl::loadAllData(const char *dataPath, const AscendIndex
     for (auto &index : indexMap) {
         uint32_t size = 0;
         int deviceId = 0;
-        for (const auto &deviceCtx: contextMap) { // get the corresponding device id of the context in current index
+        for (const auto &deviceCtx : contextMap) { // get the corresponding device id of the context in current index
             if (deviceCtx.second == index.first) {
                 deviceId = deviceCtx.first;
                 break;
             }
         }
-        auto ctxLoaded = loadedIndex.contextMap.at(deviceId); // get the ctx of loadedIndex with deviceId
+        auto ctxLoaded = loadedIndex.contextMap.at(deviceId);    // get the ctx of loadedIndex with deviceId
         auto indexIdLoaded = loadedIndex.indexMap.at(ctxLoaded); // get the indexId of the loadedIndex with the context
         RpcError ret = RpcIndexIVFSPSQLoadAllData(index.first, index.second, ctxLoaded, indexIdLoaded, dataPath);
         FAISS_THROW_IF_NOT_FMT(ret == RPC_ERROR_NONE, "RpcIndexIVFSPSQLoadAllData failed(%d).", ret);
@@ -286,15 +274,15 @@ void AscendIndexIVFSPSQImpl::loadAllData(const char *dataPath, const AscendIndex
     APP_LOG_INFO("AscendIndexIVFSPSQImpl loadAllData operation finished.\n");
 }
 
-void AscendIndexIVFSPSQImpl::loadAllData(const uint8_t* data, size_t dataLen)
+void AscendIndexIVFSPSQImpl::loadAllData(const uint8_t *data, size_t dataLen)
 {
     APP_LOG_INFO("AscendIndexIVFSPSQImpl loadAllData operation started.\n");
     for (auto &index : indexMap) {
         uint32_t size = 0;
         codeBook->resize(this->dims2 * this->nlist * this->intf_->d);
         spSq.trained.resize(this->dims2 + this->dims2);
-        RpcError ret = RpcIndexIVFSPSQLoadAllData(index.first, index.second, data, dataLen,
-            codeBook->data(), spSq.trained.data());
+        RpcError ret =
+            RpcIndexIVFSPSQLoadAllData(index.first, index.second, data, dataLen, codeBook->data(), spSq.trained.data());
         FAISS_THROW_IF_NOT_FMT(ret == RPC_ERROR_NONE, "RpcIndexIVFSPSQLoadAllData failed(%d).", ret);
         RpcIndexIVFSPSQGetBaseSize(index.first, index.second, size);
         this->intf_->ntotal = size;
@@ -304,7 +292,7 @@ void AscendIndexIVFSPSQImpl::loadAllData(const uint8_t* data, size_t dataLen)
     APP_LOG_INFO("AscendIndexIVFSPSQImpl loadAllData operation finished.\n");
 }
 
-void AscendIndexIVFSPSQImpl::loadAllData(const uint8_t* data, size_t dataLen, const AscendIndexIVFSPSQImpl &loadedIndex)
+void AscendIndexIVFSPSQImpl::loadAllData(const uint8_t *data, size_t dataLen, const AscendIndexIVFSPSQImpl &loadedIndex)
 {
     APP_LOG_INFO("AscendIndexIVFSPSQImpl loadAllData operation started.\n");
     checkSharedCodebookParams(loadedIndex);
@@ -313,13 +301,13 @@ void AscendIndexIVFSPSQImpl::loadAllData(const uint8_t* data, size_t dataLen, co
     for (auto &index : indexMap) {
         uint32_t size = 0;
         int deviceId = 0;
-        for (const auto &deviceCtx: contextMap) { // get the corresponding device id of the context in current index
+        for (const auto &deviceCtx : contextMap) { // get the corresponding device id of the context in current index
             if (deviceCtx.second == index.first) {
                 deviceId = deviceCtx.first;
                 break;
             }
         }
-        auto ctxLoaded = loadedIndex.contextMap.at(deviceId); // get the ctx of loadedIndex with deviceId
+        auto ctxLoaded = loadedIndex.contextMap.at(deviceId);    // get the ctx of loadedIndex with deviceId
         auto indexIdLoaded = loadedIndex.indexMap.at(ctxLoaded); // get the indexId of the loadedIndex with the context
         RpcError ret = RpcIndexIVFSPSQLoadAllData(index.first, index.second, ctxLoaded, indexIdLoaded, data, dataLen);
         FAISS_THROW_IF_NOT_FMT(ret == RPC_ERROR_NONE, "RpcIndexIVFSPSQLoadAllData failed(%d).", ret);
@@ -331,7 +319,7 @@ void AscendIndexIVFSPSQImpl::loadAllData(const uint8_t* data, size_t dataLen, co
     APP_LOG_INFO("AscendIndexIVFSPSQImpl loadAllData operation finished.\n");
 }
 
-void AscendIndexIVFSPSQImpl::loadCodeBookOnly(const uint8_t* data, size_t dataLen)
+void AscendIndexIVFSPSQImpl::loadCodeBookOnly(const uint8_t *data, size_t dataLen)
 {
     APP_LOG_INFO("AscendIndexIVFSPSQImpl loadCodeBookOnly operation started.\n");
     // 由于对offset的填充始终都是0到(nlist - 1)的整数(参考addCodeBook接口)，此处为了减少冗余逻辑，直接对offset直接赋值
@@ -353,25 +341,24 @@ void AscendIndexIVFSPSQImpl::saveAllData(const char *dataPath)
     FAISS_THROW_IF_NOT_MSG(this->intf_->is_trained, "Index not trained");
     APP_LOG_INFO("AscendIndexIVFSPSQImpl saveAllData operation started.\n");
     for (auto &index : indexMap) {
-        RpcError ret = RpcIndexIVFSPSQSaveAllData(index.first, index.second,
-            dataPath, codeBook->data(), spSq.trained.data());
+        RpcError ret =
+            RpcIndexIVFSPSQSaveAllData(index.first, index.second, dataPath, codeBook->data(), spSq.trained.data());
         FAISS_THROW_IF_NOT_FMT(ret == RPC_ERROR_NONE, "RpcIndexIVFSPSQASaveAllData failed(%d).", ret);
     }
     APP_LOG_INFO("AscendIndexIVFSPSQImpl saveAllData operation finished.\n");
 }
 
-void AscendIndexIVFSPSQImpl::saveAllData(uint8_t* &data, size_t &dataLen)
+void AscendIndexIVFSPSQImpl::saveAllData(uint8_t *&data, size_t &dataLen)
 {
     FAISS_THROW_IF_NOT_MSG(codebookFinished, "Index does not have codebook added.\n");
     APP_LOG_INFO("AscendIndexIVFSPSQImpl saveAllData operation started.\n");
     for (auto &index : indexMap) {
         if (!this->intf_->is_trained) { // 仅有码本但未添加底库，因此仅序列化一个仅有码本的索引
-            RpcError ret = RpcIndexIVFSPSQSaveCodeBook(index.first, index.second,
-                data, dataLen, codeBook->data());
+            RpcError ret = RpcIndexIVFSPSQSaveCodeBook(index.first, index.second, data, dataLen, codeBook->data());
             FAISS_THROW_IF_NOT_FMT(ret == RPC_ERROR_NONE, "RpcIndexIVFSPSQASaveCodeBook failed(%d).", ret);
         } else {
-            RpcError ret = RpcIndexIVFSPSQSaveAllData(index.first, index.second,
-                data, dataLen, codeBook->data(), spSq.trained.data());
+            RpcError ret = RpcIndexIVFSPSQSaveAllData(
+                index.first, index.second, data, dataLen, codeBook->data(), spSq.trained.data());
             FAISS_THROW_IF_NOT_FMT(ret == RPC_ERROR_NONE, "RpcIndexIVFSPSQASaveAllData failed(%d).", ret);
         }
     }
@@ -419,7 +406,7 @@ void AscendIndexIVFSPSQImpl::updateDeviceSPSQTrainedValue()
     switch (spSq.qtype) {
         case faiss::ScalarQuantizer::QT_8bit:
             transform(spSq.trained.begin(), spSq.trained.end(), trainedFp16.begin(),
-                      [](float temp) { return fp16(temp).data; });
+                [](float temp) { return fp16(temp).data; });
             break;
         case faiss::ScalarQuantizer::QT_8bit_uniform:
             for (int i = 0; i < this->dims2; i++) {
@@ -427,9 +414,7 @@ void AscendIndexIVFSPSQImpl::updateDeviceSPSQTrainedValue()
                 *(vdiff + i) = fp16(spSq.trained[1]).data;
             }
             break;
-        default:
-            FAISS_THROW_FMT("not supportted qtype(%d).", spSq.qtype);
-            break;
+        default: FAISS_THROW_FMT("not supportted qtype(%d).", spSq.qtype); break;
     }
 
     for (auto &index : indexMap) {
@@ -439,8 +424,7 @@ void AscendIndexIVFSPSQImpl::updateDeviceSPSQTrainedValue()
     APP_LOG_INFO("AscendIndexIVFSPSQImpl updateDeviceSPSQTrainedValue operation finished.\n");
 }
 
-void AscendIndexIVFSPSQImpl::searchImpl(int n, const float* x, int k, float* distances,
-    idx_t* labels) const
+void AscendIndexIVFSPSQImpl::searchImpl(int n, const float *x, int k, float *distances, idx_t *labels) const
 {
     APP_LOG_INFO("AscendIndexIVFSPSQImpl searchImpl operation started: n=%d, k=%d.\n", n, k);
     FAISS_THROW_IF_NOT_FMT((n > 0) && (n < MAX_N), "n must be > 0 and < %ld", MAX_N);
@@ -465,13 +449,12 @@ void AscendIndexIVFSPSQImpl::searchImpl(int n, const float* x, int k, float* dis
         rpcContext ctx = contextMap.at(deviceId);
         int indexId = indexMap.at(ctx);
         RpcError ret;
-        ret = RpcIndexSearch(ctx, indexId, n, this->intf_->d, k, query.data(),
-                             distHalf[idx].data(), label[idx].data());
+        ret = RpcIndexSearch(ctx, indexId, n, this->intf_->d, k, query.data(), distHalf[idx].data(), label[idx].data());
         FAISS_THROW_IF_NOT_FMT(ret == RPC_ERROR_NONE, "Search implement failed(%d).", ret);
 
         // convert result data from fp16 to float
-        transform(begin(distHalf[idx]), end(distHalf[idx]),
-                  begin(dist[idx]), [](uint16_t temp) { return (float)fp16(temp); });
+        transform(begin(distHalf[idx]), end(distHalf[idx]), begin(dist[idx]),
+            [](uint16_t temp) { return (float)fp16(temp); });
     };
 
     CALL_PARALLEL_FUNCTOR(deviceCnt, pool, searchFunctor);
@@ -481,8 +464,8 @@ void AscendIndexIVFSPSQImpl::searchImpl(int n, const float* x, int k, float* dis
     APP_LOG_INFO("AscendIndex searchImpl operation finished.\n");
 }
 
-void AscendIndexIVFSPSQImpl::search_with_masks(idx_t n, const float *x, idx_t k,
-    float *distances, idx_t *labels, const void *mask) const
+void AscendIndexIVFSPSQImpl::search_with_masks(
+    idx_t n, const float *x, idx_t k, float *distances, idx_t *labels, const void *mask) const
 {
     APP_LOG_INFO("AscendIndexIVFSPSQImpl search_with_masks operation started: n=%ld, k=%ld.\n", n, k);
     FAISS_THROW_IF_NOT_FMT((n > 0) && (n < MAX_N), "n must be > 0 and < %ld", MAX_N);
@@ -515,7 +498,7 @@ void AscendIndexIVFSPSQImpl::search_with_masks(idx_t n, const float *x, idx_t k,
 
         // convert result data from fp16 to float
         transform(begin(distHalf[idx]), end(distHalf[idx]), begin(dist[idx]),
-                  [](uint16_t temp) { return (float)fp16(temp); });
+            [](uint16_t temp) { return (float)fp16(temp); });
     };
 
     CALL_PARALLEL_FUNCTOR(deviceCnt, pool, searchFunctor);
@@ -533,8 +516,8 @@ void AscendIndexIVFSPSQImpl::searchPostProcess(size_t devices, std::vector<std::
     APP_LOG_INFO("AscendIndexIVF searchPostProcess operation finished.\n");
 }
 
-void AscendIndexIVFSPSQImpl::search_with_filter(idx_t n, const float *x, idx_t k,
-    float *distances, idx_t *labels, const void *filters) const
+void AscendIndexIVFSPSQImpl::search_with_filter(
+    idx_t n, const float *x, idx_t k, float *distances, idx_t *labels, const void *filters) const
 {
     APP_LOG_INFO("AscendIndexIVFSPSQImpl search_with_filter operation started: n=%ld, k=%ld.\n", n, k);
     FAISS_THROW_IF_NOT_FMT((n > 0) && (n < MAX_N), "n must be > 0 and < %ld", MAX_N);
@@ -563,12 +546,12 @@ void AscendIndexIVFSPSQImpl::search_with_filter(idx_t n, const float *x, idx_t k
         int indexId = indexMap.at(ctx);
 
         RpcError ret = RpcIndexSearchFilter(ctx, indexId, n, this->intf_->d, k, query.data(), distHalf[idx].data(),
-                                            label[idx].data(), n * FILTER_SIZE, static_cast<const uint32_t *>(filters));
+            label[idx].data(), n * FILTER_SIZE, static_cast<const uint32_t *>(filters));
         FAISS_THROW_IF_NOT_FMT(ret == RPC_ERROR_NONE, "Search filter implement failed(%d).", ret);
 
         // convert result data from fp16 to float
         transform(begin(distHalf[idx]), end(distHalf[idx]), begin(dist[idx]),
-                  [](uint16_t temp) { return (float)fp16(temp); });
+            [](uint16_t temp) { return (float)fp16(temp); });
     };
 
     CALL_PARALLEL_FUNCTOR(deviceCnt, pool, searchFunctor);
@@ -577,8 +560,8 @@ void AscendIndexIVFSPSQImpl::search_with_filter(idx_t n, const float *x, idx_t k
     APP_LOG_INFO("AscendIndexIVFSPSQImpl search_with_filter operation finished.\n");
 }
 
-void AscendIndexIVFSPSQImpl::search_with_filter(idx_t n, const float *x, idx_t k,
-    float *distances, idx_t *labels, float *l1distances, const void *filters) const
+void AscendIndexIVFSPSQImpl::search_with_filter(
+    idx_t n, const float *x, idx_t k, float *distances, idx_t *labels, float *l1distances, const void *filters) const
 {
     APP_LOG_INFO("AscendIndexIVFSPSQImpl search_with_filter operation started: n=%ld, k=%ld.\n", n, k);
     FAISS_THROW_IF_NOT_FMT((n > 0) && (n < MAX_N), "n must be > 0 and < %ld", MAX_N);
@@ -597,8 +580,8 @@ void AscendIndexIVFSPSQImpl::search_with_filter(idx_t n, const float *x, idx_t k
     std::vector<uint16_t> query(n * this->intf_->d, 0);
     transform(x, x + n * this->intf_->d, begin(query), [](float temp) { return fp16(temp).data; });
     std::vector<uint16_t> l1dists(n * this->nCentroid, 0);
-    transform(l1distances, l1distances + n * this->nCentroid,
-        begin(l1dists), [](float temp) { return fp16(temp).data; });
+    transform(
+        l1distances, l1distances + n * this->nCentroid, begin(l1dists), [](float temp) { return fp16(temp).data; });
 
     std::vector<std::vector<float>> dist(deviceCnt, std::vector<float>(n * k, 0));
     std::vector<std::vector<uint16_t>> distHalf(deviceCnt, std::vector<uint16_t>(n * k, 0));
@@ -609,16 +592,16 @@ void AscendIndexIVFSPSQImpl::search_with_filter(idx_t n, const float *x, idx_t k
         rpcContext ctx = contextMap.at(deviceId);
         int indexId = indexMap.at(ctx);
         RpcError ret = RpcIndexSearchFilter(ctx, indexId, n, this->intf_->d, k, query.data(), distHalf[idx].data(),
-                                            label[idx].data(), n * FILTER_SIZE, static_cast<const uint32_t *>(filters));
+            label[idx].data(), n * FILTER_SIZE, static_cast<const uint32_t *>(filters));
         FAISS_THROW_IF_NOT_FMT(ret == RPC_ERROR_NONE, "Search filter implement failed(%d).", ret);
 
         // convert result data from fp16 to float
 
         transform(begin(distHalf[idx]), end(distHalf[idx]), begin(dist[idx]),
-                  [](uint16_t temp) { return (float)fp16(temp); });
+            [](uint16_t temp) { return (float)fp16(temp); });
         if (*l1distances > 0) {
         } else {
-            transform(begin(l1dists), end(l1dists), l1distances, [](uint16_t temp) { return (float)fp16(temp);});
+            transform(begin(l1dists), end(l1dists), l1distances, [](uint16_t temp) { return (float)fp16(temp); });
         }
     };
 
@@ -726,8 +709,8 @@ void AscendIndexIVFSPSQImpl::addCodeBook(int n, int dim, const float *x, idx_t *
         int indexId = indexMap.at(ctx);
 
         std::vector<uint16_t> xb(num * dim);
-        transform(x + offsum * dim, x + (offsum + num) * dim,
-            std::begin(xb), [](float temp) { return fp16(temp).data; });
+        transform(
+            x + offsum * dim, x + (offsum + num) * dim, std::begin(xb), [](float temp) { return fp16(temp).data; });
 
         RpcError ret = RpcIndexIVFSPSQAddCodeBook(ctx, indexId, num, dim, this->dims2, xb.data(), offset);
         FAISS_THROW_IF_NOT_FMT(ret == RPC_ERROR_NONE, "Add code book failed(%d).", ret);
@@ -738,14 +721,12 @@ void AscendIndexIVFSPSQImpl::addCodeBook(int n, int dim, const float *x, idx_t *
     APP_LOG_INFO("AscendIndexIVFSPSQImpl addCodeBook finished.\n");
 }
 
-void AscendIndexIVFSPSQImpl::getBaseImpl(int, int, int, char *) const
-{
-}
+void AscendIndexIVFSPSQImpl::getBaseImpl(int, int, int, char *) const {}
 
 void AscendIndexIVFSPSQImpl::addCodeBook(const AscendIndexIVFSPSQImpl &loadedIndex)
 {
     APP_LOG_INFO("AscendIndexIVFSPSQImpl addCodeBook started with an "
-            "already-loaded AscendIndexIVFSPSQImpl instance.\n");
+                 "already-loaded AscendIndexIVFSPSQImpl instance.\n");
     checkSharedCodebookParams(loadedIndex);
     this->codeBook = loadedIndex.codeBook;
     this->codeOffset = loadedIndex.codeOffset;
@@ -764,8 +745,7 @@ void AscendIndexIVFSPSQImpl::addCodeBook(const AscendIndexIVFSPSQImpl &loadedInd
     APP_LOG_INFO("AscendIndexIVFSPSQImpl addCodeBook finished.\n");
 }
 
-void AscendIndexIVFSPSQImpl::add(idx_t n, const float* feature,
-    const idx_t* ids)
+void AscendIndexIVFSPSQImpl::add(idx_t n, const float *feature, const idx_t *ids)
 {
     APP_LOG_INFO("AscendIndexIVFSPSQImpl add operation started.\n");
     oriFeature = true;
@@ -783,7 +763,7 @@ void AscendIndexIVFSPSQImpl::addFinish() const
     APP_LOG_INFO("AscendIndexIVFSPSQImpl add_finish operation finished.\n");
 }
 
-void AscendIndexIVFSPSQImpl::getCodeword(int n, const float *feature, float *, idx_t* ids)
+void AscendIndexIVFSPSQImpl::getCodeword(int n, const float *feature, float *, idx_t *ids)
 {
     APP_LOG_INFO("AscendIndexIVFSPSQImpl getCodeword operation started: n=%d.\n", n);
     size_t deviceCnt = indexConfig.deviceList.size();
@@ -793,8 +773,7 @@ void AscendIndexIVFSPSQImpl::getCodeword(int n, const float *feature, float *, i
         int deviceId = indexConfig.deviceList[idx];
         rpcContext ctx = contextMap.at(deviceId);
         int indexId = indexMap.at(ctx);
-        RpcError ret = RpcIndexIVFSPSQGetCodeWord(ctx, indexId, n, this->intf_->d, feature,
-                                                  codeWords[idx].data(), ids);
+        RpcError ret = RpcIndexIVFSPSQGetCodeWord(ctx, indexId, n, this->intf_->d, feature, codeWords[idx].data(), ids);
         FAISS_THROW_IF_NOT_FMT(ret == RPC_ERROR_NONE, "getCodeword failed(%d).", ret);
     };
 
@@ -802,8 +781,7 @@ void AscendIndexIVFSPSQImpl::getCodeword(int n, const float *feature, float *, i
     APP_LOG_INFO("AscendIndex getCodeword operation finished.\n");
 }
 
-void AscendIndexIVFSPSQImpl::add_with_ids(idx_t n, const float* x,
-    const idx_t* ids)
+void AscendIndexIVFSPSQImpl::add_with_ids(idx_t n, const float *x, const idx_t *ids)
 {
     APP_LOG_INFO("AscendIndexIVFSPSQImpl add_with_ids operation started.\n");
     FAISS_THROW_IF_NOT_MSG(x, "x can not be nullptr.");
@@ -826,8 +804,7 @@ void AscendIndexIVFSPSQImpl::add_with_ids(idx_t n, const float* x,
     APP_LOG_INFO("AscendIndexIVFSPSQImpl add_with_ids operation finished.\n");
 }
 
-
-void AscendIndexIVFSPSQImpl::addPaged(int n, const float* x, const idx_t* ids)
+void AscendIndexIVFSPSQImpl::addPaged(int n, const float *x, const idx_t *ids)
 {
     APP_LOG_INFO("AscendIndexIVFSPSQImpl addPaged operation started.\n");
     size_t totalSize = static_cast<size_t>(n) * getAddElementSize();
@@ -840,17 +817,15 @@ void AscendIndexIVFSPSQImpl::addPaged(int n, const float* x, const idx_t* ids)
                 printf("AscendIndexIVFSPSQImpl::add: adding %zu:%zu / %d\n", i, i + curNum, n);
             }
             if (oriFeature) {
-                addCodeImpl(curNum, x + i * (size_t)this->intf_->d,
-                            ids ? (ids + i) : nullptr);
+                addCodeImpl(curNum, x + i * (size_t)this->intf_->d, ids ? (ids + i) : nullptr);
             } else {
-                addImpl(curNum, x + i * (size_t)dims2,
-                        ids ? (ids + i) : nullptr);
+                addImpl(curNum, x + i * (size_t)dims2, ids ? (ids + i) : nullptr);
             }
         }
     } else {
         if (this->intf_->verbose) {
-            printf("AscendIndexIVFSPSQImpl::add: adding %zu:%zu / %d\n",
-                this->intf_->ntotal, this->intf_->ntotal + n, n);
+            printf(
+                "AscendIndexIVFSPSQImpl::add: adding %zu:%zu / %d\n", this->intf_->ntotal, this->intf_->ntotal + n, n);
         }
         if (oriFeature) {
             addCodeImpl(n, x, ids);
@@ -866,7 +841,7 @@ void AscendIndexIVFSPSQImpl::addCodeImpl(int n, const float *x, const idx_t *ids
     APP_LOG_INFO("AscendIndexIVFSPSQImpl addCodeImpl operation started with %d vector(s).\n", n);
     FAISS_THROW_IF_NOT(n > 0);
 
-    if (codeBook->size() != static_cast<uint32_t>(nlist * this-> dims2 * this->intf_->d)) {
+    if (codeBook->size() != static_cast<uint32_t>(nlist * this->dims2 * this->intf_->d)) {
         FAISS_THROW_MSG("codeBook Size is not correct! Please check your codebook or call addCodeBook first!");
     }
 
@@ -899,15 +874,15 @@ void AscendIndexIVFSPSQImpl::addCodeImpl(int n, const float *x, const idx_t *ids
     }
 
     std::vector<float> codeWordCounts(n * this->dims2);
-    
+
     std::vector<int> idsCountsKeys;
-    for (const auto& pair : idsCounts) {
+    for (const auto &pair : idsCounts) {
         idsCountsKeys.push_back(pair.first);
     }
     std::vector<int> accumOffset(idsCountsKeys.size(), 0);
     std::vector<int> accumOffsetCodeWord(idsCountsKeys.size(), 0);
     for (size_t i = 1; i < idsCountsKeys.size(); ++i) {
-        std::vector<idx_t>& bucket = idsCounts[idsCountsKeys[i - 1]];
+        std::vector<idx_t> &bucket = idsCounts[idsCountsKeys[i - 1]];
         accumOffset[i] = accumOffset[i - 1] + static_cast<int>(bucket.size());
         accumOffsetCodeWord[i] = accumOffset[i] * this->dims2;
     }
@@ -915,12 +890,11 @@ void AscendIndexIVFSPSQImpl::addCodeImpl(int n, const float *x, const idx_t *ids
 #pragma omp parallel for
     for (size_t i = 0; i < idsCountsKeys.size(); ++i) {
         int listId = idsCountsKeys[i];
-        std::vector<idx_t>& bucket = idsCounts[listId];
+        std::vector<idx_t> &bucket = idsCounts[listId];
         int bucketSize = static_cast<int>(bucket.size());
         float *codeBookData = codeBook->data() + listId * this->dims2 * this->intf_->d;
         float *codeData = codeWordCounts.data() + accumOffsetCodeWord[i];
-        matMul(codeData, codeCounts[listId].data(), codeBookData,
-               bucketSize, this->intf_->d, this->dims2, true);
+        matMul(codeData, codeCounts[listId].data(), codeBookData, bucketSize, this->intf_->d, this->dims2, true);
     }
 
     const float *xi = codeWordCounts.data();
@@ -937,17 +911,16 @@ void AscendIndexIVFSPSQImpl::addCodeImpl(int n, const float *x, const idx_t *ids
 #pragma omp parallel for
     for (size_t i = 0; i < idsCountsKeys.size(); ++i) {
         int listId = idsCountsKeys[i];
-        std::vector<idx_t>& bucket = idsCounts[listId];
+        std::vector<idx_t> &bucket = idsCounts[listId];
         int bucketSize = static_cast<int>(bucket.size());
         float *codeBookData = codeBook->data() + listId * this->dims2 * this->intf_->d;
         float *codeData = codeWordCounts.data() + accumOffset[i] * this->dims2;
         std::vector<float> cbData(bucketSize * this->intf_->d); // n*256
-        matMul(cbData.data(), codeData, codeBookData,
-               bucketSize, this->dims2, this->intf_->d);
+        matMul(cbData.data(), codeData, codeBookData, bucketSize, this->dims2, this->intf_->d);
         std::vector<float> preCompute(bucketSize);
         fvec_norms_L2sqr(preCompute.data(), cbData.data(), this->intf_->d, bucketSize);
-        auto err = memcpy_s(precomputeVals.get() + accumOffset[i], bucketSize * sizeof(float),
-            preCompute.data(), bucketSize * sizeof(float));
+        auto err = memcpy_s(precomputeVals.get() + accumOffset[i], bucketSize * sizeof(float), preCompute.data(),
+            bucketSize * sizeof(float));
         FAISS_THROW_IF_NOT(err == EOK);
     }
 
@@ -957,7 +930,7 @@ void AscendIndexIVFSPSQImpl::addCodeImpl(int n, const float *x, const idx_t *ids
 #pragma omp parallel for if (!useNPU)
     for (size_t i = 0; i < idsCountsKeys.size(); ++i) {
         int listId = idsCountsKeys[i];
-        std::vector<idx_t>& bucket = idsCounts[listId];
+        std::vector<idx_t> &bucket = idsCounts[listId];
         int bucketSize = static_cast<int>(bucket.size());
         if (bucketSize == 0) {
             continue;
@@ -966,8 +939,8 @@ void AscendIndexIVFSPSQImpl::addCodeImpl(int n, const float *x, const idx_t *ids
         ascend_idx_t *idPtr = reinterpret_cast<ascend_idx_t *>(bucket.data());
         float *precompPtr = precomputeVals.get() + accumOffset[i];
 
-        RpcError ret = RpcIndexIVFSPSQAddWithIds(ctx, indexId, bucketSize,
-            spSq.code_size, listId, codePtr, idPtr, precompPtr, useNPU);
+        RpcError ret = RpcIndexIVFSPSQAddWithIds(
+            ctx, indexId, bucketSize, spSq.code_size, listId, codePtr, idPtr, precompPtr, useNPU);
         FAISS_THROW_IF_NOT_FMT(ret == RPC_ERROR_NONE, "Add with ids failed(%d).", ret);
         deviceAddNumMap[listId][0] += bucketSize;
     }
@@ -983,8 +956,8 @@ void AscendIndexIVFSPSQImpl::addImpl(int n, const float *x, const idx_t *ids)
     VALUE_UNUSED(ids);
 }
 
-void AscendIndexIVFSPSQImpl::matMul(float *dst, const float *c, const float *b,
-    size_t n, size_t k, size_t m, bool transpose)
+void AscendIndexIVFSPSQImpl::matMul(
+    float *dst, const float *c, const float *b, size_t n, size_t k, size_t m, bool transpose)
 {
     for (size_t i = 0; i < n; i++) {
         for (size_t j = 0; j < m; j++) {
@@ -1001,15 +974,9 @@ void AscendIndexIVFSPSQImpl::matMul(float *dst, const float *c, const float *b,
     }
 }
 
-size_t AscendIndexIVFSPSQImpl::getAddElementSize() const
-{
-    return this->spSq.code_size * sizeof(uint8_t);
-}
+size_t AscendIndexIVFSPSQImpl::getAddElementSize() const { return this->spSq.code_size * sizeof(uint8_t); }
 
-size_t AscendIndexIVFSPSQImpl::getBaseElementSize() const
-{
-    return this->getAddElementSize();
-}
+size_t AscendIndexIVFSPSQImpl::getBaseElementSize() const { return this->getAddElementSize(); }
 
 size_t AscendIndexIVFSPSQImpl::remove_ids(const std::vector<idx_t> sel)
 {
@@ -1024,24 +991,21 @@ size_t AscendIndexIVFSPSQImpl::remove_ids(const std::vector<idx_t> sel)
     }
     size_t deviceCnt = indexConfig.deviceList.size();
     uint32_t removeCnt = 0;
-    
+
     // remove vector from device
     size_t removeSize = sel.size();
     FAISS_THROW_IF_NOT_FMT(removeSize <= static_cast<size_t>(this->intf_->ntotal),
-        "the size of removed codes should be in range [0, %ld], actual=%zu.",
-        this->intf_->ntotal, removeSize);
+        "the size of removed codes should be in range [0, %ld], actual=%zu.", this->intf_->ntotal, removeSize);
     std::vector<ascend_idx_t> removeBatch(removeSize);
-    transform(begin(sel), end(sel), begin(removeBatch),
-              [](idx_t temp) { return (ascend_idx_t)temp; });
+    transform(begin(sel), end(sel), begin(removeBatch), [](idx_t temp) { return (ascend_idx_t)temp; });
 
 #pragma omp parallel for reduction(+ : removeCnt)
     for (size_t i = 0; i < deviceCnt; i++) {
         int deviceId = indexConfig.deviceList[i];
         rpcContext ctx = contextMap.at(deviceId);
         int indexId = indexMap.at(ctx);
-        
-        RpcError ret = RpcIndexIVFSPSQRemoveIds(ctx, indexId, removeBatch.size(),
-            removeBatch.data(), &removeCnt);
+
+        RpcError ret = RpcIndexIVFSPSQRemoveIds(ctx, indexId, removeBatch.size(), removeBatch.data(), &removeCnt);
         FAISS_THROW_IF_NOT_FMT(ret == RPC_ERROR_NONE, "Remove ID selector failed(%d).", ret);
     }
 
@@ -1054,13 +1018,12 @@ size_t AscendIndexIVFSPSQImpl::remove_ids(const std::vector<idx_t> sel)
         for (int listId = 0; listId < nlist; listId++) {
             uint32_t len = 0;
             RpcError ret = RpcIndexIVFSPSQGetListLength(ctx, indexId, listId, len);
-            FAISS_THROW_IF_NOT_FMT(ret == RPC_ERROR_NONE,
-                "IVFSPSQ get list length failed(%d).", ret);
+            FAISS_THROW_IF_NOT_FMT(ret == RPC_ERROR_NONE, "IVFSPSQ get list length failed(%d).", ret);
             deviceAddNumMap[listId][i] = len;
         }
     }
-    FAISS_THROW_IF_NOT_FMT(this->intf_->ntotal >= removeCnt,
-        "removeCnt should be in range [0, %ld], actual=%d.", this->intf_->ntotal, removeCnt);
+    FAISS_THROW_IF_NOT_FMT(this->intf_->ntotal >= removeCnt, "removeCnt should be in range [0, %ld], actual=%d.",
+        this->intf_->ntotal, removeCnt);
     this->intf_->ntotal -= static_cast<faiss::idx_t>(removeCnt);
     APP_LOG_INFO("AscendIndexIVFSPSQImpl remove_ids operation finished.\n");
     return (size_t)removeCnt;
@@ -1078,14 +1041,14 @@ size_t AscendIndexIVFSPSQImpl::remove_ids(const idx_t minRange, const idx_t maxR
     uint32_t removeCnt = 0;
 
 #pragma omp parallel for reduction(+ : removeCnt)
-        for (size_t i = 0; i < deviceCnt; i++) {
-            int deviceId = indexConfig.deviceList[i];
-            rpcContext ctx = contextMap[deviceId];
-            int indexId = indexMap.at(ctx);
-            RpcError ret = RpcIndexIVFSPSQRemoveRangeIds(ctx, indexId, minRange, maxRange, &removeCnt);
+    for (size_t i = 0; i < deviceCnt; i++) {
+        int deviceId = indexConfig.deviceList[i];
+        rpcContext ctx = contextMap[deviceId];
+        int indexId = indexMap.at(ctx);
+        RpcError ret = RpcIndexIVFSPSQRemoveRangeIds(ctx, indexId, minRange, maxRange, &removeCnt);
 
-            FAISS_THROW_IF_NOT_FMT(ret == RPC_ERROR_NONE, "Remove ID range failed(%d).", ret);
-        }
+        FAISS_THROW_IF_NOT_FMT(ret == RPC_ERROR_NONE, "Remove ID range failed(%d).", ret);
+    }
 
     // update vector nums of deviceAddNumMap
 #pragma omp parallel for if (deviceCnt > 1) num_threads(deviceCnt)
@@ -1100,8 +1063,8 @@ size_t AscendIndexIVFSPSQImpl::remove_ids(const idx_t minRange, const idx_t maxR
             deviceAddNumMap[listId][i] = len;
         }
     }
-    FAISS_THROW_IF_NOT_FMT(this->intf_->ntotal >= removeCnt,
-        "removeCnt should be in range [0, %ld], actual=%d.", this->intf_->ntotal, removeCnt);
+    FAISS_THROW_IF_NOT_FMT(this->intf_->ntotal >= removeCnt, "removeCnt should be in range [0, %ld], actual=%d.",
+        this->intf_->ntotal, removeCnt);
     this->intf_->ntotal -= static_cast<faiss::idx_t>(removeCnt);
     APP_LOG_INFO("AscendIndexIVFSPSQImpl remove_ids operation finished.\n");
     return (size_t)removeCnt;
@@ -1131,7 +1094,7 @@ void AscendIndexIVFSPSQImpl::addCodeBook(const std::string &path)
         codeBookReader.ReadAndCheck(allData.data(), dataLen);
 
         char *allDataPtr = allData.data();
-        char fourcc[4] = {'C', 'D', 'B', 'K'};
+        char fourcc[4] = { 'C', 'D', 'B', 'K' };
         // 4 means CDBK
         for (int i = 0; i < 4; i++) {
             if (*(allDataPtr + i) != fourcc[i]) {
@@ -1139,17 +1102,17 @@ void AscendIndexIVFSPSQImpl::addCodeBook(const std::string &path)
             }
         }
         // 4 means start of versionMajor
-        uint8_t *versionMajor = reinterpret_cast<uint8_t*>(allDataPtr + 4);
+        uint8_t *versionMajor = reinterpret_cast<uint8_t *>(allDataPtr + 4);
         // 5 means start of versionMajor
-        uint8_t *versionMedium = reinterpret_cast<uint8_t*>(allDataPtr + 5);
+        uint8_t *versionMedium = reinterpret_cast<uint8_t *>(allDataPtr + 5);
         // 6 means start of versionMajor
-        uint8_t *versionMinor = reinterpret_cast<uint8_t*>(allDataPtr + 6);
+        uint8_t *versionMinor = reinterpret_cast<uint8_t *>(allDataPtr + 6);
         if ((*versionMajor != 1) || (*versionMedium != 0) || (*versionMinor != 0)) {
             FAISS_THROW_MSG("codebook version is not correct!"); // raise error
         }
-        int *dim_ = reinterpret_cast<int*>(allDataPtr + 7); // dim
-        int *dim2_ = reinterpret_cast<int*>(allDataPtr + 11); // dim2
-        int *ncentroids_ = reinterpret_cast<int*>(allDataPtr + 15); // ncentroids
+        int *dim_ = reinterpret_cast<int *>(allDataPtr + 7);         // dim
+        int *dim2_ = reinterpret_cast<int *>(allDataPtr + 11);       // dim2
+        int *ncentroids_ = reinterpret_cast<int *>(allDataPtr + 15); // ncentroids
         if ((*dim_ != this->intf_->d) || (*dim2_ != dims2) || (*ncentroids_ != nlist)) {
             FAISS_THROW_MSG("codebook shape is not correct!"); // raise error
         }
@@ -1157,7 +1120,7 @@ void AscendIndexIVFSPSQImpl::addCodeBook(const std::string &path)
         std::vector<float> codeBookData(this->intf_->d * dims2 * nlist);
         // 19 + 64 means the start of real codebook
         auto err = memcpy_s(codeBookData.data(), this->intf_->d * dims2 * nlist * sizeof(float),
-            reinterpret_cast<float*>(allDataPtr + 19 + 64), this->intf_->d * dims2 * nlist * sizeof(float));
+            reinterpret_cast<float *>(allDataPtr + 19 + 64), this->intf_->d * dims2 * nlist * sizeof(float));
         FAISS_THROW_IF_NOT(err == EOK);
 
         // codes offset
@@ -1171,25 +1134,13 @@ void AscendIndexIVFSPSQImpl::addCodeBook(const std::string &path)
     APP_LOG_INFO("AscendIndexIVFSPSQImpl addCodeBook finished.\n");
 }
 
-int AscendIndexIVFSPSQImpl::getDims() const
-{
-    return intf_->d;
-}
+int AscendIndexIVFSPSQImpl::getDims() const { return intf_->d; }
 
-int AscendIndexIVFSPSQImpl::getDims2() const
-{
-    return dims2;
-}
+int AscendIndexIVFSPSQImpl::getDims2() const { return dims2; }
 
-int AscendIndexIVFSPSQImpl::getNumList() const
-{
-    return nlist;
-}
+int AscendIndexIVFSPSQImpl::getNumList() const { return nlist; }
 
-bool AscendIndexIVFSPSQImpl::getFilterable() const
-{
-    return spSqConfig.filterable;
-}
+bool AscendIndexIVFSPSQImpl::getFilterable() const { return spSqConfig.filterable; }
 
 /* This method checks whether addFinish has been called and call it if necessary */
 void AscendIndexIVFSPSQImpl::checkAndSetAddFinish() const
@@ -1206,5 +1157,5 @@ void AscendIndexIVFSPSQImpl::checkAndSetAddFinish() const
     }
 }
 
-} // ascend
-} // faiss
+} // namespace ascendSearch
+} // namespace faiss

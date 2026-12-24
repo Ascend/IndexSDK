@@ -16,7 +16,6 @@
  * -------------------------------------------------------------------------
  */
 
-
 #ifndef ASCEND_DIST_COMPUTE_OPS_MANAGER_INCLUDED
 #define ASCEND_DIST_COMPUTE_OPS_MANAGER_INCLUDED
 
@@ -67,10 +66,7 @@ public:
         }
     }
 
-    void uninitialize()
-    {
-        distComputeOps.clear();
-    }
+    void uninitialize() { distComputeOps.clear(); }
 
     std::map<int, std::unique_ptr<AscendOperator>> &getDistComputeOps(IndexTypeIdx type)
     {
@@ -79,5 +75,5 @@ public:
 
     std::vector<std::map<int, std::unique_ptr<AscendOperator>>> distComputeOps;
 };
-}
+} // namespace ascendSearch
 #endif // ASCEND_DIST_COMPUTE_OPS_MANAGER_INCLUDED

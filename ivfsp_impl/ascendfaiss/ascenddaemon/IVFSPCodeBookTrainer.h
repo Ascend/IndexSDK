@@ -16,7 +16,6 @@
  * -------------------------------------------------------------------------
  */
 
-
 #ifndef IVF_SP_CODEBOOK_TRAINER_INCLUDED
 #define IVF_SP_CODEBOOK_TRAINER_INCLUDED
 
@@ -108,11 +107,11 @@ private:
     std::mt19937 randomNumberGenerator;
 
     std::vector<std::vector<float>> codeBookByNList; // 将codeBook数据按照nlist分片 (每个shape = dim * nonzeroNum)
-    std::vector<float16_t> codeBookReshaped; // 码本进行Zz分形然后转成fp16形式
-    std::vector<float> codeBookFp32; // Fp32格式存储的码本
+    std::vector<float16_t> codeBookReshaped;         // 码本进行Zz分形然后转成fp16形式
+    std::vector<float> codeBookFp32;                 // Fp32格式存储的码本
 
-    std::vector<float> learnDataFp32; // 被训练的底库数据(fp32格式)
-    std::vector<float16_t> learnDataFp16; // 被训练的底库数据(fp16格式)
+    std::vector<float> learnDataFp32;                     // 被训练的底库数据(fp32格式)
+    std::vector<float16_t> learnDataFp16;                 // 被训练的底库数据(fp16格式)
     std::vector<std::vector<float16_t>> learnDataByBatch; // 将learnData按照batchSize分片
     std::vector<std::vector<float16_t>> learnDataByNList; // 将learnData按照nonzeroIdx拆分到不同的桶内
 
@@ -157,14 +156,13 @@ private:
     // 将训练数据按照batch大小拆分，转成fp16后放入learnDataByBatch
     void SplitLearnDataByBatch();
 
-    template <typename T>
-    void Transpose(const std::vector<T> &src, std::vector<T> &dst, int srcRow, int srcCol);
+    template <typename T> void Transpose(const std::vector<T> &src, std::vector<T> &dst, int srcRow, int srcCol);
 
     template <typename T>
-    void ZzFormatReshape(const std::vector<T> &src, std::vector<T> &dst, int row, int col); // 对一个ND排布的矩阵进行Zz分形
+    void ZzFormatReshape(
+        const std::vector<T> &src, std::vector<T> &dst, int row, int col); // 对一个ND排布的矩阵进行Zz分形
 
-    template <typename T>
-    void NzFormatReshape(const std::vector<T> &src, std::vector<T> &dst, int row, int col);
+    template <typename T> void NzFormatReshape(const std::vector<T> &src, std::vector<T> &dst, int row, int col);
 
     /** 工具类函数 **/
 
@@ -189,9 +187,9 @@ private:
 
     void PadCurrNListDataWithZeros(std::vector<float16_t> &learnDataPerNList);
 
-    void CopyFirstNColumns(const std::vector<float> &src, std::vector<float> &dst,
-                           int srcCol, int dstCol, int copyColNum);
-    
+    void CopyFirstNColumns(
+        const std::vector<float> &src, std::vector<float> &dst, int srcCol, int dstCol, int copyColNum);
+
     template <typename T, int Dim>
     AscendTensor<T, Dim> CreateTensorAndAllocDeviceMem(AscendMemory &mem, const int (&sizes)[Dim], T *cpuDataPtr);
 
@@ -215,7 +213,7 @@ private:
             printf("dim = %d, nlist = %d, nonzeroNum = %d, nb = %d;\n", dim, nlist, nonzeroNum, nb);
             if (trainAndAdd) {
                 printf("You enabled 'trainAndAdd' so your codebook will be added to the "
-                    "index directly without saving to disk.\n");
+                       "index directly without saving to disk.\n");
             } else {
                 printf("Output codebook dir = %s;\n", codeBookOutputPath.c_str());
             }
@@ -225,15 +223,12 @@ private:
 
     /* 执行算子 */
     void RunDistanceComputeQC(AscendTensor<float16_t, DIMS_2> &query,
-                              AscendTensor<float16_t, DIMS_4> &codebookFormatted,
-                              AscendTensor<float16_t, DIMS_1> &bucket,
-                              AscendTensor<float16_t, DIMS_2> &dist,
-                              AscendTensor<uint16_t, DIMS_2> &flag);
+        AscendTensor<float16_t, DIMS_4> &codebookFormatted, AscendTensor<float16_t, DIMS_1> &bucket,
+        AscendTensor<float16_t, DIMS_2> &dist, AscendTensor<uint16_t, DIMS_2> &flag);
 
     void RunCorrCompute(AscendTensor<float16_t, DIMS_4> &queryFormattedShape,
-                        AscendTensor<uint64_t, DIMS_1> &actualNumShape,
-                        AscendTensor<float16_t, DIMS_2> &svdInputShape,
-                        AscendTensor<uint16_t, DIMS_2> &flag);
+        AscendTensor<uint64_t, DIMS_1> &actualNumShape, AscendTensor<float16_t, DIMS_2> &svdInputShape,
+        AscendTensor<uint16_t, DIMS_2> &flag);
 };
 
 } // namespace ascendSearch

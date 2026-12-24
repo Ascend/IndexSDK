@@ -16,7 +16,6 @@
  * -------------------------------------------------------------------------
  */
 
-
 #ifndef ASCEND_STANDARDASCENDRESOURCES_INCLUDED
 #define ASCEND_STANDARDASCENDRESOURCES_INCLUDED
 
@@ -57,11 +56,11 @@ public:
 
     ~StandardAscendResources();
 
-    StandardAscendResources(StandardAscendResources& manager) = delete;
-    StandardAscendResources(StandardAscendResources&& manager) = delete;
+    StandardAscendResources(StandardAscendResources &manager) = delete;
+    StandardAscendResources(StandardAscendResources &&manager) = delete;
     explicit StandardAscendResources(std::string modelPath = "modelpath");
-    StandardAscendResources& operator=(StandardAscendResources& manager) = delete;
-    StandardAscendResources& operator=(StandardAscendResources&& manager) = delete;
+    StandardAscendResources &operator=(StandardAscendResources &manager) = delete;
+    StandardAscendResources &operator=(StandardAscendResources &&manager) = delete;
 
     void SetDevice(int deviceIdTmp);
 
@@ -83,10 +82,7 @@ public:
 
     void resetStack();
 
-    size_t getResourceSize() const
-    {
-        return tempMemSize;
-    }
+    size_t getResourceSize() const { return tempMemSize; }
 
 public:
     /// Initialize resources
@@ -100,7 +96,7 @@ public:
 
     std::vector<aclrtStream> getAlternateStreams();
 
-    AscendMemory& getMemoryManager();
+    AscendMemory &getMemoryManager();
 
 public:
     std::unique_ptr<AscendThreadPool> threadPool;
@@ -125,6 +121,6 @@ private:
 
     AscendStackMemory ascendStackMemory;
 };
-}  // namespace ascendSearch
+} // namespace ascendSearch
 
-#endif  // ASCEND_STANDARDASCENDRESOURCES_INCLUDED
+#endif // ASCEND_STANDARDASCENDRESOURCES_INCLUDED

@@ -10,16 +10,11 @@
  * See the Mulan PSL v2 for more details.
  */
 
-
 #include <ascenddaemon/utils/AscendOpDesc.h>
 #include <ascenddaemon/utils/AscendUtils.h>
 
 namespace ascendSearch {
-AscendOpDesc::AscendOpDesc(std::string opName)
-    : opType(std::move(opName))
-{
-    opAttr = aclopCreateAttr();
-}
+AscendOpDesc::AscendOpDesc(std::string opName) : opType(std::move(opName)) { opAttr = aclopCreateAttr(); }
 
 AscendOpDesc::AscendOpDesc(AscendOpDesc &&desc)
 {
@@ -47,21 +42,16 @@ AscendOpDesc::~AscendOpDesc()
     }
 }
 
-AscendOpDesc &AscendOpDesc::addInputTensorDesc(aclDataType dataType,
-                                               int numDims,
-                                               const int64_t *dims,
-                                               aclFormat format)
+AscendOpDesc &AscendOpDesc::addInputTensorDesc(aclDataType dataType, int numDims, const int64_t *dims, aclFormat format)
 {
     inputDesc.push_back(aclCreateTensorDesc(dataType, numDims, dims, format));
     return *this;
 }
 
-AscendOpDesc &AscendOpDesc::addOutputTensorDesc(aclDataType dataType,
-                                                int numDims,
-                                                const int64_t *dims,
-                                                aclFormat format)
+AscendOpDesc &AscendOpDesc::addOutputTensorDesc(
+    aclDataType dataType, int numDims, const int64_t *dims, aclFormat format)
 {
     outputDesc.push_back(aclCreateTensorDesc(dataType, numDims, dims, format));
     return *this;
 }
-}  // namespace ascendSearch
+} // namespace ascendSearch

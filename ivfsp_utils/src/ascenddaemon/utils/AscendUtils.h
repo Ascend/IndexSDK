@@ -16,7 +16,6 @@
  * -------------------------------------------------------------------------
  */
 
-
 #ifndef ASCEND_UTILS_INCLUDED
 #define ASCEND_UTILS_INCLUDED
 
@@ -30,119 +29,120 @@
 #include <common/utils/AscendAssert.h>
 
 namespace ascendSearch {
-    class AscendUtils {
-    public:
-        // Sets the current thread-local Ascend device
-        static void setCurrentDevice(int device);
+class AscendUtils {
+public:
+    // Sets the current thread-local Ascend device
+    static void setCurrentDevice(int device);
 
-        // Reset the current thread-local Ascend device
-        static void resetCurrentDevice(int device);
+    // Reset the current thread-local Ascend device
+    static void resetCurrentDevice(int device);
 
-        // Sets the current thread-local Ascend device
-        static void setCurrentContext(aclrtContext ctx);
+    // Sets the current thread-local Ascend device
+    static void setCurrentContext(aclrtContext ctx);
 
-        // Returns the current thread-local Ascend context
-        static aclrtContext getCurrentContext();
+    // Returns the current thread-local Ascend context
+    static aclrtContext getCurrentContext();
 
-        static void attachToCpu(int cpuId);
+    static void attachToCpu(int cpuId);
 
-        static void attachToCpus(std::initializer_list<uint8_t> cpus);
-    };
+    static void attachToCpus(std::initializer_list<uint8_t> cpus);
+};
 
-    class AscendOperatorManager {
-    public:
-        static void init(std::string path);
-        virtual ~AscendOperatorManager();
+class AscendOperatorManager {
+public:
+    static void init(std::string path);
+    virtual ~AscendOperatorManager();
 
-    private:
-        AscendOperatorManager() = delete;
-    };
+private:
+    AscendOperatorManager() = delete;
+};
 
-    class DeviceScope {
-    public:
-        DeviceScope();
-        ~DeviceScope();
-    };
+class DeviceScope {
+public:
+    DeviceScope();
+    ~DeviceScope();
+};
 
-    class AscendGlobalLock {
-    public:
-        static std::mutex &GetInstance();
-        AscendGlobalLock(const AscendGlobalLock&) = delete;
-        AscendGlobalLock(AscendGlobalLock&&) = delete;
-        AscendGlobalLock& operator=(const AscendGlobalLock&) = delete;
-        AscendGlobalLock& operator=(AscendGlobalLock&&) = delete;
-    private:
-        AscendGlobalLock() = default;
-        ~AscendGlobalLock() = default;
-    };
+class AscendGlobalLock {
+public:
+    static std::mutex &GetInstance();
+    AscendGlobalLock(const AscendGlobalLock &) = delete;
+    AscendGlobalLock(AscendGlobalLock &&) = delete;
+    AscendGlobalLock &operator=(const AscendGlobalLock &) = delete;
+    AscendGlobalLock &operator=(AscendGlobalLock &&) = delete;
 
-#define CALL_PARALLEL_FUNCTOR(pcounter, pmin, forCounter, threadPool, functor) \
-    do {                                                                       \
-        if ((pcounter) >= (pmin)) {                                                \
-            std::vector<std::future<void>> functorRets;                        \
-            for (int i = 0; i < (forCounter); i++) {                             \
-                functorRets.emplace_back((threadPool)->Enqueue(functor, i));     \
-            }                                                                  \
-                                                                               \
-            try {                                                              \
-                for (auto &ret : functorRets) {                                \
-                    ret.get();                                                 \
-                }                                                              \
-            } catch (std::exception & e) {                                     \
-                ASCEND_THROW_MSG("wait for parallel future failed.");          \
-            }                                                                  \
-        } else {                                                               \
-            for (int i = 0; i < (forCounter); i++) {                             \
-                functor(i);                                                    \
-            }                                                                  \
-        }                                                                      \
+private:
+    AscendGlobalLock() = default;
+    ~AscendGlobalLock() = default;
+};
+
+#define CALL_PARALLEL_FUNCTOR(pcounter, pmin, forCounter, threadPool, functor)                                         \
+    do {                                                                                                               \
+        if ((pcounter) >= (pmin)) {                                                                                    \
+            std::vector<std::future<void>> functorRets;                                                                \
+            for (int i = 0; i < (forCounter); i++) {                                                                   \
+                functorRets.emplace_back((threadPool)->Enqueue(functor, i));                                           \
+            }                                                                                                          \
+                                                                                                                       \
+            try {                                                                                                      \
+                for (auto &ret : functorRets) {                                                                        \
+                    ret.get();                                                                                         \
+                }                                                                                                      \
+            } catch (std::exception & e) {                                                                             \
+                ASCEND_THROW_MSG("wait for parallel future failed.");                                                  \
+            }                                                                                                          \
+        } else {                                                                                                       \
+            for (int i = 0; i < (forCounter); i++) {                                                                   \
+                functor(i);                                                                                            \
+            }                                                                                                          \
+        }                                                                                                              \
     } while (false)
 
-#define CALL_PARALLEL_FUNCTOR_NOEXCEPTION(pcounter, pmin, forCounter, threadPool, functor) \
-    do {                                                                                   \
-        if ((pcounter) >= (pmin)) {                                                            \
-            std::vector<std::future<void>> functorRets;                                    \
-            for (int i = 0; i < (forCounter); i++) {                                         \
-                functorRets.emplace_back((threadPool)->Enqueue(functor, i));                 \
-            }                                                                              \
-                                                                                           \
-            for (auto &ret : functorRets) {                                                \
-                ret.get();                                                                 \
-            }                                                                              \
-        } else {                                                                           \
-            for (int i = 0; i < (forCounter); i++) {                                         \
-                functor(i);                                                                \
-            }                                                                              \
-        }                                                                                  \
+#define CALL_PARALLEL_FUNCTOR_NOEXCEPTION(pcounter, pmin, forCounter, threadPool, functor)                             \
+    do {                                                                                                               \
+        if ((pcounter) >= (pmin)) {                                                                                    \
+            std::vector<std::future<void>> functorRets;                                                                \
+            for (int i = 0; i < (forCounter); i++) {                                                                   \
+                functorRets.emplace_back((threadPool)->Enqueue(functor, i));                                           \
+            }                                                                                                          \
+                                                                                                                       \
+            for (auto &ret : functorRets) {                                                                            \
+                ret.get();                                                                                             \
+            }                                                                                                          \
+        } else {                                                                                                       \
+            for (int i = 0; i < (forCounter); i++) {                                                                   \
+                functor(i);                                                                                            \
+            }                                                                                                          \
+        }                                                                                                              \
     } while (false)
 
-#define WAITING_FLAG_READY(flag, checkTicks, timeout)                                                  \
-    do {                                                                                               \
-        int waitTicks_ = 0;                                                                            \
-        double startWait_ = utils::getMillisecs();                                                     \
-        while (!(flag)) {                                                                              \
-            waitTicks_++;                                                                              \
-            if (!(waitTicks_ % (checkTicks)) && ((utils::getMillisecs() - startWait_) >= (timeout))) { \
-                APP_LOG_ERROR("wait timeout.");                                                        \
-            }                                                                                          \
-        }                                                                                              \
+#define WAITING_FLAG_READY(flag, checkTicks, timeout)                                                                  \
+    do {                                                                                                               \
+        int waitTicks_ = 0;                                                                                            \
+        double startWait_ = utils::getMillisecs();                                                                     \
+        while (!(flag)) {                                                                                              \
+            waitTicks_++;                                                                                              \
+            if (!(waitTicks_ % (checkTicks)) && ((utils::getMillisecs() - startWait_) >= (timeout))) {                 \
+                APP_LOG_ERROR("wait timeout.");                                                                        \
+            }                                                                                                          \
+        }                                                                                                              \
     } while (false)
 
 // Wrapper to test return status of ACL functions
-#define ACL_REQUIRE_OK(x)                                                           \
-    do {                                                                            \
-        auto err = (x);                                                             \
-        ASCEND_THROW_IF_NOT_FMT(err == ACL_ERROR_NONE, "ACL error %d", static_cast<int>(err));   \
+#define ACL_REQUIRE_OK(x)                                                                                              \
+    do {                                                                                                               \
+        auto err = (x);                                                                                                \
+        ASCEND_THROW_IF_NOT_FMT(err == ACL_ERROR_NONE, "ACL error %d", static_cast<int>(err));                         \
     } while (0)
 
 // Wrapper to test return status of ACL functions and return
-#define ACL_REQUIRE_OK_RET_CODE(x, errcode)                                                     \
-    do {                                                                                        \
-        auto err = (x);                                                                         \
-        ASCEND_EXC_IF_NOT_FMT(err == ACL_ERROR_NONE, return (errcode), "ACL error %d", static_cast<int>(err)); \
+#define ACL_REQUIRE_OK_RET_CODE(x, errcode)                                                                            \
+    do {                                                                                                               \
+        auto err = (x);                                                                                                \
+        ASCEND_EXC_IF_NOT_FMT(err == ACL_ERROR_NONE, return (errcode), "ACL error %d", static_cast<int>(err));         \
     } while (0)
 
 #define VALUE_UNUSED(x) (void)(x)
-} // ascend
+} // namespace ascendSearch
 
 #endif

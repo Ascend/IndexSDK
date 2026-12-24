@@ -16,7 +16,6 @@
  * -------------------------------------------------------------------------
  */
 
-
 #ifndef ASCEND_FAISS_RPC_COMMON_H
 #define ASCEND_FAISS_RPC_COMMON_H
 

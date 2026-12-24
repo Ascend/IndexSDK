@@ -16,7 +16,6 @@
  * -------------------------------------------------------------------------
  */
 
-
 #ifndef DISTANCE_MATRIX_OP_INCLUDED
 #define DISTANCE_MATRIX_OP_INCLUDED
 
@@ -29,27 +28,22 @@ public:
     DistanceMatrixOp();
     virtual ~DistanceMatrixOp();
 
-    bool exec(AscendTensor<unsigned char, DIMS_2>& code,
-              AscendTensor<float16_t, DIMS_2>& distTable,
-              AscendTensor<float16_t, DIMS_2>& distMatrix);
+    bool exec(AscendTensor<unsigned char, DIMS_2> &code, AscendTensor<float16_t, DIMS_2> &distTable,
+        AscendTensor<float16_t, DIMS_2> &distMatrix);
 
 private:
-    bool checkParams(AscendTensor<unsigned char, DIMS_2>& code,
-                     AscendTensor<float16_t, DIMS_2>& distTable,
-                     AscendTensor<float16_t, DIMS_2>& distMatrix);
+    bool checkParams(AscendTensor<unsigned char, DIMS_2> &code, AscendTensor<float16_t, DIMS_2> &distTable,
+        AscendTensor<float16_t, DIMS_2> &distMatrix);
 
-    void computePqCodeSize2(AscendTensor<unsigned char, DIMS_2>& code,
-                            AscendTensor<float16_t, DIMS_2>& distTable,
-                            AscendTensor<float16_t, DIMS_2>& distMatrix);
+    void computePqCodeSize2(AscendTensor<unsigned char, DIMS_2> &code, AscendTensor<float16_t, DIMS_2> &distTable,
+        AscendTensor<float16_t, DIMS_2> &distMatrix);
 
-    void computePqCodeSize4(AscendTensor<unsigned char, DIMS_2>& code,
-                            AscendTensor<float16_t, DIMS_2>& distTable,
-                            AscendTensor<float16_t, DIMS_2>& distMatrix);
+    void computePqCodeSize4(AscendTensor<unsigned char, DIMS_2> &code, AscendTensor<float16_t, DIMS_2> &distTable,
+        AscendTensor<float16_t, DIMS_2> &distMatrix);
 
-    void computePqCodeSize16(AscendTensor<unsigned char, DIMS_2>& code,
-                             AscendTensor<float16_t, DIMS_2>& distTable,
-                             AscendTensor<float16_t, DIMS_2>& distMatrix);
+    void computePqCodeSize16(AscendTensor<unsigned char, DIMS_2> &code, AscendTensor<float16_t, DIMS_2> &distTable,
+        AscendTensor<float16_t, DIMS_2> &distMatrix);
 };
-}  // namespace ascendSearch
+} // namespace ascendSearch
 
 #endif

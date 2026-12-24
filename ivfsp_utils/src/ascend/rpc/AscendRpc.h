@@ -16,7 +16,6 @@
  * -------------------------------------------------------------------------
  */
 
-
 #ifndef ASCEND_FAISS_RPC_CONTEXT_H
 #define ASCEND_FAISS_RPC_CONTEXT_H
 
@@ -29,22 +28,22 @@ RpcError RpcCreateContext(int deviceId, rpcContext *ctx);
 RpcError RpcDestroyContext(rpcContext ctx);
 
 // index search
-RpcError RpcIndexSearch(rpcContext ctx, int indexId, int n, int dim, int k,
-    const uint16_t *query, uint16_t *distance, ascend_idx_t *label);
-RpcError RpcIndexSearchFilter(rpcContext ctx, int indexId, int n, int dim, int k,
-    const uint16_t *query, uint16_t *distance, ascend_idx_t *label, int maskSize, const uint8_t* mask);
-RpcError RpcIndexSearchFilter(rpcContext ctx, int indexId, int64_t n, int dim, int64_t k,
-    const uint16_t *query, uint16_t *distance, ascend_idx_t *label, uint64_t filtersSize, const uint32_t* filters);
+RpcError RpcIndexSearch(
+    rpcContext ctx, int indexId, int n, int dim, int k, const uint16_t *query, uint16_t *distance, ascend_idx_t *label);
+RpcError RpcIndexSearchFilter(rpcContext ctx, int indexId, int n, int dim, int k, const uint16_t *query,
+    uint16_t *distance, ascend_idx_t *label, int maskSize, const uint8_t *mask);
+RpcError RpcIndexSearchFilter(rpcContext ctx, int indexId, int64_t n, int dim, int64_t k, const uint16_t *query,
+    uint16_t *distance, ascend_idx_t *label, uint64_t filtersSize, const uint32_t *filters);
 
 // multi index search
-RpcError RpcMultiIndexSearch(rpcContext ctx, int n, int dim, int k, const uint16_t *query,
-    uint16_t *distance, ascend_idx_t *label, std::vector<int> indexIds);
+RpcError RpcMultiIndexSearch(rpcContext ctx, int n, int dim, int k, const uint16_t *query, uint16_t *distance,
+    ascend_idx_t *label, std::vector<int> indexIds);
 
-RpcError RpcMultiIndexSearchFilter(rpcContext ctx, int n, int dim, int k, const uint16_t *query,
-    uint16_t *distance, ascend_idx_t *label, uint32_t filtersSize, const uint32_t* filters, std::vector<int> indexIds);
+RpcError RpcMultiIndexSearchFilter(rpcContext ctx, int n, int dim, int k, const uint16_t *query, uint16_t *distance,
+    ascend_idx_t *label, uint32_t filtersSize, const uint32_t *filters, std::vector<int> indexIds);
 
-RpcError RpcMultiIndexSearchFilter(rpcContext ctx, int n, int dim, int k, const uint16_t *query,
-    uint16_t *distance, ascend_idx_t *label, uint32_t filtersSize, const uint32_t** filters, std::vector<int> indexIds);
+RpcError RpcMultiIndexSearchFilter(rpcContext ctx, int n, int dim, int k, const uint16_t *query, uint16_t *distance,
+    ascend_idx_t *label, uint32_t filtersSize, const uint32_t **filters, std::vector<int> indexIds);
 
 // reset index
 RpcError RpcIndexReset(rpcContext ctx, int indexId);
@@ -52,6 +51,6 @@ RpcError RpcIndexReset(rpcContext ctx, int indexId);
 // reserve or reclaim device memory for database
 RpcError RpcIndexReserveMemory(rpcContext ctx, int &indexId, uint32_t numVec);
 RpcError RpcIndexReclaimMemory(rpcContext ctx, int &indexId, uint32_t &sizeMem);
-} // namespace rpc
 } // namespace ascendSearch
+} // namespace faiss
 #endif

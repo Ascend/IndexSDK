@@ -16,7 +16,6 @@
  * -------------------------------------------------------------------------
  */
 
-
 #ifndef ASCENDHOST_RPC_LOCAL_SESSION_H
 #define ASCENDHOST_RPC_LOCAL_SESSION_H
 
@@ -27,7 +26,7 @@
 namespace faiss {
 namespace ascendSearch {
 struct RpcLocalSession {
-    explicit RpcLocalSession(int devId = 0): deviceId(devId) {}
+    explicit RpcLocalSession(int devId = 0) : deviceId(devId) {}
 
     ::ascendSearch::Index *GetIndex(int indexId) const
     {

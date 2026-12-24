@@ -10,7 +10,6 @@
  * See the Mulan PSL v2 for more details.
  */
 
-
 #include "fp_to_fp16.h"
 #include "ascend_operator.h"
 
@@ -19,16 +18,10 @@
 #include <iostream>
 
 namespace ge {
-IMPLEMT_VERIFIER(FpToFp16, FpToFp16Verify)
-{
-    return GRAPH_SUCCESS;
-}
+IMPLEMT_VERIFIER(FpToFp16, FpToFp16Verify) { return GRAPH_SUCCESS; }
 
 // Obtains the processing function of the output tensor description.
-IMPLEMT_COMMON_INFERFUNC(FpToFp16InferShape)
-{
-    return GRAPH_SUCCESS;
-}
+IMPLEMT_COMMON_INFERFUNC(FpToFp16InferShape) { return GRAPH_SUCCESS; }
 
 // Registered inferfunction
 COMMON_INFER_FUNC_REG(FpToFp16, FpToFp16InferShape);

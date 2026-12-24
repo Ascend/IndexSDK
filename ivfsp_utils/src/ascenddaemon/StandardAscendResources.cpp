@@ -10,7 +10,6 @@
  * See the Mulan PSL v2 for more details.
  */
 
-
 #include <ascenddaemon/StandardAscendResources.h>
 
 #include <ascenddaemon/utils/AscendUtils.h>
@@ -35,20 +34,16 @@ const size_t KB = static_cast<size_t>(1UL << 10);
 namespace {
 const int THREADS_CNT = faiss::ascendSearch::SocUtils::GetInstance().GetThreadsCnt();
 const int MUL_SEARCH_THREADS_CNT = 4;
-}
+} // namespace
 
 StandardAscendResources::StandardAscendResources(std::string modelPath)
-    : defaultStream(nullptr),
-      tempMemSize(INVALID_TEMP_MEM)
+    : defaultStream(nullptr), tempMemSize(INVALID_TEMP_MEM)
 {
     APP_LOG_INFO("StandardAscendResources Construction");
     AscendOperatorManager::init(modelPath);
 }
 
-StandardAscendResources::~StandardAscendResources()
-{
-    APP_LOG_INFO("StandardAscendResources Destruction");
-}
+StandardAscendResources::~StandardAscendResources() { APP_LOG_INFO("StandardAscendResources Destruction"); }
 
 void StandardAscendResources::uninitialize()
 {
@@ -70,7 +65,7 @@ void StandardAscendResources::uninitialize()
     }
     defaultStream = nullptr;
 
-    for (auto& stream : alternateStreams) {
+    for (auto &stream : alternateStreams) {
         err = aclrtSynchronizeStream(stream);
         if (err != ACL_SUCCESS) {
             APP_LOG_ERROR("the result of aclrtSynchronizeStream() is err, err=%d.\n", err);
@@ -89,10 +84,7 @@ void StandardAscendResources::uninitialize()
     tempMemSize = INVALID_TEMP_MEM;
 }
 
-void StandardAscendResources::SetDevice(int deviceIdTmp)
-{
-    this->deviceId = deviceIdTmp;
-}
+void StandardAscendResources::SetDevice(int deviceIdTmp) { this->deviceId = deviceIdTmp; }
 
 void StandardAscendResources::noTempMemory()
 {
@@ -108,15 +100,9 @@ void StandardAscendResources::setTempMemory(size_t size)
     }
 }
 
-void StandardAscendResources::setDefaultTempMemory()
-{
-    setTempMemory(DEFAULT_TEMP_MEM);
-}
+void StandardAscendResources::setDefaultTempMemory() { setTempMemory(DEFAULT_TEMP_MEM); }
 
-void StandardAscendResources::setAscendMallocWarning(bool flag)
-{
-    ascendStackMemory.setMallocWarning(flag);
-}
+void StandardAscendResources::setAscendMallocWarning(bool flag) { ascendStackMemory.setMallocWarning(flag); }
 
 void StandardAscendResources::initialize()
 {
@@ -148,10 +134,7 @@ aclrtStream StandardAscendResources::getDefaultStream()
     return defaultStream;
 }
 
-void StandardAscendResources::syncDefaultStream()
-{
-    ACL_REQUIRE_OK(aclrtSynchronizeStream(getDefaultStream()));
-}
+void StandardAscendResources::syncDefaultStream() { ACL_REQUIRE_OK(aclrtSynchronizeStream(getDefaultStream())); }
 
 std::vector<aclrtStream> StandardAscendResources::getAlternateStreams()
 {
@@ -159,24 +142,18 @@ std::vector<aclrtStream> StandardAscendResources::getAlternateStreams()
     return alternateStreams;
 }
 
-void StandardAscendResources::resetStack()
-{
-    ascendStackMemory.resetStack();
-}
+void StandardAscendResources::resetStack() { ascendStackMemory.resetStack(); }
 
-AscendMemory& StandardAscendResources::getMemoryManager()
+AscendMemory &StandardAscendResources::getMemoryManager()
 {
     initialize();
     return ascendStackMemory;
 }
 
-bool StandardAscendResources::isInitialized() const
-{
-    return defaultStream != nullptr;
-}
+bool StandardAscendResources::isInitialized() const { return defaultStream != nullptr; }
 
 size_t StandardAscendResources::getDefaultTempMemSize(size_t requested) const
 {
     return (requested > MAX_TEMP_MEM) ? MAX_TEMP_MEM : requested;
 }
-}  // namespace ascendSearch
+} // namespace ascendSearch

@@ -10,18 +10,19 @@
  * See the Mulan PSL v2 for more details.
  */
 
-
 #include <ascenddaemon/utils/AscendMemory.h>
 
 #include <ascenddaemon/utils/AscendUtils.h>
 
 namespace ascendSearch {
-AscendMemoryReservation::AscendMemoryReservation() : parent(nullptr), dataPtr(nullptr),
-    dataSize(0), aclStream(nullptr) {}
+AscendMemoryReservation::AscendMemoryReservation() : parent(nullptr), dataPtr(nullptr), dataSize(0), aclStream(nullptr)
+{
+}
 
 AscendMemoryReservation::AscendMemoryReservation(AscendMemory *mem, void *data, size_t dSize, aclrtStream stream)
     : parent(mem), dataPtr(data), dataSize(dSize), aclStream(stream)
-{}
+{
+}
 
 AscendMemoryReservation::AscendMemoryReservation(AscendMemoryReservation &&m) noexcept
 {
@@ -44,7 +45,7 @@ AscendMemoryReservation::~AscendMemoryReservation()
     dataPtr = nullptr;
 }
 
-AscendMemoryReservation &AscendMemoryReservation::operator = (ascendSearch::AscendMemoryReservation &&m)
+AscendMemoryReservation &AscendMemoryReservation::operator=(ascendSearch::AscendMemoryReservation &&m)
 {
     if (dataPtr) {
         ASCEND_THROW_IF_NOT(parent);
@@ -62,20 +63,11 @@ AscendMemoryReservation &AscendMemoryReservation::operator = (ascendSearch::Asce
     return *this;
 }
 
-void *AscendMemoryReservation::get()
-{
-    return dataPtr;
-}
+void *AscendMemoryReservation::get() { return dataPtr; }
 
-size_t AscendMemoryReservation::size() const
-{
-    return dataSize;
-}
+size_t AscendMemoryReservation::size() const { return dataSize; }
 
-aclrtStream AscendMemoryReservation::stream()
-{
-    return aclStream;
-}
+aclrtStream AscendMemoryReservation::stream() { return aclStream; }
 
 AscendMemory::~AscendMemory() {}
 } // namespace ascendSearch

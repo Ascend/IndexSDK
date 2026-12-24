@@ -10,7 +10,6 @@
  * See the Mulan PSL v2 for more details.
  */
 
-
 #include <ascendsearch/ascend/custom/AscendIndexIVFSPSQ.h>
 #include <ascendsearch/ascend/custom/impl/AscendIndexIVFSPSQImpl.h>
 #include <ascendsearch/ascend/utils/AscendIVFAddInfo.h>
@@ -30,11 +29,11 @@ namespace ascendSearch {
 
 namespace {
 constexpr size_t LOCAL_SECUREC_MEM_MAX_LEN = 0x7fffffffUL; // max buffer size secure_c supports (2GB)
-constexpr int MAGIC_NUMBER_LEN = 4; // 序列化头魔术字长度为4
-}
+constexpr int MAGIC_NUMBER_LEN = 4;                        // 序列化头魔术字长度为4
+} // namespace
 
-template<typename T>
-void CopyDataForLoadSQ(T* dest, const uint8_t* src, size_t sizeBytes, size_t &offset, size_t dataLen)
+template <typename T>
+void CopyDataForLoadSQ(T *dest, const uint8_t *src, size_t sizeBytes, size_t &offset, size_t dataLen)
 {
     FAISS_THROW_IF_NOT_MSG(dataLen >= offset + sizeBytes, "memcpy error: insufficient data length");
     int err = memcpy_s(dest, std::min(LOCAL_SECUREC_MEM_MAX_LEN, dataLen - offset), src + offset, sizeBytes);
@@ -51,8 +50,8 @@ void CopyDataForLoadSQ(T* dest, const uint8_t* src, size_t sizeBytes, size_t &of
  * @param resourceSize
  * @return std::shared_ptr<AscendIndexIVFSPSQ> AscendIndexIVFSPSQ智能指针
  */
-std::shared_ptr<AscendIndexIVFSPSQ> createIVFSPSQInstanceFromData(const uint8_t* data, size_t dataLen,
-    const std::vector<int> &devices, int64_t resourceSize)
+std::shared_ptr<AscendIndexIVFSPSQ> createIVFSPSQInstanceFromData(
+    const uint8_t *data, size_t dataLen, const std::vector<int> &devices, int64_t resourceSize)
 {
     // 对输入进行基本的空指针和长度校验
     FAISS_THROW_IF_NOT_MSG(data != nullptr, "data is not nullptr.");
@@ -69,9 +68,9 @@ std::shared_ptr<AscendIndexIVFSPSQ> createIVFSPSQInstanceFromData(const uint8_t*
 
     char foureccBuffer[MAGIC_NUMBER_LEN];
     CopyDataForLoadSQ(foureccBuffer, data, sizeof(foureccBuffer), offset, dataLen);
-    std::string foureccBufferString (foureccBuffer, MAGIC_NUMBER_LEN);
+    std::string foureccBufferString(foureccBuffer, MAGIC_NUMBER_LEN);
 
-    const std::unordered_set<std::string> VALID_SIGNATURES = {"IWSP", "IWCB"};
+    const std::unordered_set<std::string> VALID_SIGNATURES = { "IWSP", "IWCB" };
     FAISS_THROW_IF_NOT_MSG(VALID_SIGNATURES.count(foureccBufferString) != 0, "Index format is incorrect.\n");
 
     CopyDataForLoadSQ(&dims, data, sizeof(int), offset, dataLen);
@@ -87,58 +86,44 @@ std::shared_ptr<AscendIndexIVFSPSQ> createIVFSPSQInstanceFromData(const uint8_t*
     ivfspsqConfig.nprobe = nprobe;
     ivfspsqConfig.searchListSize = searchListSize;
     auto instance = std::make_shared<faiss::ascendSearch::AscendIndexIVFSPSQ>(dims, dim2, numLists, numLists,
-                        faiss::ScalarQuantizer::QuantizerType::QT_8bit, faiss::METRIC_L2, false, ivfspsqConfig);
+        faiss::ScalarQuantizer::QuantizerType::QT_8bit, faiss::METRIC_L2, false, ivfspsqConfig);
     return instance;
 }
 
-
 AscendIndexIVFSPSQ::AscendIndexIVFSPSQ(int dims, int dims2, int k, int nlist,
-    faiss::ScalarQuantizer::QuantizerType qType,
-    faiss::MetricType metric, bool encodeResidual,
+    faiss::ScalarQuantizer::QuantizerType qType, faiss::MetricType metric, bool encodeResidual,
     AscendIndexIVFSPSQConfig config)
-    : AscendIndex(dims, metric, config),
-      impl_(std::make_shared<AscendIndexIVFSPSQImpl>(dims, dims2, k, nlist,
-        this, qType, metric, encodeResidual, config))
+    : AscendIndex(dims, metric, config), impl_(std::make_shared<AscendIndexIVFSPSQImpl>(
+                                             dims, dims2, k, nlist, this, qType, metric, encodeResidual, config))
 {
     AscendIndex::impl_ = impl_;
 }
 
 AscendIndexIVFSPSQ::~AscendIndexIVFSPSQ() {}
 
+void AscendIndexIVFSPSQ::reset() { impl_->reset(); }
 
-void AscendIndexIVFSPSQ::reset()
-{
-    impl_->reset();
-}
+void AscendIndexIVFSPSQ::train(idx_t n, const float *x) { impl_->train(n, x); }
 
-void AscendIndexIVFSPSQ::train(idx_t n, const float *x)
-{
-    impl_->train(n, x);
-}
-
-void AscendIndexIVFSPSQ::search_with_masks(idx_t n, const float *x, idx_t k,
-    float *distances, idx_t *labels, const void *mask) const
+void AscendIndexIVFSPSQ::search_with_masks(
+    idx_t n, const float *x, idx_t k, float *distances, idx_t *labels, const void *mask) const
 {
     impl_->search_with_masks(n, x, k, distances, labels, mask);
 }
 
-void AscendIndexIVFSPSQ::search_with_filter(idx_t n, const float *x, idx_t k,
-    float *distances, idx_t *labels, const void *filters) const
+void AscendIndexIVFSPSQ::search_with_filter(
+    idx_t n, const float *x, idx_t k, float *distances, idx_t *labels, const void *filters) const
 {
     impl_->search_with_filter(n, x, k, distances, labels, filters);
 }
 
-
-void AscendIndexIVFSPSQ::search_with_filter(idx_t n, const float *x, idx_t k,
-    float *distances, idx_t *labels, float *l1distances, const void *filters) const
+void AscendIndexIVFSPSQ::search_with_filter(
+    idx_t n, const float *x, idx_t k, float *distances, idx_t *labels, float *l1distances, const void *filters) const
 {
     impl_->search_with_filter(n, x, k, distances, labels, l1distances, filters);
 }
 
-void AscendIndexIVFSPSQ::setNumProbes(int nprobes)
-{
-    impl_->setNumProbes(nprobes);
-}
+void AscendIndexIVFSPSQ::setNumProbes(int nprobes) { impl_->setNumProbes(nprobes); }
 
 void AscendIndexIVFSPSQ::trainCodeBook(const AscendIndexCodeBookTrainerConfig &codeBookTrainerConfig) const
 {
@@ -152,28 +137,21 @@ void AscendIndexIVFSPSQ::addCodeBook(int n, int dim, const float *x, idx_t *offs
 
 void AscendIndexIVFSPSQ::addCodeBook(const AscendIndexIVFSPSQ &loadedIndex)
 {
-    const AscendIndexIVFSPSQImpl& loadedIndexImpl = *(loadedIndex.impl_);
+    const AscendIndexIVFSPSQImpl &loadedIndexImpl = *(loadedIndex.impl_);
     impl_->addCodeBook(loadedIndexImpl);
 }
 
-void AscendIndexIVFSPSQ::add(idx_t n, const float* feature,
-    const idx_t* ids)
-{
-    impl_->add(n, feature, ids);
-}
+void AscendIndexIVFSPSQ::add(idx_t n, const float *feature, const idx_t *ids) { impl_->add(n, feature, ids); }
 
-void AscendIndexIVFSPSQ::loadAllData(const char *dataPath)
-{
-    impl_->loadAllData(dataPath);
-}
+void AscendIndexIVFSPSQ::loadAllData(const char *dataPath) { impl_->loadAllData(dataPath); }
 
 void AscendIndexIVFSPSQ::loadAllData(const char *dataPath, const AscendIndexIVFSPSQ &loadedIndex)
 {
-    const AscendIndexIVFSPSQImpl& loadedIndexImpl = *(loadedIndex.impl_);
+    const AscendIndexIVFSPSQImpl &loadedIndexImpl = *(loadedIndex.impl_);
     impl_->loadAllData(dataPath, loadedIndexImpl);
 }
 
-void AscendIndexIVFSPSQ::loadAllData(const uint8_t* data, size_t dataLen)
+void AscendIndexIVFSPSQ::loadAllData(const uint8_t *data, size_t dataLen)
 {
     // 对输入进行基本的空指针和长度校验
     FAISS_THROW_IF_NOT_MSG(data != nullptr, "data is not nullptr.");
@@ -181,16 +159,16 @@ void AscendIndexIVFSPSQ::loadAllData(const uint8_t* data, size_t dataLen)
     impl_->loadAllData(data, dataLen);
 }
 
-void AscendIndexIVFSPSQ::loadAllData(const uint8_t* data, size_t dataLen, const AscendIndexIVFSPSQ &loadedIndex)
+void AscendIndexIVFSPSQ::loadAllData(const uint8_t *data, size_t dataLen, const AscendIndexIVFSPSQ &loadedIndex)
 {
     // 对输入进行基本的空指针和长度校验
     FAISS_THROW_IF_NOT_MSG(data != nullptr, "data is not nullptr.");
     FAISS_THROW_IF_NOT_MSG(dataLen != 0, "dataLen must be non-zero.");
-    const AscendIndexIVFSPSQImpl& loadedIndexImpl = *(loadedIndex.impl_);
+    const AscendIndexIVFSPSQImpl &loadedIndexImpl = *(loadedIndex.impl_);
     impl_->loadAllData(data, dataLen, loadedIndexImpl);
 }
 
-void AscendIndexIVFSPSQ::loadCodeBookOnly(const uint8_t* data, size_t dataLen)
+void AscendIndexIVFSPSQ::loadCodeBookOnly(const uint8_t *data, size_t dataLen)
 {
     // 对输入进行基本的空指针和长度校验
     FAISS_THROW_IF_NOT_MSG(data != nullptr, "data is not nullptr.");
@@ -198,19 +176,16 @@ void AscendIndexIVFSPSQ::loadCodeBookOnly(const uint8_t* data, size_t dataLen)
     impl_->loadCodeBookOnly(data, dataLen);
 }
 
-void AscendIndexIVFSPSQ::saveAllData(const char *dataPath)
-{
-    impl_->saveAllData(dataPath);
-}
+void AscendIndexIVFSPSQ::saveAllData(const char *dataPath) { impl_->saveAllData(dataPath); }
 
-void AscendIndexIVFSPSQ::saveAllData(uint8_t*& data, size_t& dataLen) const
+void AscendIndexIVFSPSQ::saveAllData(uint8_t *&data, size_t &dataLen) const
 {
     FAISS_THROW_IF_NOT_MSG(data == nullptr, "data to store serialized index must be a nullptr.\n");
     impl_->saveAllData(data, dataLen);
 }
 
-std::shared_ptr<AscendIndexIVFSPSQ> AscendIndexIVFSPSQ::createAndLoadData(const uint8_t* data, size_t dataLen,
-    const std::vector<int> &devices, int64_t resourceSize)
+std::shared_ptr<AscendIndexIVFSPSQ> AscendIndexIVFSPSQ::createAndLoadData(
+    const uint8_t *data, size_t dataLen, const std::vector<int> &devices, int64_t resourceSize)
 {
     auto instance = createIVFSPSQInstanceFromData(data, dataLen, devices, resourceSize);
     FAISS_THROW_IF_NOT_MSG(instance != nullptr, "create index instance from data failed.\n");
@@ -223,7 +198,7 @@ std::shared_ptr<AscendIndexIVFSPSQ> AscendIndexIVFSPSQ::createAndLoadData(const 
     return instance;
 }
 
-std::shared_ptr<AscendIndexIVFSPSQ> AscendIndexIVFSPSQ::createAndLoadData(const uint8_t* data, size_t dataLen,
+std::shared_ptr<AscendIndexIVFSPSQ> AscendIndexIVFSPSQ::createAndLoadData(const uint8_t *data, size_t dataLen,
     const std::vector<int> &devices, int64_t resourceSize, const AscendIndexIVFSPSQ &loadedIndex)
 {
     auto instance = createIVFSPSQInstanceFromData(data, dataLen, devices, resourceSize);
@@ -238,66 +213,42 @@ std::shared_ptr<AscendIndexIVFSPSQ> AscendIndexIVFSPSQ::createAndLoadData(const 
     return instance;
 }
 
-void AscendIndexIVFSPSQ::SearchMultiIndex(std::vector<AscendIndex *> indexes,
-    idx_t n, const float *x, idx_t k,
-    float *distances, idx_t *labels, bool merged)
+void AscendIndexIVFSPSQ::SearchMultiIndex(
+    std::vector<AscendIndex *> indexes, idx_t n, const float *x, idx_t k, float *distances, idx_t *labels, bool merged)
 {
     Search(indexes, n, x, k, distances, labels, merged);
 }
 
-void AscendIndexIVFSPSQ::SearchWithFilterMultiIndex(std::vector<AscendIndex *> indexes,
-    idx_t n, const float *x, idx_t k,
-    float *distances, idx_t *labels, const void *filters, bool merged)
+void AscendIndexIVFSPSQ::SearchWithFilterMultiIndex(std::vector<AscendIndex *> indexes, idx_t n, const float *x,
+    idx_t k, float *distances, idx_t *labels, const void *filters, bool merged)
 {
     SearchWithFilter(indexes, n, x, k, distances, labels, filters, merged);
 }
 
-void AscendIndexIVFSPSQ::SearchWithFilterMultiIndex(std::vector<AscendIndex *> indexes,
-    idx_t n, const float *x, idx_t k,
-    float *distances, idx_t *labels, void *filters[], bool merged)
+void AscendIndexIVFSPSQ::SearchWithFilterMultiIndex(std::vector<AscendIndex *> indexes, idx_t n, const float *x,
+    idx_t k, float *distances, idx_t *labels, void *filters[], bool merged)
 {
     SearchWithFilter(indexes, n, x, k, distances, labels, filters, merged);
 }
 
-size_t AscendIndexIVFSPSQ::remove_ids(const std::vector<idx_t> sel)
-{
-    return impl_->remove_ids(sel);
-}
+size_t AscendIndexIVFSPSQ::remove_ids(const std::vector<idx_t> sel) { return impl_->remove_ids(sel); }
 
 size_t AscendIndexIVFSPSQ::remove_ids(const idx_t minRange, const idx_t maxRange)
 {
     return impl_->remove_ids(minRange, maxRange);
 }
 
-void AscendIndexIVFSPSQ::addCodeBook(const std::string &path)
-{
-    return impl_->addCodeBook(path);
-}
+void AscendIndexIVFSPSQ::addCodeBook(const std::string &path) { return impl_->addCodeBook(path); }
 
-int AscendIndexIVFSPSQ::getDims() const
-{
-    return impl_->getDims();
-}
+int AscendIndexIVFSPSQ::getDims() const { return impl_->getDims(); }
 
-int AscendIndexIVFSPSQ::getDims2() const
-{
-    return impl_->getDims2();
-}
+int AscendIndexIVFSPSQ::getDims2() const { return impl_->getDims2(); }
 
-int AscendIndexIVFSPSQ::getNumList() const
-{
-    return impl_->getNumList();
-}
+int AscendIndexIVFSPSQ::getNumList() const { return impl_->getNumList(); }
 
-bool AscendIndexIVFSPSQ::getFilterable() const
-{
-    return impl_->getFilterable();
-}
+bool AscendIndexIVFSPSQ::getFilterable() const { return impl_->getFilterable(); }
 
-faiss::MetricType AscendIndexIVFSPSQ::getMetric() const
-{
-    return faiss::MetricType::METRIC_L2;
-}
+faiss::MetricType AscendIndexIVFSPSQ::getMetric() const { return faiss::MetricType::METRIC_L2; }
 
 faiss::ScalarQuantizer::QuantizerType AscendIndexIVFSPSQ::getQuantizerType() const
 {
@@ -311,7 +262,7 @@ bool AscendIndexIVFSPSQ::checkCodeBookOnlyIndex(const uint8_t *data, size_t data
     FAISS_THROW_IF_NOT_MSG(dataLen != 0, "dataLen must be non-zero.");
 
     size_t offset = 0;
-    char fourcc[MAGIC_NUMBER_LEN] = {'I', 'W', 'C', 'B'}; // 如果序列化的索引仅有码本，头魔术字应该为IWCB
+    char fourcc[MAGIC_NUMBER_LEN] = { 'I', 'W', 'C', 'B' }; // 如果序列化的索引仅有码本，头魔术字应该为IWCB
     char foureccBuffer[MAGIC_NUMBER_LEN];
     CopyDataForLoadSQ(foureccBuffer, data, sizeof(foureccBuffer), offset, dataLen);
     for (int i = 0; i < MAGIC_NUMBER_LEN; i++) {
@@ -322,10 +273,7 @@ bool AscendIndexIVFSPSQ::checkCodeBookOnlyIndex(const uint8_t *data, size_t data
     return true;
 }
 
-void AscendIndexIVFSPSQ::addFinish()
-{
-    impl_->addFinish();
-}
+void AscendIndexIVFSPSQ::addFinish() { impl_->addFinish(); }
 
-} // ascend
-} // faiss
+} // namespace ascendSearch
+} // namespace faiss

@@ -10,7 +10,6 @@
  * See the Mulan PSL v2 for more details.
  */
 
-
 #include <ascendsearch/ascend/utils/fp16.h>
 
 namespace faiss {
@@ -33,16 +32,17 @@ union Float {
     } Bits;
 };
 
-#define VALUE_CONSTRUCT(val, s, e, m) do {                              \
-        (val).Bits.sign = s;            \
-        (val).Bits.exp = e;             \
-        (val).Bits.man = m;             \
+#define VALUE_CONSTRUCT(val, s, e, m)                                                                                  \
+    do {                                                                                                               \
+        (val).Bits.sign = s;                                                                                           \
+        (val).Bits.exp = e;                                                                                            \
+        (val).Bits.man = m;                                                                                            \
     } while (0)
 
-const int HALF_EXP_BIAS = 15;         // fp16 exponent bias
-const int HALF_MAX_EXP = 0x001F;      // maximum exponent value of fp16 is 31(11111)
-const int HALF_MAX_MAN = 0x03FF;      // maximum mantissa value of fp16(11111 11111)
-const int HALF_MAN_LEN = 10;          // the mantissa bit length of fp16 is 10
+const int HALF_EXP_BIAS = 15;              // fp16 exponent bias
+const int HALF_MAX_EXP = 0x001F;           // maximum exponent value of fp16 is 31(11111)
+const int HALF_MAX_MAN = 0x03FF;           // maximum mantissa value of fp16(11111 11111)
+const int HALF_MAN_LEN = 10;               // the mantissa bit length of fp16 is 10
 const uint16_t HALF_MAN_MASK = 0x03FF;     // mantissa mask of fp16(        11111 11111)
 const uint16_t HALF_MAN_HIDE_BIT = 0x0400; // hide bit of mantissa of fp16(   1 00000 00000)
 #define HALF_SIGN_VALUE(x) ((x).Bits.sign)
@@ -213,7 +213,7 @@ fp16::fp16(const uint32_t &val) : data(static_cast<uint16_t>(val)) {}
 
 fp16::fp16(const float &val) : data(FloatToFp16(val)) {}
 
-bool fp16::operator == (const fp16 &fp) const
+bool fp16::operator==(const fp16 &fp) const
 {
     bool result = false;
     if (HALF_IS_ZERO(data) && HALF_IS_ZERO(fp.data)) {
@@ -225,7 +225,7 @@ bool fp16::operator == (const fp16 &fp) const
     return result;
 }
 
-bool fp16::operator != (const fp16 &fp) const
+bool fp16::operator!=(const fp16 &fp) const
 {
     bool result = false;
     if (HALF_IS_ZERO(data) && HALF_IS_ZERO(fp.data)) {
@@ -237,7 +237,7 @@ bool fp16::operator != (const fp16 &fp) const
     return result;
 }
 
-bool fp16::operator > (const fp16 &fp) const
+bool fp16::operator>(const fp16 &fp) const
 {
     bool result = false;
 
@@ -268,7 +268,7 @@ bool fp16::operator > (const fp16 &fp) const
     return result;
 }
 
-bool fp16::operator >= (const fp16 &fp) const
+bool fp16::operator>=(const fp16 &fp) const
 {
     bool result = false;
     if ((*this) > fp) {
@@ -282,7 +282,7 @@ bool fp16::operator >= (const fp16 &fp) const
     return result;
 }
 
-bool fp16::operator < (const fp16 &fp) const
+bool fp16::operator<(const fp16 &fp) const
 {
     bool result = true;
     if ((*this) >= fp) {
@@ -294,7 +294,7 @@ bool fp16::operator < (const fp16 &fp) const
     return result;
 }
 
-bool fp16::operator <= (const fp16 &fp) const
+bool fp16::operator<=(const fp16 &fp) const
 {
     bool result = true;
     if ((*this) > fp) {
@@ -306,7 +306,7 @@ bool fp16::operator <= (const fp16 &fp) const
     return result;
 }
 
-fp16 &fp16::operator = (const fp16 &fp)
+fp16 &fp16::operator=(const fp16 &fp)
 {
     if (this == &fp) {
         return *this;
@@ -316,25 +316,16 @@ fp16 &fp16::operator = (const fp16 &fp)
     return *this;
 }
 
-fp16 &fp16::operator = (const float &val)
+fp16 &fp16::operator=(const float &val)
 {
     data = FloatToFp16(val);
     return *this;
 }
 
-fp16::operator float() const
-{
-    return Fp16ToFloat(data);
-}
+fp16::operator float() const { return Fp16ToFloat(data); }
 
-fp16 fp16::min()
-{
-    return fp16(0xfbffU);
-}
+fp16 fp16::min() { return fp16(0xfbffU); }
 
-fp16 fp16::max()
-{
-    return fp16(0x7bffU);
-}
-} // ascend
-} // faiss
+fp16 fp16::max() { return fp16(0x7bffU); }
+} // namespace ascendSearch
+} // namespace faiss

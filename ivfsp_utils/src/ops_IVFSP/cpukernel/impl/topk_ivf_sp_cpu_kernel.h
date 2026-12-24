@@ -16,7 +16,6 @@
  * -------------------------------------------------------------------------
  */
 
-
 #ifndef AICPU_TOPK_IVF_SP_CPU_KERNEL_H
 #define AICPU_TOPK_IVF_SP_CPU_KERNEL_H
 
@@ -27,19 +26,19 @@
 
 namespace aicpu {
 class TopkIvfSpCpuKernel : public CpuKernel {
-struct Inputs {
-    Tensor *indists = nullptr;
-    Tensor *vmdists = nullptr;
-    Tensor *ids = nullptr;
-    Tensor *size = nullptr;
-    Tensor *opflag = nullptr;
-    Tensor *attr = nullptr;
-};
+    struct Inputs {
+        Tensor *indists = nullptr;
+        Tensor *vmdists = nullptr;
+        Tensor *ids = nullptr;
+        Tensor *size = nullptr;
+        Tensor *opflag = nullptr;
+        Tensor *attr = nullptr;
+    };
 
-struct Outputs {
-    Tensor *outdists = nullptr;
-    Tensor *outlabels = nullptr;
-};
+    struct Outputs {
+        Tensor *outdists = nullptr;
+        Tensor *outlabels = nullptr;
+    };
 
 public:
     TopkIvfSpCpuKernel() = default;
@@ -57,21 +56,12 @@ private:
 
     void InitTopkHeap(Outputs &outputs) const;
 
-    template <typename C>
-    void DoCompute(size_t start, size_t end, const Inputs &inputs, Outputs &outputs, C &&cmp);
+    template <typename C> void DoCompute(size_t start, size_t end, const Inputs &inputs, Outputs &outputs, C &&cmp);
 
     template <typename C>
-    void ComputeQuery(int64_t qidx,
-                      int64_t bidx,
-                      int64_t hidx,
-                      KernelTensor<float16_t> &indistsTensor,
-                      KernelTensor<float16_t> &vmdistsTensor,
-                      KernelTensor<int64_t> &idsTensor,
-                      KernelTensor<uint32_t> &sizeTensor,
-                      KernelTensor<float16_t> &outdistsTensor,
-                      KernelTensor<int64_t> &outlabelsTensor,
-                      bool reorder,
-                      C &&cmp);
+    void ComputeQuery(int64_t qidx, int64_t bidx, int64_t hidx, KernelTensor<float16_t> &indistsTensor,
+        KernelTensor<float16_t> &vmdistsTensor, KernelTensor<int64_t> &idsTensor, KernelTensor<uint32_t> &sizeTensor,
+        KernelTensor<float16_t> &outdistsTensor, KernelTensor<int64_t> &outlabelsTensor, bool reorder, C &&cmp);
 
 private:
     int64_t nq_ = 0;

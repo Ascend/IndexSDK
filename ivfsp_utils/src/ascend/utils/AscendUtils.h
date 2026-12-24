@@ -16,7 +16,6 @@
  * -------------------------------------------------------------------------
  */
 
-
 #ifndef ASCEND_UTILS_INCLUDED
 #define ASCEND_UTILS_INCLUDED
 
@@ -24,42 +23,41 @@
 
 namespace faiss {
 namespace ascendSearch {
-#define CALL_PARALLEL_FUNCTOR(devices, threadPool, functor)                 \
-    do {                                                                    \
-        if ((devices) > 1) {                                                  \
-            std::vector<std::future<void>> functorRets;                     \
-            for (size_t i = 0; i < (devices); i++) {                          \
-                functorRets.emplace_back((threadPool)->Enqueue(functor, i));  \
-            }                                                               \
-                                                                            \
-            try {                                                           \
-                for (auto & ret : functorRets) {                            \
-                    ret.get();                                              \
-                }                                                           \
-            } catch (std::exception & e) {                                  \
-                FAISS_THROW_MSG("wait for parallel future failed.");        \
-            }                                                               \
-        } else {                                                            \
-            functor(0);                                                     \
-        }                                                                   \
+#define CALL_PARALLEL_FUNCTOR(devices, threadPool, functor)                                                            \
+    do {                                                                                                               \
+        if ((devices) > 1) {                                                                                           \
+            std::vector<std::future<void>> functorRets;                                                                \
+            for (size_t i = 0; i < (devices); i++) {                                                                   \
+                functorRets.emplace_back((threadPool)->Enqueue(functor, i));                                           \
+            }                                                                                                          \
+                                                                                                                       \
+            try {                                                                                                      \
+                for (auto &ret : functorRets) {                                                                        \
+                    ret.get();                                                                                         \
+                }                                                                                                      \
+            } catch (std::exception & e) {                                                                             \
+                FAISS_THROW_MSG("wait for parallel future failed.");                                                   \
+            }                                                                                                          \
+        } else {                                                                                                       \
+            functor(0);                                                                                                \
+        }                                                                                                              \
     } while (false)
 
-#define CALL_PARALLEL_FUNCTOR_INDEXMAP(map, threadPool, functor)            \
-    do {                                                                    \
-        std::vector<std::future<void>> functorRets;                         \
-        for (auto & index : (map)) {                                        \
-            functorRets.emplace_back(                                       \
-                (threadPool)->Enqueue(functor, index.first, index.second));   \
-        }                                                                   \
-                                                                            \
-        try {                                                               \
-            for (auto & ret : functorRets) {                                \
-                ret.get();                                                  \
-            }                                                               \
-        } catch (std::exception & e) {                                      \
-            FAISS_THROW_MSG("wait for indexmap parallel future failed.");   \
-        }                                                                   \
+#define CALL_PARALLEL_FUNCTOR_INDEXMAP(map, threadPool, functor)                                                       \
+    do {                                                                                                               \
+        std::vector<std::future<void>> functorRets;                                                                    \
+        for (auto &index : (map)) {                                                                                    \
+            functorRets.emplace_back((threadPool)->Enqueue(functor, index.first, index.second));                       \
+        }                                                                                                              \
+                                                                                                                       \
+        try {                                                                                                          \
+            for (auto &ret : functorRets) {                                                                            \
+                ret.get();                                                                                             \
+            }                                                                                                          \
+        } catch (std::exception & e) {                                                                                 \
+            FAISS_THROW_MSG("wait for indexmap parallel future failed.");                                              \
+        }                                                                                                              \
     } while (false)
-} // ascend
-} // faiss
+} // namespace ascendSearch
+} // namespace faiss
 #endif

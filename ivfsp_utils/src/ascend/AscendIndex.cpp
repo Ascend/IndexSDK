@@ -10,7 +10,6 @@
  * See the Mulan PSL v2 for more details.
  */
 
-
 #include "AscendIndex.h"
 
 #include "ascend/impl/AscendIndexImpl.h"
@@ -27,47 +26,25 @@ AscendIndex::AscendIndex(int dims, faiss::MetricType metric, AscendIndexConfig c
 
 AscendIndex::~AscendIndex() {}
 
-void AscendIndex::add(idx_t n, const float* x)
-{
-    impl_->add(n, x);
-}
+void AscendIndex::add(idx_t n, const float *x) { impl_->add(n, x); }
 
-void AscendIndex::add_with_ids(idx_t n, const float* x,
-                               const idx_t* ids)
-{
-    impl_->add_with_ids(n, x, ids);
-}
+void AscendIndex::add_with_ids(idx_t n, const float *x, const idx_t *ids) { impl_->add_with_ids(n, x, ids); }
 
-size_t AscendIndex::remove_ids(const faiss::IDSelector& sel)
-{
-    return impl_->remove_ids(sel);
-}
+size_t AscendIndex::remove_ids(const faiss::IDSelector &sel) { return impl_->remove_ids(sel); }
 
-void AscendIndex::search(idx_t n, const float* x, idx_t k,
-    float* distances, idx_t* labels, const SearchParameters *params) const
+void AscendIndex::search(
+    idx_t n, const float *x, idx_t k, float *distances, idx_t *labels, const SearchParameters *params) const
 {
     VALUE_UNUSED(params);
     impl_->search(n, x, k, distances, labels);
 }
 
-void AscendIndex::reserveMemory(size_t numVecs)
-{
-    impl_->reserveMemory(numVecs);
-}
+void AscendIndex::reserveMemory(size_t numVecs) { impl_->reserveMemory(numVecs); }
 
-size_t AscendIndex::reclaimMemory()
-{
-    return impl_->reclaimMemory();
-}
+size_t AscendIndex::reclaimMemory() { return impl_->reclaimMemory(); }
 
-void AscendIndex::reset()
-{
-    impl_->reset();
-}
+void AscendIndex::reset() { impl_->reset(); }
 
-std::vector<int> AscendIndex::getDeviceList()
-{
-    return impl_->getDeviceList();
-}
-}  // namespace ascendSearch
-}  // namespace faiss
+std::vector<int> AscendIndex::getDeviceList() { return impl_->getDeviceList(); }
+} // namespace ascendSearch
+} // namespace faiss

@@ -16,7 +16,6 @@
  * -------------------------------------------------------------------------
  */
 
-
 #ifndef ASCEND_INDEX_IVF_SP_SQ_IMPL_INCLUDED
 #define ASCEND_INDEX_IVF_SP_SQ_IMPL_INCLUDED
 
@@ -25,16 +24,15 @@
 #include <ascendsearch/ascend/custom/AscendIndexIVFSPSQ.h>
 #include "ascend/impl/AscendIndexImpl.h"
 
-
 namespace faiss {
 namespace ascendSearch {
 
 class AscendIndexIVFSPSQImpl : public AscendIndexImpl {
 public:
     AscendIndexIVFSPSQImpl(int dims, int dims2, int k, int nlist, AscendIndex *intf,
-                       faiss::ScalarQuantizer::QuantizerType qType = ScalarQuantizer::QuantizerType::QT_8bit,
-                       faiss::MetricType metric = MetricType::METRIC_L2, bool encodeResidual = true,
-                       AscendIndexIVFSPSQConfig config = AscendIndexIVFSPSQConfig());
+        faiss::ScalarQuantizer::QuantizerType qType = ScalarQuantizer::QuantizerType::QT_8bit,
+        faiss::MetricType metric = MetricType::METRIC_L2, bool encodeResidual = true,
+        AscendIndexIVFSPSQConfig config = AscendIndexIVFSPSQConfig());
 
     virtual ~AscendIndexIVFSPSQImpl();
 
@@ -50,25 +48,24 @@ public:
 
     void loadAllData(const char *dataPath, const AscendIndexIVFSPSQImpl &loadedIndex);
 
-    void loadAllData(const uint8_t* data, size_t dataLen);
+    void loadAllData(const uint8_t *data, size_t dataLen);
 
-    void loadAllData(const uint8_t* data, size_t dataLen, const AscendIndexIVFSPSQImpl &loadedIndex);
+    void loadAllData(const uint8_t *data, size_t dataLen, const AscendIndexIVFSPSQImpl &loadedIndex);
 
-    void loadCodeBookOnly(const uint8_t* data, size_t dataLen);
+    void loadCodeBookOnly(const uint8_t *data, size_t dataLen);
 
     void saveAllData(const char *dataPath);
 
-    void saveAllData(uint8_t* &data, size_t &dataLen);
+    void saveAllData(uint8_t *&data, size_t &dataLen);
 
     void searchPostProcess(size_t devices, std::vector<std::vector<float>> &dist,
-        std::vector<std::vector<ascend_idx_t>> &label, int n, int k, float *distances,
-        idx_t *labels) const override;
+        std::vector<std::vector<ascend_idx_t>> &label, int n, int k, float *distances, idx_t *labels) const override;
 
     void reset();
 
     // AscendIndex object is NON-copyable
-    AscendIndexIVFSPSQImpl(const AscendIndexIVFSPSQImpl&) = delete;
-    AscendIndexIVFSPSQImpl& operator=(const AscendIndexIVFSPSQImpl&) = delete;
+    AscendIndexIVFSPSQImpl(const AscendIndexIVFSPSQImpl &) = delete;
+    AscendIndexIVFSPSQImpl &operator=(const AscendIndexIVFSPSQImpl &) = delete;
 
     void trainCodeBook(const AscendIndexCodeBookTrainerConfig &codeBookTrainerConfig);
 
@@ -79,20 +76,19 @@ public:
     // Overridden to actually perform the search
     void searchImpl(int n, const float *x, int k, float *distances, idx_t *labels) const override;
 
-    void search_with_masks(idx_t n, const float *x, idx_t k,
-                           float *distances, idx_t *labels, const void *mask) const;
+    void search_with_masks(idx_t n, const float *x, idx_t k, float *distances, idx_t *labels, const void *mask) const;
 
-    void search_with_filter(idx_t n, const float *x, idx_t k,
-                            float *distances, idx_t *labels, const void *filters) const;
+    void search_with_filter(
+        idx_t n, const float *x, idx_t k, float *distances, idx_t *labels, const void *filters) const;
 
-    void search_with_filter(idx_t n, const float *x, idx_t k,
-                            float *distances, idx_t *labels, float *l1distances, const void *filters) const;
+    void search_with_filter(idx_t n, const float *x, idx_t k, float *distances, idx_t *labels, float *l1distances,
+        const void *filters) const;
 
     void train(idx_t n, const float *x);
 
-    size_t remove_ids(const std::vector<idx_t> sel) ;
+    size_t remove_ids(const std::vector<idx_t> sel);
 
-    size_t remove_ids(const idx_t minRange, const idx_t maxRange) ;
+    size_t remove_ids(const idx_t minRange, const idx_t maxRange);
 
     void addCodeBook(const std::string &path);
 
@@ -121,7 +117,7 @@ protected:
     void initDeviceAddNumMap();
 
     // Called from AscendIndex for add
-    void addPaged(int n, const float* x, const idx_t* ids);
+    void addPaged(int n, const float *x, const idx_t *ids);
 
     void getCodeword(int n, const float *feature, float *codeWord, idx_t *ids);
 
@@ -162,6 +158,6 @@ private:
     int nprobe;
     bool oriFeature;
 };
-} // ascend
-} // faiss
+} // namespace ascendSearch
+} // namespace faiss
 #endif // ASCEND_INDEX_SP_INCLUDED

@@ -16,7 +16,6 @@
  * -------------------------------------------------------------------------
  */
 
-
 #ifndef UTILS_INCLUDED
 #define UTILS_INCLUDED
 
@@ -38,26 +37,26 @@ constexpr int MASK_LEN = 8;
 constexpr int TIME_STAMP_START = 200;
 constexpr int TIME_STAMP_END = 500;
 
-constexpr int g_nShards = 3; // MultiIndex场景下index数
-constexpr int g_handleBatch = 64; // 检索支持一次处理的batch大小
+constexpr int g_nShards = 3;            // MultiIndex场景下index数
+constexpr int g_handleBatch = 64;       // 检索支持一次处理的batch大小
 constexpr int g_searchListSize = 32768; // 检索支持一次扫描的最大桶数
-constexpr int g_ntotal = 100; // 底库向量大小
-constexpr int g_k = 100; // 检索topK
-constexpr int g_dim = 128; // 检索维度
-constexpr int g_nProbe = 64; // 检索时扫描的桶数
-constexpr int g_nonzeroNum = 32; // IVFSP算法使用的降维维度 (此处，由128维降至32维)
-constexpr int g_nlist = 256; // IVFSP算法使用的桶数
-constexpr int g_device = 0; // NPU device id
+constexpr int g_ntotal = 100;           // 底库向量大小
+constexpr int g_k = 100;                // 检索topK
+constexpr int g_dim = 128;              // 检索维度
+constexpr int g_nProbe = 64;            // 检索时扫描的桶数
+constexpr int g_nonzeroNum = 32;        // IVFSP算法使用的降维维度 (此处，由128维降至32维)
+constexpr int g_nlist = 256;            // IVFSP算法使用的桶数
+constexpr int g_device = 0;             // NPU device id
 constexpr unsigned long long g_resourceSize = 2LLU * 1024 * 1024 * 1024; // NPU全局内存池大小
-constexpr bool g_filterable = true; // 是否开启filter功能
+constexpr bool g_filterable = true;                                      // 是否开启filter功能
 
-const std::vector<uint32_t> g_timeStamp {TIME_STAMP_START, TIME_STAMP_END};
+const std::vector<uint32_t> g_timeStamp{ TIME_STAMP_START, TIME_STAMP_END };
 
 struct IDFilter {
     IDFilter()
     {
-        int ret = memset_s(cameraIdMask, K_MAX_CAMERA_NUM / MASK_LEN,
-            static_cast<uint8_t>(0), K_MAX_CAMERA_NUM / MASK_LEN);
+        int ret =
+            memset_s(cameraIdMask, K_MAX_CAMERA_NUM / MASK_LEN, static_cast<uint8_t>(0), K_MAX_CAMERA_NUM / MASK_LEN);
         if (ret == -1) {
             std::cerr << "Error when creating IDFilter with memset; ret = " << ret << std::endl;
         }
@@ -66,16 +65,16 @@ struct IDFilter {
     }
 
     // 一个IDFilter对象是可以涵盖处理所有cid in [0, 127] 共128个camera
-    uint8_t cameraIdMask[K_MAX_CAMERA_NUM / MASK_LEN] = {0};
-    uint32_t timeRange[2] = {0};
+    uint8_t cameraIdMask[K_MAX_CAMERA_NUM / MASK_LEN] = { 0 };
+    uint32_t timeRange[2] = { 0 };
 };
 
 /*
     batch即searchNum， 一条被检索的特征向量，传递一个IDFilter对象
     std::vector<int> &cids, 是一个固定的128元素的向量，其值从0到127
 */
-inline void ConstructCidFilter(IDFilter *idFilters, int batch, const std::vector<int> &cids,
-    const std::vector<uint32_t> &timestamps)
+inline void ConstructCidFilter(
+    IDFilter *idFilters, int batch, const std::vector<int> &cids, const std::vector<uint32_t> &timestamps)
 {
     for (int i = 0; i < batch; ++i) {
         for (auto current_cid : cids) {
@@ -91,14 +90,13 @@ inline void ConstructCidFilter(IDFilter *idFilters, int batch, const std::vector
 /**
  * Return a vector of size (dim * nb) filled with values sampled from uniform distribution [0, 1]
  */
-template <typename T = float>
-std::vector<T> GenRandData(size_t dim, size_t nb)
+template <typename T = float> std::vector<T> GenRandData(size_t dim, size_t nb)
 {
     std::random_device rd;
     std::mt19937 gen(rd());
     std::uniform_real_distribution<float> dis(0.0f, 1.0f);
     std::vector<T> result(dim * nb);
-    for (auto& num : result) {
+    for (auto &num : result) {
         num = dis(gen);
     }
     return result;
@@ -113,7 +111,7 @@ inline std::vector<float> GenRandCodeBook(int dim, int nonzeroNum, int nlist)
     std::mt19937 gen(rd());
     std::uniform_real_distribution<float> dis(0.0f, 1.0f);
     std::vector<float> codebook(static_cast<size_t>(dim) * nonzeroNum * nlist);
-    for (auto& num : codebook) {
+    for (auto &num : codebook) {
         num = dis(gen);
     }
     return codebook;
@@ -124,19 +122,18 @@ inline std::vector<float> GenRandCodeBook(int dim, int nonzeroNum, int nlist)
  */
 inline std::shared_ptr<faiss::ascendSearch::AscendIndexIVFSPSQ> CreateIndex()
 {
-    faiss::ascendSearch::AscendIndexIVFSPSQConfig ivfspsqConfig({g_device}, g_resourceSize);
+    faiss::ascendSearch::AscendIndexIVFSPSQConfig ivfspsqConfig({ g_device }, g_resourceSize);
     ivfspsqConfig.filterable = g_filterable;
     ivfspsqConfig.handleBatch = g_handleBatch;
     ivfspsqConfig.searchListSize = g_searchListSize;
 
-    auto index = std::make_shared<faiss::ascendSearch::AscendIndexIVFSPSQ>(g_dim, g_nonzeroNum, g_nlist,
-        g_nlist, faiss::ScalarQuantizer::QuantizerType::QT_8bit, faiss::METRIC_L2, false, ivfspsqConfig);
+    auto index = std::make_shared<faiss::ascendSearch::AscendIndexIVFSPSQ>(g_dim, g_nonzeroNum, g_nlist, g_nlist,
+        faiss::ScalarQuantizer::QuantizerType::QT_8bit, faiss::METRIC_L2, false, ivfspsqConfig);
 
     return index;
 }
 
-template <typename T>
-std::vector<T> CreateIotaVector(size_t vecSize, size_t startFrom = 0)
+template <typename T> std::vector<T> CreateIotaVector(size_t vecSize, size_t startFrom = 0)
 {
     std::vector<T> vec(vecSize);
     std::iota(vec.begin(), vec.end(), startFrom);
@@ -159,8 +156,7 @@ inline faiss::ascendSearch::AscendIndexCodeBookTrainerConfig CreateCodeBookTrain
 }
 
 inline faiss::ascendSearch::AscendIndexCodeBookTrainerConfig CreateCodeBookTrainConfig(
-    const std::string &learnDataPath, const std::string &codebookPath, int device, float sampleRatio
-)
+    const std::string &learnDataPath, const std::string &codebookPath, int device, float sampleRatio)
 {
     faiss::ascendSearch::AscendIndexCodeBookTrainerConfig config;
     config.numIter = 1;
@@ -176,8 +172,7 @@ inline faiss::ascendSearch::AscendIndexCodeBookTrainerConfig CreateCodeBookTrain
 }
 
 inline void WriteCodeBookWithMeta(std::vector<float> &codebook, std::vector<char> &magicNumber,
-    std::vector<uint8_t> &version, int dim, int nonzeroNum, int nlist, int blankDataSize,
-    std::string codebookPath)
+    std::vector<uint8_t> &version, int dim, int nonzeroNum, int nlist, int blankDataSize, std::string codebookPath)
 {
     std::ofstream outFile(codebookPath, std::ios::binary);
     // 码本需要固定的metadata格式
@@ -192,14 +187,14 @@ inline void WriteCodeBookWithMeta(std::vector<float> &codebook, std::vector<char
     outFile.close();
 }
 
-inline void TestSearch(faiss::ascendSearch::AscendIndexIVFSPSQ *index, std::vector<float> &queryData,
-    size_t dim, size_t queryNum, size_t k, bool useMask = false)
+inline void TestSearch(faiss::ascendSearch::AscendIndexIVFSPSQ *index, std::vector<float> &queryData, size_t dim,
+    size_t queryNum, size_t k, bool useMask = false)
 {
     std::cout << "=================== Start Searching ===================" << std::endl;
     std::vector<float> dist(k * queryNum, 0);
     std::vector<int64_t> label(k * queryNum, 0);
     const size_t batchSize = 64;
-    
+
     std::vector<uint8_t> mask;
     if (useMask) {
         mask.resize((g_ntotal + 7) / 8, 0);
@@ -207,8 +202,8 @@ inline void TestSearch(faiss::ascendSearch::AscendIndexIVFSPSQ *index, std::vect
     for (size_t i = 0; i < queryNum; i += batchSize) {
         size_t curBatchSize = std::min(batchSize, queryNum - i);
         if (useMask) {
-            index->search_with_masks(curBatchSize, queryData.data() + i * dim, k, dist.data() + i * k,
-                label.data() + i * k, mask.data());
+            index->search_with_masks(
+                curBatchSize, queryData.data() + i * dim, k, dist.data() + i * k, label.data() + i * k, mask.data());
         } else {
             index->search(curBatchSize, queryData.data() + i * dim, k, dist.data() + i * k, label.data() + i * k);
         }
@@ -217,14 +212,14 @@ inline void TestSearch(faiss::ascendSearch::AscendIndexIVFSPSQ *index, std::vect
 }
 
 inline void TestSearchWithFilter(faiss::ascendSearch::AscendIndexIVFSPSQ *index, std::vector<float> &queryData,
-    size_t dim, size_t queryNum, size_t k, const std::vector<uint32_t>& timeStamp, std::vector<int>& searchCID,
+    size_t dim, size_t queryNum, size_t k, const std::vector<uint32_t> &timeStamp, std::vector<int> &searchCID,
     bool useL1Distance = false)
 {
     std::cout << "=================== Start Searching With Filter ===================" << std::endl;
     std::vector<float> dist(k * queryNum, 0);
     std::vector<int64_t> label(k * queryNum, 0);
     const size_t batchSize = 64;
-    
+
     IDFilter idFilters[batchSize];
     void *pFilter = &idFilters[0];
     ConstructCidFilter(idFilters, batchSize, searchCID, timeStamp);
@@ -240,8 +235,8 @@ inline void TestSearchWithFilter(faiss::ascendSearch::AscendIndexIVFSPSQ *index,
             index->search_with_filter(curBatchSize, queryData.data() + i * dim, k, dist.data() + i * k,
                 label.data() + i * k, l1Distance.data(), pFilter);
         } else {
-            index->search_with_filter(curBatchSize, queryData.data() + i * dim, k, dist.data() + i * k,
-                label.data() + i * k, pFilter);
+            index->search_with_filter(
+                curBatchSize, queryData.data() + i * dim, k, dist.data() + i * k, label.data() + i * k, pFilter);
         }
     }
     std::cout << "=================== Searching With Filter Finished ================" << std::endl;

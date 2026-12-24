@@ -16,7 +16,6 @@
  * -------------------------------------------------------------------------
  */
 
-
 #ifndef AICPU_TRANSDATA_RAW_SP_CPU_KERNEL_H
 #define AICPU_TRANSDATA_RAW_SP_CPU_KERNEL_H
 
@@ -27,14 +26,14 @@
 
 namespace aicpu {
 class TransdataRawSpCpuKernel : public CpuKernel {
-struct Inputs {
-    Tensor *inshaped = nullptr;
-    Tensor *attrs = nullptr;
-};
+    struct Inputs {
+        Tensor *inshaped = nullptr;
+        Tensor *attrs = nullptr;
+    };
 
-struct Outputs {
-    Tensor *outvecs = nullptr;
-};
+    struct Outputs {
+        Tensor *outvecs = nullptr;
+    };
 
 public:
     TransdataRawSpCpuKernel() = default;
@@ -48,8 +47,7 @@ private:
 
     uint32_t CheckInOutShapes(const Inputs &inputs, const Outputs &outputs);
 
-    template<typename T>
-    void DoCompute(size_t start, size_t end, const Inputs &inputs, Outputs &outputs);
+    template <typename T> void DoCompute(size_t start, size_t end, const Inputs &inputs, Outputs &outputs);
 
     int64_t nq_ = 0;
     int64_t dim_ = 0;

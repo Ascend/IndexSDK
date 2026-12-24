@@ -16,7 +16,6 @@
  * -------------------------------------------------------------------------
  */
 
-
 #ifndef GE_OP_ASCEND_OPERATOR_H
 #define GE_OP_ASCEND_OPERATOR_H
 

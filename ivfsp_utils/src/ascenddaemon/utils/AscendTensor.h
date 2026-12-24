@@ -16,7 +16,6 @@
  * -------------------------------------------------------------------------
  */
 
-
 #ifndef ASCEND_TENSOR_INCLUDED
 #define ASCEND_TENSOR_INCLUDED
 
@@ -33,32 +32,22 @@ const int DIMS_4 = 4;
 const int DIMS_5 = 5;
 
 namespace traits {
-template<typename T>
-struct RestrictPtrTraits {
+template <typename T> struct RestrictPtrTraits {
     using PtrType = T *__restrict__;
 };
 
-template<typename T>
-struct DefaultPtrTraits {
-    using PtrType = T*;
+template <typename T> struct DefaultPtrTraits {
+    using PtrType = T *;
 };
 } // namespace traits
 
-template<typename T,
-          int Dim,
-          typename IndexT,
-          template<typename U> class PtrTraits>
-class AscendTensor;
+template <typename T, int Dim, typename IndexT, template <typename U> class PtrTraits> class AscendTensor;
 
 namespace detail {
-template<typename TensorType, int Subdim, template<typename U> class PtrTraits>
-class SubTensor;
+template <typename TensorType, int Subdim, template <typename U> class PtrTraits> class SubTensor;
 }
 
-template<typename T,
-          int Dim,
-          typename IndexT = int,
-          template<typename U> class PtrTraits = traits::DefaultPtrTraits>
+template <typename T, int Dim, typename IndexT = int, template <typename U> class PtrTraits = traits::DefaultPtrTraits>
 class AscendTensor {
 public:
     using DataType = T;
@@ -66,9 +55,7 @@ public:
     using DataPtrType = typename PtrTraits<T>::PtrType;
     using TensorType = AscendTensor<T, Dim, IndexT, PtrTraits>;
 
-    enum NumDim {
-        NUM_DIM = Dim
-    };
+    enum NumDim { NUM_DIM = Dim };
 
     // Default constructor
     AscendTensor();
@@ -83,10 +70,10 @@ public:
     AscendTensor(AscendTensor<T, Dim, IndexT, PtrTraits> &&t);
 
     // Copy assignment
-    AscendTensor<T, Dim, IndexT, PtrTraits> &operator = (const AscendTensor<T, Dim, IndexT, PtrTraits> &t);
+    AscendTensor<T, Dim, IndexT, PtrTraits> &operator=(const AscendTensor<T, Dim, IndexT, PtrTraits> &t);
 
     // Move assignment
-    AscendTensor<T, Dim, IndexT, PtrTraits> &operator = (AscendTensor<T, Dim, IndexT, PtrTraits> &&t);
+    AscendTensor<T, Dim, IndexT, PtrTraits> &operator=(AscendTensor<T, Dim, IndexT, PtrTraits> &&t);
 
     // Constructs a tensor of the given size and stride, referencing a
     // memory region we do not own
@@ -117,25 +104,23 @@ public:
         aclrtMemcpyKind kind = ACL_MEMCPY_DEVICE_TO_DEVICE) const;
 
     // Copies a tensor into ourselves; sizes must match
-    void copyFromSync(AscendTensor<T, Dim, IndexT, PtrTraits> &t,
-        aclrtMemcpyKind kind = ACL_MEMCPY_DEVICE_TO_DEVICE) const;
+    void copyFromSync(
+        AscendTensor<T, Dim, IndexT, PtrTraits> &t, aclrtMemcpyKind kind = ACL_MEMCPY_DEVICE_TO_DEVICE) const;
 
     // Copies ourselves into a tensor; sizes must match
-    void copyToSync(AscendTensor<T, Dim, IndexT, PtrTraits> &t,
-        aclrtMemcpyKind kind = ACL_MEMCPY_DEVICE_TO_DEVICE) const;
+    void copyToSync(
+        AscendTensor<T, Dim, IndexT, PtrTraits> &t, aclrtMemcpyKind kind = ACL_MEMCPY_DEVICE_TO_DEVICE) const;
 
     // Call to zero out memory
     AscendTensor<T, Dim, IndexT, PtrTraits> &zero();
 
     // Cast to a tensor of a different type of the same size and
     // stride. U and our type T must be of the same size
-    template<typename U>
-    AscendTensor<U, Dim, IndexT, PtrTraits> cast();
+    template <typename U> AscendTensor<U, Dim, IndexT, PtrTraits> cast();
 
     // Const cast to a tensor of a different type of the same size and
     // stride. U and our type T must be of the same size
-    template<typename U>
-    AscendTensor<U, Dim, IndexT, PtrTraits> cast() const;
+    template <typename U> AscendTensor<U, Dim, IndexT, PtrTraits> cast() const;
 
     inline int dimNum() const;
 
@@ -161,19 +146,16 @@ public:
 
     // Returns a tensor that is a view of the `SubDim`-dimensional slice
     // of this tensor, starting at `at`.
-    template<int SubDim>
-    AscendTensor<T, SubDim, IndexT, PtrTraits> view(DataPtrType data) const;
+    template <int SubDim> AscendTensor<T, SubDim, IndexT, PtrTraits> view(DataPtrType data) const;
 
     // Returns a tensor that is a view of the `SubDim`-dimensional slice
     // of this tensor, starting where our data begins
-    template<int SubDim>
-    AscendTensor<T, SubDim, IndexT, PtrTraits> view() const;
+    template <int SubDim> AscendTensor<T, SubDim, IndexT, PtrTraits> view() const;
 
     // Returns a view of the given tensor expressed as a tensor of a
     // different number of dimensions.
     // Only works if we are contiguous.
-    template<int NewDim>
-    AscendTensor<T, NewDim, IndexT, PtrTraits> view(std::initializer_list<IndexT> sizes) const;
+    template <int NewDim> AscendTensor<T, NewDim, IndexT, PtrTraits> view(std::initializer_list<IndexT> sizes) const;
 
     // Returns a read/write view of a portion of our tensor.
     detail::SubTensor<TensorType, Dim - 1, PtrTraits> operator[](IndexT index);
@@ -184,25 +166,20 @@ public:
 private:
     DataPtrType dataPtr;
 
-    size_t strideArray[Dim] = {0};
+    size_t strideArray[Dim] = { 0 };
 
-    IndexT sizeArray[Dim] = {0};
+    IndexT sizeArray[Dim] = { 0 };
 
-    enum class AllocState {
-        ALLOC_STATE_OWNER = 0,
-        ALLOC_STATE_NOT_OWNER = 1,
-        ALLOC_STATE_RESERVATION = 2
-    };
+    enum class AllocState { ALLOC_STATE_OWNER = 0, ALLOC_STATE_NOT_OWNER = 1, ALLOC_STATE_RESERVATION = 2 };
 
     AllocState state;
     AscendMemoryReservation reservation;
 };
 
 namespace detail {
-template<typename TensorType, template<typename U> class PtrTraits>
-class SubTensor<TensorType, 0, PtrTraits> {
+template <typename TensorType, template <typename U> class PtrTraits> class SubTensor<TensorType, 0, PtrTraits> {
 public:
-    SubTensor<TensorType, 0, PtrTraits> operator = (typename TensorType::DataType val);
+    SubTensor<TensorType, 0, PtrTraits> operator=(typename TensorType::DataType val);
 
     operator typename TensorType::DataType &();
 
@@ -225,20 +202,16 @@ public:
     void value(typename TensorType::DataType val);
 
     // Cast to a different datatype.
-    template<typename T>
-    T &as() const ;
+    template <typename T> T &as() const;
 
     // Cast to a different datatype(const).
-    template<typename T>
-    const T &as() const;
+    template <typename T> const T &as() const;
 
     // Cast to a different datatype
-    template<typename T>
-    typename PtrTraits<T>::PtrType dataAs();
+    template <typename T> typename PtrTraits<T>::PtrType dataAs();
 
     // Cast to a different datatype(const)
-    template<typename T>
-    typename PtrTraits<const T>::PtrType dataAs() const;
+    template <typename T> typename PtrTraits<const T>::PtrType dataAs() const;
 
     // defautl destructor function
     ~SubTensor() {}
@@ -246,10 +219,7 @@ public:
 protected:
     friend class SubTensor<TensorType, 1, PtrTraits>;
 
-    friend class AscendTensor<typename TensorType::DataType,
-                              1,
-                              typename TensorType::IndexType,
-                              PtrTraits>;
+    friend class AscendTensor<typename TensorType::DataType, 1, typename TensorType::IndexType, PtrTraits>;
 
     SubTensor(TensorType &t, typename TensorType::DataPtrType d);
 
@@ -259,8 +229,7 @@ protected:
 };
 
 // A `SubDim`-rank slice of a parent Tensor
-template<typename TensorType, int SubDim, template<typename U> class PtrTraits>
-class SubTensor {
+template <typename TensorType, int SubDim, template <typename U> class PtrTraits> class SubTensor {
 public:
     // Returns a view of the data located at our offset (the dimension
     // `SubDim` - 1 tensor).
@@ -283,23 +252,18 @@ public:
     const typename TensorType::DataPtrType data() const;
 
     // Cast to a different datatype.
-    template<typename T>
-    T &as() const;
+    template <typename T> T &as() const;
 
     // Cast to a different datatype(const).
-    template<typename T>
-    const T &as() const;
+    template <typename T> const T &as() const;
 
     // Cast to a different datatype
-    template<typename T>
-    typename PtrTraits<T>::PtrType dataAs();
+    template <typename T> typename PtrTraits<T>::PtrType dataAs();
 
     // Cast to a different datatype(const)
-    template<typename T>
-    typename PtrTraits<const T>::PtrType dataAs() const;
+    template <typename T> typename PtrTraits<const T>::PtrType dataAs() const;
 
-    AscendTensor<typename TensorType::DataType, SubDim, typename TensorType::IndexType, PtrTraits>
-    view();
+    AscendTensor<typename TensorType::DataType, SubDim, typename TensorType::IndexType, PtrTraits> view();
 
     // defautl destructor function
     ~SubTensor() {}
@@ -309,10 +273,8 @@ protected:
     friend class SubTensor<TensorType, SubDim + 1, PtrTraits>;
 
     /// Our parent tensor can create us
-    friend class AscendTensor<typename TensorType::DataType,
-                              TensorType::NUM_DIM,
-                              typename TensorType::IndexType,
-                              PtrTraits>;
+    friend class AscendTensor<typename TensorType::DataType, TensorType::NUM_DIM, typename TensorType::IndexType,
+        PtrTraits>;
 
     SubTensor(TensorType &t, typename TensorType::DataPtrType data);
 

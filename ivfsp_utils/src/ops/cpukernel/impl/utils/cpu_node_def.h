@@ -16,7 +16,6 @@
  * -------------------------------------------------------------------------
  */
 
-
 #ifndef AICPU_CONTEXT_INC_NODE_DEF_H_
 #define AICPU_CONTEXT_INC_NODE_DEF_H_
 #include <memory>
@@ -36,86 +35,86 @@ public:
     ~NodeDef() = default;
 
     /*
-    * parse parameter from string.
-    * @return bool: true->success, false->failed
-    */
+     * parse parameter from string.
+     * @return bool: true->success, false->failed
+     */
     bool ParseFromString(const std::string &str);
 
     /*
-    * serialize string to node def.
-    * @return bool: true->success, false->failed
-    */
+     * serialize string to node def.
+     * @return bool: true->success, false->failed
+     */
     bool SerializeToString(std::string &str) const;
 
     /*
-    * set op type to node def.
-    * @param op: op type
-    */
+     * set op type to node def.
+     * @param op: op type
+     */
     void SetOpType(const std::string &op);
 
     /*
-    * get op type of node def.
-    * @return string: op type
-    */
+     * get op type of node def.
+     * @return string: op type
+     */
     std::string GetOpType() const;
 
     /*
-    * add input tensor to node def.
-    * @return shared_ptr<Tensor>: not null->success, null->failed
-    */
+     * add input tensor to node def.
+     * @return shared_ptr<Tensor>: not null->success, null->failed
+     */
     std::shared_ptr<Tensor> AddInputs();
 
     /*
-    * add output tensor to node def.
-    * @return shared_ptr<Tensor>: not null->success, null->failed
-    */
+     * add output tensor to node def.
+     * @return shared_ptr<Tensor>: not null->success, null->failed
+     */
     std::shared_ptr<Tensor> AddOutputs();
 
     /*
-    * add attr to node def.
-    * @param name: attr name
-    * @param attr: attr need to add
-    * @return bool: true->success, false->failed
-    */
+     * add attr to node def.
+     * @param name: attr name
+     * @param attr: attr need to add
+     * @return bool: true->success, false->failed
+     */
     bool AddAttrs(const std::string &name, const AttrValue *attr);
 
     /*
-    * get input tensor size of node def.
-    * @return int32_t: input tensor size of node def
-    */
+     * get input tensor size of node def.
+     * @return int32_t: input tensor size of node def
+     */
     int32_t InputsSize() const;
 
     /*
-    * get output tensor size of node def.
-    * @return int32_t: input tensor size of node def
-    */
+     * get output tensor size of node def.
+     * @return int32_t: input tensor size of node def
+     */
     int32_t OutputsSize() const;
 
     /*
-    * get input tensor of node def.
-    * @param index: index of input tensor
-    * @return shared_ptr<Tensor>: input tensor ptr of node def
-    */
+     * get input tensor of node def.
+     * @param index: index of input tensor
+     * @return shared_ptr<Tensor>: input tensor ptr of node def
+     */
     std::shared_ptr<Tensor> MutableInputs(int32_t index) const;
 
     /*
-    * get output tensor of node def.
-    * @param index: index of output tensor
-    * @return shared_ptr<Tensor>: output tensor ptr of node def
-    */
+     * get output tensor of node def.
+     * @param index: index of output tensor
+     * @return shared_ptr<Tensor>: output tensor ptr of node def
+     */
     std::shared_ptr<Tensor> MutableOutputs(int32_t index) const;
 
     /*
-    * get attr of node def.
-    * @return unordered_map<std::string, std::shared_ptr<AttrValue>>: attrs of
-    * node def
-    */
-    std::unordered_map<std::string, std::shared_ptr<AttrValue> > Attrs() const;
+     * get attr of node def.
+     * @return unordered_map<std::string, std::shared_ptr<AttrValue>>: attrs of
+     * node def
+     */
+    std::unordered_map<std::string, std::shared_ptr<AttrValue>> Attrs() const;
 
 private:
     explicit NodeDef(NodeDefImpl *impl);
 
-    std::shared_ptr<NodeDefImpl> impl_{nullptr};
+    std::shared_ptr<NodeDefImpl> impl_{ nullptr };
 };
-}  // namespace aicpu
-#endif  // AICPU_CONTEXT_INC_NODE_DEF_H_
+} // namespace aicpu
+#endif // AICPU_CONTEXT_INC_NODE_DEF_H_

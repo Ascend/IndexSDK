@@ -16,7 +16,6 @@
  * -------------------------------------------------------------------------
  */
 
-
 #ifndef CIRCULAR_QUEUE_INCLUDED
 #define CIRCULAR_QUEUE_INCLUDED
 
@@ -28,7 +27,7 @@ namespace ascendSearch {
 //   non-decreasing order if heap is min heap, or
 //   non-increasing order if heap is max heap.
 // ("item" is defined as a <dist, id> pair)
-template<typename D, typename I> class CircularQueue {
+template <typename D, typename I> class CircularQueue {
 public:
     CircularQueue(int k) : dists(k + 1), ids(k + 1), size(k), begin(0), end(0) {}
 
@@ -62,10 +61,7 @@ public:
         return true;
     }
 
-    inline bool empty()
-    {
-        return begin == end;
-    }
+    inline bool empty() { return begin == end; }
 
     void reset()
     {
@@ -73,43 +69,22 @@ public:
         end = 0;
     }
 
-    inline int getBegin() const
-    {
-        return begin;
-    }
+    inline int getBegin() const { return begin; }
 
-    inline int getEnd() const
-    {
-        return end;
-    }
+    inline int getEnd() const { return end; }
 
-    inline int getSize() const
-    {
-        return size;
-    }
+    inline int getSize() const { return size; }
 
-    inline D *getDists()
-    {
-        return dists.data();
-    }
+    inline D *getDists() { return dists.data(); }
 
-    inline I *getIds()
-    {
-        return ids.data();
-    }
+    inline I *getIds() { return ids.data(); }
 
     ~CircularQueue() {}
 
 private:
-    inline int lastPos()
-    {
-        return (end == 0) ? size : (end - 1);
-    }
+    inline int lastPos() { return (end == 0) ? size : (end - 1); }
 
-    inline bool full()
-    {
-        return (begin == 0) ? (end == size) : (begin == end + 1);
-    }
+    inline bool full() { return (begin == 0) ? (end == size) : (begin == end + 1); }
 
     std::vector<D> dists;
     std::vector<I> ids;

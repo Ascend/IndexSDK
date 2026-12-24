@@ -16,7 +16,6 @@
  * -------------------------------------------------------------------------
  */
 
-
 #ifndef ASCEND_OPERATOR_INCLUDED
 #define ASCEND_OPERATOR_INCLUDED
 
@@ -32,18 +31,12 @@ public:
 
     bool init();
 
-    void exec(std::vector<const aclDataBuffer *>& inputBuffers,
-              std::vector<aclDataBuffer *>& outputBuffers, aclrtStream stream) const;
+    void exec(std::vector<const aclDataBuffer *> &inputBuffers, std::vector<aclDataBuffer *> &outputBuffers,
+        aclrtStream stream) const;
 
-    inline int getNumInputs() const
-    {
-        return numInputs;
-    }
+    inline int getNumInputs() const { return numInputs; }
 
-    inline int getNumOutputs() const
-    {
-        return numOutputs;
-    }
+    inline int getNumOutputs() const { return numOutputs; }
 
     size_t getInputNumDims(int index);
 
@@ -63,6 +56,6 @@ private:
     int numInputs;
     int numOutputs;
 };
-}  // namespace ascendSearch
+} // namespace ascendSearch
 
-#endif  // ASCEND_OPERATOR_INCLUDED
+#endif // ASCEND_OPERATOR_INCLUDED

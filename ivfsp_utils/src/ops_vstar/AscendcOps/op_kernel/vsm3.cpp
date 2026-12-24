@@ -14,39 +14,20 @@
 using namespace AscendC;
 
 namespace {
-    // 所有matrix(CUBE)计算以16字节为单位, 因此所有矩阵乘和对应的矩阵分型均以16为单位
-    constexpr uint32_t CUBE_ALIGN = 16;
-}
+// 所有matrix(CUBE)计算以16字节为单位, 因此所有矩阵乘和对应的矩阵分型均以16为单位
+constexpr uint32_t CUBE_ALIGN = 16;
+} // namespace
 
 class VSM3 {
 public:
-    __aicore__ inline VSM3()
-    {
-    }
+    __aicore__ inline VSM3() {}
 
-    __aicore__ inline void Init(GM_ADDR queryCode,
-                                GM_ADDR codeWord,
-                                GM_ADDR l2Indices,
-                                GM_ADDR diff1, GM_ADDR diff2, GM_ADDR precompute,
-                                GM_ADDR mask, GM_ADDR outDists, GM_ADDR opFlag, GM_ADDR vcMin,
-                                uint32_t subDim1,
-                                uint32_t subDim2,
-                                uint32_t nlist1,
-                                uint32_t nlist2,
-                                uint32_t n,
-                                uint32_t nprobe2,
-                                uint32_t segmentSize,
-                                uint32_t segSizeVcMin,
-                                uint32_t tmpMaskSize,
-                                uint32_t segmentNum,
-                                uint32_t formerBlkNum,
-                                uint32_t probePerBlockFormer,
-                                uint32_t probePerBlockLatter,
-                                uint32_t sizeCodeWordUBBuffer,
-                                uint32_t sizeCodeWordL0BBuffer,
-                                uint32_t sizeCodeWordL1BBuffer,
-                                uint32_t cubeAlign,
-                                uint32_t blockDim)
+    __aicore__ inline void Init(GM_ADDR queryCode, GM_ADDR codeWord, GM_ADDR l2Indices, GM_ADDR diff1, GM_ADDR diff2,
+        GM_ADDR precompute, GM_ADDR mask, GM_ADDR outDists, GM_ADDR opFlag, GM_ADDR vcMin, uint32_t subDim1,
+        uint32_t subDim2, uint32_t nlist1, uint32_t nlist2, uint32_t n, uint32_t nprobe2, uint32_t segmentSize,
+        uint32_t segSizeVcMin, uint32_t tmpMaskSize, uint32_t segmentNum, uint32_t formerBlkNum,
+        uint32_t probePerBlockFormer, uint32_t probePerBlockLatter, uint32_t sizeCodeWordUBBuffer,
+        uint32_t sizeCodeWordL0BBuffer, uint32_t sizeCodeWordL1BBuffer, uint32_t cubeAlign, uint32_t blockDim)
     {
         this->n = n;
         this->nlist1 = nlist1;
@@ -90,8 +71,8 @@ public:
         pipe.InitBuffer(inQueueA2, 1, cubeAlign * subDim2 * sizeof(half));
         pipe.InitBuffer(inQueueB1, 1, sizeCodeWordL1BBuffer);
         pipe.InitBuffer(inQueueB2, bufferNumL0B, sizeCodeWordL0BBuffer);
-        pipe.InitBuffer(outQueueCO1, bufferNumL0B,
-                        cubeAlign * ((sizeCodeWordL0BBuffer / subDim2 / sizeof(half))) * sizeof(half));
+        pipe.InitBuffer(
+            outQueueCO1, bufferNumL0B, cubeAlign * ((sizeCodeWordL0BBuffer / subDim2 / sizeof(half))) * sizeof(half));
         pipe.InitBuffer(outQueueCO2, 1, ((sizeCodeWordL0BBuffer / subDim2 / sizeof(half))) * sizeof(half));
 
         pipe.InitBuffer(inQueueDiff, 1, 2 * subDim2 * sizeof(half));
@@ -131,8 +112,8 @@ public:
                 uint64_t codeWordBeginOffset = l2IndicesLocal.GetValue(nprobe2 * 2 + 2 * l2IndicesIdx);
                 uint64_t codeWordEndOffset = l2IndicesLocal.GetValue(nprobe2 * 2 + 2 * l2IndicesIdx + 1);
                 uint64_t precomputeBeginOffset = l2IndicesLocal.GetValue(nprobe2 * 4 + 2 * l2IndicesIdx);
-                int32_t preL2IndicesIdxAccuSegmentNum = l2IndicesIdx > 0 ?
-                    l2IndicesLocal.GetValue(nprobe2 + l2IndicesIdx - 1) : 0;
+                int32_t preL2IndicesIdxAccuSegmentNum =
+                    l2IndicesIdx > 0 ? l2IndicesLocal.GetValue(nprobe2 + l2IndicesIdx - 1) : 0;
                 int32_t curL2IndicesIdxAccuSegmentNum = l2IndicesLocal.GetValue(nprobe2 + l2IndicesIdx);
                 //              判断是否是此query在该核上应处理的最后一个子桶
                 if (loop == loopCount - 1 || curL2IndicesIdxAccuSegmentNum >= segmentNum ||
@@ -142,8 +123,8 @@ public:
                         break;
                     endFlag = 1;
                     if (curL2IndicesIdxAccuSegmentNum >= segmentNum) {
-                        codeWordEndOffset = (segmentNum - preL2IndicesIdxAccuSegmentNum) * segmentSize * subDim2 +
-                            codeWordBeginOffset;
+                        codeWordEndOffset =
+                            (segmentNum - preL2IndicesIdxAccuSegmentNum) * segmentSize * subDim2 + codeWordBeginOffset;
                     }
                 }
                 if (codeWordEndOffset == codeWordBeginOffset)
@@ -202,10 +183,10 @@ public:
                     pipe_barrier(PIPE_ALL);
 
                     uint64_t dstOffset = (queryIdx * segmentNum + preL2IndicesIdxAccuSegmentNum) * segmentSize +
-                        moveTimes * (sizeCodeWordUBBuffer / subDim2);
+                                         moveTimes * (sizeCodeWordUBBuffer / subDim2);
                     // 外部申请了2倍内存，这里queryIdx对应的segment需要同步修改偏移两倍
                     uint64_t vmDstOffset = (queryIdx * segmentNum * 2 + preL2IndicesIdxAccuSegmentNum) * segmentSize +
-                        moveTimes * (sizeCodeWordUBBuffer / subDim2);
+                                           moveTimes * (sizeCodeWordUBBuffer / subDim2);
                     ComputeAndCopyOut(dstOffset, vmDstOffset, curCopyNum);
                     pipe_barrier(PIPE_ALL);
                 }
@@ -218,10 +199,7 @@ public:
     }
 
 private:
-    __aicore__ inline int32_t DivUp(int32_t x, int32_t y)
-    {
-        return (x + y - 1) / y;
-    }
+    __aicore__ inline int32_t DivUp(int32_t x, int32_t y) { return (x + y - 1) / y; }
 
     __aicore__ inline void CopyDiff1Diff2()
     {
@@ -264,8 +242,8 @@ private:
         inQueueQueryMulDiff2.EnQue<half>(queryMulDiff2Local);
     }
 
-    __aicore__ inline void CopyPrecompute(const uint64_t codeWordBeginOffset, const int32_t moveTimes,
-                                          const int32_t curCopyNum)
+    __aicore__ inline void CopyPrecompute(
+        const uint64_t codeWordBeginOffset, const int32_t moveTimes, const int32_t curCopyNum)
     {
         uint64_t src_offset = codeWordBeginOffset + moveTimes * (sizeCodeWordUBBuffer / subDim2);
         LocalTensor<half> precomputeLocal = inQueuePrecompute.AllocTensor<half>();
@@ -288,8 +266,8 @@ private:
         inQueuePrecompute.EnQue<half>(precomputeLocal);
     }
 
-    __aicore__ inline void CopyCodeWord(const uint64_t codeWordBeginOffset, const int32_t moveTimes,
-                                        const int32_t curCopySize)
+    __aicore__ inline void CopyCodeWord(
+        const uint64_t codeWordBeginOffset, const int32_t moveTimes, const int32_t curCopySize)
     {
         uint64_t src_offset = codeWordBeginOffset + moveTimes * sizeCodeWordUBBuffer;
         LocalTensor<uint8_t> codeWordU8Local = inQueueCodeWordU8.AllocTensor<uint8_t>();
@@ -311,7 +289,7 @@ private:
     {
         LocalTensor<half> queryLocal = inQueueQuery.DeQue<half>();
         LocalTensor<half> a1Local = inQueueA1.AllocTensor<half>();
-        DataCopy(a1Local, queryLocal[subDim2], {static_cast<uint16_t>(subDim2 / 16), 1, 0, 15});
+        DataCopy(a1Local, queryLocal[subDim2], { static_cast<uint16_t>(subDim2 / 16), 1, 0, 15 });
 
         inQueueA1.EnQue(a1Local);
         inQueueQuery.FreeTensor(queryLocal);
@@ -371,7 +349,7 @@ private:
         LocalTensor<half> a2LocalVSM = inQueueA2.DeQue<half>();
 
         Mmad(c1LocalVSM, a2LocalVSM, b2LocalVSM,
-            {mComputeSize, nComputeSize, kComputeSize, false, 0, false, false, false});
+            { mComputeSize, nComputeSize, kComputeSize, false, 0, false, false, false });
 
         inQueueB2.FreeTensor(b2LocalVSM);
         outQueueCO1.EnQue<half>(c1LocalVSM);
@@ -408,8 +386,8 @@ private:
         outQueueCompute.EnQue<half>(computeLocal);
     }
 
-    __aicore__ inline void ComputeAndCopyOut(const uint64_t dstOffset, const uint64_t vmDstOffset,
-                                             const int32_t curCopyNum)
+    __aicore__ inline void ComputeAndCopyOut(
+        const uint64_t dstOffset, const uint64_t vmDstOffset, const int32_t curCopyNum)
     {
         LocalTensor<half> computeLocalVSM = outQueueCompute.DeQue<half>();
         LocalTensor<half> vcMinLocalVSM = outQueueVcMin.AllocTensor<half>();
@@ -435,7 +413,7 @@ private:
         pipe_barrier(PIPE_ALL);
 
         WholeReduceMin<half>(vcMinLocalVSM, computeLocalVSM, segSizeVcMin, curCopyNum / segSizeVcMin, 1, 1,
-                             segSizeVcMin * sizeof(half) / 32); // WholeRediceMin需要32bit对齐
+            segSizeVcMin * sizeof(half) / 32); // WholeRediceMin需要32bit对齐
         pipe_barrier(PIPE_ALL);
         for (int i = 0; i < curCopyVcMinSizeAlign / sizeof(half); i++) {
             float vcMinTemp = vcMinLocalVSM.GetValue(i);
@@ -526,65 +504,32 @@ private:
     uint32_t segSizeVcMin;
 
     uint32_t tmpMaskSize;
-    half maskScalar{100.0};
+    half maskScalar{ 100.0 };
 };
 
 #ifndef __CCE_KT_TEST__
 extern "C" __global__ __aicore__ void vsm3(GM_ADDR queries, GM_ADDR shaped, GM_ADDR l2Indices, GM_ADDR diff1,
-                                           GM_ADDR diff2, GM_ADDR precompute, GM_ADDR mask, GM_ADDR attr_nlistl1,
-                                           GM_ADDR attr_nlistl2, GM_ADDR attr_segmentl3, GM_ADDR dist,
-                                           GM_ADDR opflag, GM_ADDR vcmin, GM_ADDR workspace, GM_ADDR tiling)
+    GM_ADDR diff2, GM_ADDR precompute, GM_ADDR mask, GM_ADDR attr_nlistl1, GM_ADDR attr_nlistl2, GM_ADDR attr_segmentl3,
+    GM_ADDR dist, GM_ADDR opflag, GM_ADDR vcmin, GM_ADDR workspace, GM_ADDR tiling)
 {
     GET_TILING_DATA(tiling_data, tiling);
     VSM3 op;
-    op.Init(queries, shaped, l2Indices, diff1, diff2, precompute, mask, dist, opflag, vcmin,
-            tiling_data.subDim1,
-            tiling_data.subDim2,
-            tiling_data.nlist1,
-            tiling_data.nlist2,
-            tiling_data.n,
-            tiling_data.nprobe2,
-            tiling_data.segmentSize,
-            tiling_data.segSizeVcMin,
-            tiling_data.tmpMaskSize,
-            tiling_data.segmentNum,
-            tiling_data.formerBlkNum,
-            tiling_data.probePerBlockFormer,
-            tiling_data.probePerBlockLatter,
-            tiling_data.sizeCodeWordUBBuffer,
-            tiling_data.sizeCodeWordL0BBuffer,
-            tiling_data.sizeCodeWordL1BBuffer,
-            tiling_data.cubeAlign,
-            tiling_data.blockDim);
+    op.Init(queries, shaped, l2Indices, diff1, diff2, precompute, mask, dist, opflag, vcmin, tiling_data.subDim1,
+        tiling_data.subDim2, tiling_data.nlist1, tiling_data.nlist2, tiling_data.n, tiling_data.nprobe2,
+        tiling_data.segmentSize, tiling_data.segSizeVcMin, tiling_data.tmpMaskSize, tiling_data.segmentNum,
+        tiling_data.formerBlkNum, tiling_data.probePerBlockFormer, tiling_data.probePerBlockLatter,
+        tiling_data.sizeCodeWordUBBuffer, tiling_data.sizeCodeWordL0BBuffer, tiling_data.sizeCodeWordL1BBuffer,
+        tiling_data.cubeAlign, tiling_data.blockDim);
     op.Process();
 }
 #else
-extern "C" __global__ __aicore__ void vsm3(GM_ADDR queryCode,
-                                                GM_ADDR codeWord,
-                                                GM_ADDR l2Indices,
-                                                GM_ADDR diff1, GM_ADDR diff2, GM_ADDR precompute, GM_ADDR mask,
-                                                GM_ADDR attr_nlistl1, GM_ADDR attr_nlistl2, GM_ADDR attr_segmentl3,
-                                                GM_ADDR outDists, GM_ADDR opFlag, GM_ADDR vcMin)
+extern "C" __global__ __aicore__ void vsm3(GM_ADDR queryCode, GM_ADDR codeWord, GM_ADDR l2Indices, GM_ADDR diff1,
+    GM_ADDR diff2, GM_ADDR precompute, GM_ADDR mask, GM_ADDR attr_nlistl1, GM_ADDR attr_nlistl2, GM_ADDR attr_segmentl3,
+    GM_ADDR outDists, GM_ADDR opFlag, GM_ADDR vcMin)
 {
     VSM3 op;
-    op.Init(queryCode, codeWord, l2Indices, diff1, diff2, precompute, mask, outDists, opFlag, vcMin,
-            32,
-            16,
-            1024,
-            32,
-            8,
-            128,
-            64,
-            64,
-            32,
-            0,
-            16,
-            16,
-            32 * 1024,
-            64 * 1024,
-            64 * 1024,
-            16,
-            8);
+    op.Init(queryCode, codeWord, l2Indices, diff1, diff2, precompute, mask, outDists, opFlag, vcMin, 32, 16, 1024, 32,
+        8, 128, 64, 64, 32, 0, 16, 16, 32 * 1024, 64 * 1024, 64 * 1024, 16, 8);
     op.Process();
 }
 #endif

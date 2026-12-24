@@ -16,7 +16,6 @@
  * -------------------------------------------------------------------------
  */
 
-
 #ifndef AICPU_KERNEL_SHARED_DEF_H
 #define AICPU_KERNEL_SHARED_DEF_H
 
@@ -58,7 +57,6 @@ enum TopkSpSqAttrIdx : int32_t {
     TOPK_SPSQ_ATTR_IDX_COUNT,
 };
 
-
 enum TopkIvfSpAttrIdx : int32_t {
     TOPK_IVF_SP_ATTR_ASC_IDX = 0,
     TOPK_IVF_SP_ATTR_K_IDX,
@@ -90,7 +88,6 @@ enum TopkMultisearchIvV2AttrIdx : int32_t {
     TOPK_MULTISEARCH_IVF_V2_ATTR_Q_IDX,
     TOPK_MULTISEARCH_IVF_V2_ATTR_IDX_COUNT,
 };
-
 
 enum TransdataShapedSpAttrIdx : int32_t {
     TRANSDATA_SHAPED_SP_ATTR_NTOTAL_IDX = 0,

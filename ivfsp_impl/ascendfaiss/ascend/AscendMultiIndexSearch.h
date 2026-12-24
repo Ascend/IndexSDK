@@ -16,7 +16,6 @@
  * -------------------------------------------------------------------------
  */
 
-
 #ifndef ASCEND_MULTI_INDEX_SEARCH_INCLUDED
 #define ASCEND_MULTI_INDEX_SEARCH_INCLUDED
 
@@ -28,21 +27,20 @@ namespace ascendSearch {
 // it used to search from mutiple AscendIndex in good performace
 // the config parameters of indexes must be same except deviceList
 // `x`, `distances` and `labels` need to be resident on the CPU
-void Search(std::vector<Index *> indexes, idx_t n, const float *x, idx_t k,
-    float *distances, idx_t *labels, bool merged);
+void Search(
+    std::vector<Index *> indexes, idx_t n, const float *x, idx_t k, float *distances, idx_t *labels, bool merged);
 
 // it used to search from mutiple AscendIndexSQ in good performace
 // the config parameters of indexes must be same except deviceList
 // `x`, `distances` and `labels` need to be resident on the CPU
-void Search(std::vector<AscendIndex *> indexes, idx_t n, const float *x, idx_t k,
-    float *distances, idx_t *labels, bool merged);
+void Search(
+    std::vector<AscendIndex *> indexes, idx_t n, const float *x, idx_t k, float *distances, idx_t *labels, bool merged);
 
- 
-void SearchWithFilter(std::vector<AscendIndex *> indexes, idx_t n, const float *x, idx_t k,
-    float *distances, idx_t *labels, const void *filters, bool merged);
+void SearchWithFilter(std::vector<AscendIndex *> indexes, idx_t n, const float *x, idx_t k, float *distances,
+    idx_t *labels, const void *filters, bool merged);
 
-void SearchWithFilter(std::vector<AscendIndex *> indexes, idx_t n, const float *x, idx_t k,
-    float *distances, idx_t *labels, void *filters[], bool merged);
-} // ascend
-} // faiss
+void SearchWithFilter(std::vector<AscendIndex *> indexes, idx_t n, const float *x, idx_t k, float *distances,
+    idx_t *labels, void *filters[], bool merged);
+} // namespace ascendSearch
+} // namespace faiss
 #endif

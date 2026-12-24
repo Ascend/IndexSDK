@@ -16,7 +16,6 @@
  * -------------------------------------------------------------------------
  */
 
-
 #ifndef HEAP_SORT_FUZZY_INCLUDED
 #define HEAP_SORT_FUZZY_INCLUDED
 
@@ -26,13 +25,13 @@
 #include <ascenddaemon/utils/CircularQueue.h>
 
 namespace ascendSearch {
-template<typename D, typename I, typename __Compare>
+template <typename D, typename I, typename __Compare>
 inline bool compareDistAndId(const D d1, const I i1, const D d2, const I i2, __Compare compare)
 {
     return compare(d1, d2) || (d1 == d2 && compare(i1, i2));
 }
 
-template<typename D, typename I, typename __Compare>
+template <typename D, typename I, typename __Compare>
 void pushHeapFuzzy(const size_t size, D *heapDist, I *heapId, const D pushDist, const I pushId, __Compare compare,
     CircularQueue<D, I> &bufferPopped)
 {
@@ -52,7 +51,7 @@ void pushHeapFuzzy(const size_t size, D *heapDist, I *heapId, const D pushDist, 
         }
 
         if (rightChild == (size + 1) || compareDistAndId(heapDist[leftChild], heapId[leftChild], heapDist[rightChild],
-            heapId[rightChild], compare)) {
+                                            heapId[rightChild], compare)) {
             if (compareDistAndId(pushDist, pushId, heapDist[leftChild], heapId[leftChild], compare)) {
                 break;
             }
@@ -75,7 +74,7 @@ void pushHeapFuzzy(const size_t size, D *heapDist, I *heapId, const D pushDist, 
     heapId[i] = pushId;
 }
 
-template<typename D, typename __Compare, typename IDX>
+template <typename D, typename __Compare, typename IDX>
 void popHeapFuzzy(size_t k, D *heapDist, IDX *heapId, __Compare compare)
 {
     heapDist--; /* Use 1-based indexing for easier node->child translation */
@@ -93,7 +92,7 @@ void popHeapFuzzy(size_t k, D *heapDist, IDX *heapId, __Compare compare)
         }
 
         if (rightChild == k + 1 || compareDistAndId(heapDist[leftChild], heapId[leftChild], heapDist[rightChild],
-            heapId[rightChild], compare)) {
+                                       heapId[rightChild], compare)) {
             if (compareDistAndId(val, id, heapDist[leftChild], heapId[leftChild], compare)) {
                 break;
             }

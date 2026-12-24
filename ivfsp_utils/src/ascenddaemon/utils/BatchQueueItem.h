@@ -16,7 +16,6 @@
  * -------------------------------------------------------------------------
  */
 
-
 #ifndef ASCEND_TASK_QUEUE_ITEMS_H
 #define ASCEND_TASK_QUEUE_ITEMS_H
 
@@ -27,18 +26,21 @@ namespace ascendSearch {
 using idx_t = uint64_t;
 
 namespace {
-    const int EXTREME_LIST_SIZE = faiss::ascendSearch::SocUtils::GetInstance().GetExtremeListSize();
-    const int HANDLE_BATCH = faiss::ascendSearch::SocUtils::GetInstance().GetHandleBatch();
-    const int MAX_HANDLE_BATCH = 256;
-    const int BURST_LENS = 64;
-    // must be CUBE_ALIGN aligned
-    const int SEARCH_LIST_SIZES = faiss::ascendSearch::SocUtils::GetInstance().GetSearchListSize();
-}
+const int EXTREME_LIST_SIZE = faiss::ascendSearch::SocUtils::GetInstance().GetExtremeListSize();
+const int HANDLE_BATCH = faiss::ascendSearch::SocUtils::GetInstance().GetHandleBatch();
+const int MAX_HANDLE_BATCH = 256;
+const int BURST_LENS = 64;
+// must be CUBE_ALIGN aligned
+const int SEARCH_LIST_SIZES = faiss::ascendSearch::SocUtils::GetInstance().GetSearchListSize();
+} // namespace
 
 // Batch distribution for AscendOp: Now only implmented for IVFSQIP
 struct BatchQueueItem {
-    BatchQueueItem() : dist(nullptr), ids(nullptr), executing(false),
-        handleBatch(MAX_HANDLE_BATCH), searchListSize(SEARCH_LIST_SIZES) {}
+    BatchQueueItem()
+        : dist(nullptr), ids(nullptr), executing(false), handleBatch(MAX_HANDLE_BATCH),
+          searchListSize(SEARCH_LIST_SIZES)
+    {
+    }
 
     void BatchQueueItemCopyImpl(const BatchQueueItem &item)
     {
@@ -61,10 +63,7 @@ struct BatchQueueItem {
         searchListSize = item.searchListSize;
     }
 
-    BatchQueueItem(const BatchQueueItem &item)
-    {
-        BatchQueueItemCopyImpl(item);
-    }
+    BatchQueueItem(const BatchQueueItem &item) { BatchQueueItemCopyImpl(item); }
 
     BatchQueueItem &operator=(const BatchQueueItem &item)
     {
@@ -95,26 +94,23 @@ struct BatchQueueItem {
         executing = true;
     }
 
-    inline bool IsExecuting()
-    {
-        return executing;
-    }
+    inline bool IsExecuting() { return executing; }
 
-    float16_t *dist;                                // distance result mem pointer
+    float16_t *dist; // distance result mem pointer
 
-    float16_t *extremes[MAX_HANDLE_BATCH] = {};              // extreme distance result mem pointer
+    float16_t *extremes[MAX_HANDLE_BATCH] = {}; // extreme distance result mem pointer
 
-    idx_t **ids;                                    // ids mem pointer
+    idx_t **ids; // ids mem pointer
 
-    AscendTensor<uint32_t, DIMS_1> sizes;      // size to idicate how many code to calc
+    AscendTensor<uint32_t, DIMS_1> sizes; // size to idicate how many code to calc
 
-    AscendTensor<uint16_t, DIMS_2> flags;      // flag mem pointer for aicore
+    AscendTensor<uint16_t, DIMS_2> flags; // flag mem pointer for aicore
 
-    std::atomic<bool> executing;                    // whether the item has beed added to stream for executing
+    std::atomic<bool> executing; // whether the item has beed added to stream for executing
 
     int handleBatch;
 
     int searchListSize;
 };
-}
+} // namespace ascendSearch
 #endif // ASCEND_TASK_QUEUE_ITEMS_H

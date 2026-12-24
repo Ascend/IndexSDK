@@ -10,7 +10,6 @@
  * See the Mulan PSL v2 for more details.
  */
 
-
 #include "Utils.h"
 
 /**
@@ -75,7 +74,7 @@ TEST(AscendIndexIVFSPSQ, add_base_then_search_then_delete)
     auto index1 = CreateIndex();
 
     /* 在添加任何底库前尝试remove，返回0 */
-    std::vector<int64_t> removeVec {11, 12};
+    std::vector<int64_t> removeVec{ 11, 12 };
     EXPECT_EQ(index1->remove_ids(removeVec), 0);
 
     // 添加码本
@@ -128,11 +127,11 @@ TEST(AscendIndexIVFSPSQ, add_base_then_train_then_search_with_mask)
     std::string codebookPath = "./codebook.bin";
 
     // 码本需要固定的metadata格式
-    std::vector<char> magicNumber = {'C', 'D', 'B', 'K'};
-    std::vector<uint8_t> version = {1, 0, 0};
+    std::vector<char> magicNumber = { 'C', 'D', 'B', 'K' };
+    std::vector<uint8_t> version = { 1, 0, 0 };
     const int blankDataSize = 64;
-    WriteCodeBookWithMeta(codeBookDataIndex1, magicNumber, version, g_dim, g_nonzeroNum,
-        g_nlist, blankDataSize, codebookPath);
+    WriteCodeBookWithMeta(
+        codeBookDataIndex1, magicNumber, version, g_dim, g_nonzeroNum, g_nlist, blankDataSize, codebookPath);
     index1->addCodeBook(codebookPath);
 
     // 添加底库
@@ -188,17 +187,17 @@ TEST(AscendIndexIVFSPSQ, add_base_then_serialize_then_deserialize)
     index1->saveAllData(dataPtr, dataLength);
 
     // 反序列化索引
-    auto index2 = faiss::ascendSearch::AscendIndexIVFSPSQ::createAndLoadData(dataPtr, dataLength,
-        {0}, 2LLU * 1024 * 1024 * 1024);
+    auto index2 = faiss::ascendSearch::AscendIndexIVFSPSQ::createAndLoadData(
+        dataPtr, dataLength, { 0 }, 2LLU * 1024 * 1024 * 1024);
 
     // 反序列化索引,与索引1共享码本
-    auto index3 = faiss::ascendSearch::AscendIndexIVFSPSQ::createAndLoadData(dataPtr, dataLength,
-        {0}, 2LLU * 1024 * 1024 * 1024, *index1);
+    auto index3 = faiss::ascendSearch::AscendIndexIVFSPSQ::createAndLoadData(
+        dataPtr, dataLength, { 0 }, 2LLU * 1024 * 1024 * 1024, *index1);
 
     // 创建一个索引实例，然后通过序列化的dataPtr调用loadAllData
     auto index4 = CreateIndex();
     index4->loadAllData(dataPtr, dataLength);
-    
+
     // 创建一个索引实例，然后通过序列化的dataPtr调用loadAllData,并与index1共享码本
     auto index5 = CreateIndex();
     index5->loadAllData(dataPtr, dataLength, *index1);
@@ -321,14 +320,14 @@ TEST(AscendIndexIVFSPSQ, multi_search)
 
     // 使用SearchWithFilterMultiIndex和SearchMultiIndex接口
     indexesSmartPtr[0]->SearchMultiIndex(indexes, g_handleBatch, bdata.data(), g_k, dist.data(), label.data(), true);
-    indexesSmartPtr[0]->SearchWithFilterMultiIndex(indexes, g_handleBatch, bdata.data(), g_k, dist.data(),
-        label.data(), pFilter, true);
+    indexesSmartPtr[0]->SearchWithFilterMultiIndex(
+        indexes, g_handleBatch, bdata.data(), g_k, dist.data(), label.data(), pFilter, true);
     std::vector<void *> filterArray;
     for (int i = 0; i < g_handleBatch; ++i) {
         filterArray.emplace_back(pFilter);
     }
-    indexesSmartPtr[0]->SearchWithFilterMultiIndex(indexes, g_handleBatch, bdata.data(), g_k, dist.data(),
-        label.data(), filterArray.data(), true);
+    indexesSmartPtr[0]->SearchWithFilterMultiIndex(
+        indexes, g_handleBatch, bdata.data(), g_k, dist.data(), label.data(), filterArray.data(), true);
 }
 
 int main(int argc, char **argv)

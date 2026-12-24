@@ -16,7 +16,6 @@
  * -------------------------------------------------------------------------
  */
 
-
 #ifndef ASCEND_ASCENDMEMORY_INCLUDED
 #define ASCEND_ASCENDMEMORY_INCLUDED
 
@@ -36,7 +35,7 @@ public:
     AscendMemoryReservation(AscendMemoryReservation &&m) noexcept;
     ~AscendMemoryReservation();
 
-    AscendMemoryReservation &operator = (AscendMemoryReservation &&m);
+    AscendMemoryReservation &operator=(AscendMemoryReservation &&m);
 
     void *get();
     size_t size() const;

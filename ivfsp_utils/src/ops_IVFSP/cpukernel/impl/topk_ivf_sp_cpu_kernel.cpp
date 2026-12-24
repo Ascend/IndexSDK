@@ -10,7 +10,6 @@
  * See the Mulan PSL v2 for more details.
  */
 
-
 #include "topk_ivf_sp_cpu_kernel.h"
 
 #include <iostream>
@@ -24,9 +23,9 @@
 #include "kernel_shared_def.h"
 
 namespace {
-const char* TOPK_IVF = "TopkIvfSp";
+const char *TOPK_IVF = "TopkIvfSp";
 const uint32_t THREAD_CNT = 6;
-}
+} // namespace
 
 namespace aicpu {
 uint32_t TopkIvfSpCpuKernel::Compute(CpuKernelContext &ctx)
@@ -55,7 +54,7 @@ uint32_t TopkIvfSpCpuKernel::Compute(CpuKernelContext &ctx)
 #ifdef AICPU_UTEST
     uint32_t core = 1;
 #else
-    uint32_t core = std::min({CpuKernelUtils::GetCPUNum(ctx), static_cast<uint32_t>(nq_), THREAD_CNT});
+    uint32_t core = std::min({ CpuKernelUtils::GetCPUNum(ctx), static_cast<uint32_t>(nq_), THREAD_CNT });
 #endif
 
     auto computeFunc = [&](size_t start, size_t end) {
@@ -100,18 +99,17 @@ uint32_t TopkIvfSpCpuKernel::GetInOutAndCheck(const CpuKernelContext &ctx, Input
     KERNEL_CHECK_NULLPTR(outputs.outdists, KERNEL_STATUS_PARAM_INVALID, "Get output[0], name[outdists] failed");
     KERNEL_CHECK_NULLPTR(outputs.outlabels, KERNEL_STATUS_PARAM_INVALID, "Get output[1], name[outlabels] failed");
 
-    KERNEL_LOG_INFO("Shape of input[0][indists] is %s",
-        ShapeToString(inputs.indists->GetTensorShape()->GetDimSizes()).c_str());
-    KERNEL_LOG_INFO("Shape of input[1][vmdists] is %s",
-        ShapeToString(inputs.vmdists->GetTensorShape()->GetDimSizes()).c_str());
-    KERNEL_LOG_INFO("Shape of input[2][ids] is %s",
-        ShapeToString(inputs.ids->GetTensorShape()->GetDimSizes()).c_str());
-    KERNEL_LOG_INFO("Shape of input[3][size] is %s",
-        ShapeToString(inputs.size->GetTensorShape()->GetDimSizes()).c_str());
-    KERNEL_LOG_INFO("Shape of input[4][opflag] is %s",
-        ShapeToString(inputs.opflag->GetTensorShape()->GetDimSizes()).c_str());
-    KERNEL_LOG_INFO("Shape of input[5][attr] is %s",
-        ShapeToString(inputs.attr->GetTensorShape()->GetDimSizes()).c_str());
+    KERNEL_LOG_INFO(
+        "Shape of input[0][indists] is %s", ShapeToString(inputs.indists->GetTensorShape()->GetDimSizes()).c_str());
+    KERNEL_LOG_INFO(
+        "Shape of input[1][vmdists] is %s", ShapeToString(inputs.vmdists->GetTensorShape()->GetDimSizes()).c_str());
+    KERNEL_LOG_INFO("Shape of input[2][ids] is %s", ShapeToString(inputs.ids->GetTensorShape()->GetDimSizes()).c_str());
+    KERNEL_LOG_INFO(
+        "Shape of input[3][size] is %s", ShapeToString(inputs.size->GetTensorShape()->GetDimSizes()).c_str());
+    KERNEL_LOG_INFO(
+        "Shape of input[4][opflag] is %s", ShapeToString(inputs.opflag->GetTensorShape()->GetDimSizes()).c_str());
+    KERNEL_LOG_INFO(
+        "Shape of input[5][attr] is %s", ShapeToString(inputs.attr->GetTensorShape()->GetDimSizes()).c_str());
 
     return KERNEL_STATUS_OK;
 }
@@ -127,18 +125,18 @@ uint32_t TopkIvfSpCpuKernel::CheckInputShapes(const Inputs &inputs)
     auto shapeOpflag = inputs.opflag->GetTensorShape();
     auto shapeAttr = inputs.attr->GetTensorShape();
 
-    KERNEL_CHECK_TRUE(shapeIndists->GetDims() == INPUT_NUM4,
-        KERNEL_STATUS_PARAM_INVALID, "Dims of input[0][indists] must be 4");
-    KERNEL_CHECK_TRUE(shapeVmdists->GetDims() == INPUT_NUM4,
-        KERNEL_STATUS_PARAM_INVALID, "Dims of input[0][vmdists] must be 4");
-    KERNEL_CHECK_TRUE(shapeIds->GetDims() == INPUT_NUM3,
-        KERNEL_STATUS_PARAM_INVALID, "Dims of input[0][ids] must be 3");
-    KERNEL_CHECK_TRUE(shapeSize->GetDims() == INPUT_NUM3,
-        KERNEL_STATUS_PARAM_INVALID, "Dims of input[0][size] must be 3");
-    KERNEL_CHECK_TRUE(shapeOpflag->GetDims() == INPUT_NUM4,
-        KERNEL_STATUS_PARAM_INVALID, "Dims of input[0][opflag] must be 4");
-    KERNEL_CHECK_TRUE(shapeAttr->GetDims() == INPUT_NUM1,
-        KERNEL_STATUS_PARAM_INVALID, "Dims of input[0][attr] must be 1");
+    KERNEL_CHECK_TRUE(
+        shapeIndists->GetDims() == INPUT_NUM4, KERNEL_STATUS_PARAM_INVALID, "Dims of input[0][indists] must be 4");
+    KERNEL_CHECK_TRUE(
+        shapeVmdists->GetDims() == INPUT_NUM4, KERNEL_STATUS_PARAM_INVALID, "Dims of input[0][vmdists] must be 4");
+    KERNEL_CHECK_TRUE(
+        shapeIds->GetDims() == INPUT_NUM3, KERNEL_STATUS_PARAM_INVALID, "Dims of input[0][ids] must be 3");
+    KERNEL_CHECK_TRUE(
+        shapeSize->GetDims() == INPUT_NUM3, KERNEL_STATUS_PARAM_INVALID, "Dims of input[0][size] must be 3");
+    KERNEL_CHECK_TRUE(
+        shapeOpflag->GetDims() == INPUT_NUM4, KERNEL_STATUS_PARAM_INVALID, "Dims of input[0][opflag] must be 4");
+    KERNEL_CHECK_TRUE(
+        shapeAttr->GetDims() == INPUT_NUM1, KERNEL_STATUS_PARAM_INVALID, "Dims of input[0][attr] must be 1");
 
     auto nq0 = shapeIndists->GetDimSize(INPUT_NUM0);
     auto nq1 = shapeVmdists->GetDimSize(INPUT_NUM0);
@@ -153,8 +151,8 @@ uint32_t TopkIvfSpCpuKernel::CheckInputShapes(const Inputs &inputs)
     flagSize_ = shapeOpflag->GetDimSize(INPUT_NUM3);
 
     auto attrCount = shapeAttr->GetDimSize(INPUT_NUM0);
-    KERNEL_CHECK_TRUE(attrCount == TOPK_IVF_SP_ATTR_IDX_COUNT,
-        KERNEL_STATUS_PARAM_INVALID, "Num of attrs must be %d", TOPK_IVF_SP_ATTR_IDX_COUNT);
+    KERNEL_CHECK_TRUE(attrCount == TOPK_IVF_SP_ATTR_IDX_COUNT, KERNEL_STATUS_PARAM_INVALID, "Num of attrs must be %d",
+        TOPK_IVF_SP_ATTR_IDX_COUNT);
 
     auto attr = static_cast<int64_t *>(inputs.attr->GetData());
     asc_ = *(attr + TOPK_IVF_SP_ATTR_ASC_IDX);
@@ -267,17 +265,9 @@ void TopkIvfSpCpuKernel::DoCompute(size_t tcnt, size_t tid, const Inputs &inputs
 }
 
 template <typename C>
-void TopkIvfSpCpuKernel::ComputeQuery(int64_t qidx,
-    int64_t bidx,
-    int64_t hidx,
-    KernelTensor<float16_t> &indistsTensor,
-    KernelTensor<float16_t> &vmdistsTensor,
-    KernelTensor<int64_t> &idsTensor,
-    KernelTensor<uint32_t> &sizeTensor,
-    KernelTensor<float16_t> &outdistsTensor,
-    KernelTensor<int64_t> &outlabelsTensor,
-    bool reorder,
-    C &&cmp)
+void TopkIvfSpCpuKernel::ComputeQuery(int64_t qidx, int64_t bidx, int64_t hidx, KernelTensor<float16_t> &indistsTensor,
+    KernelTensor<float16_t> &vmdistsTensor, KernelTensor<int64_t> &idsTensor, KernelTensor<uint32_t> &sizeTensor,
+    KernelTensor<float16_t> &outdistsTensor, KernelTensor<int64_t> &outlabelsTensor, bool reorder, C &&cmp)
 {
     float16_t *indists = indistsTensor.GetSubTensorDim2(qidx, bidx, hidx);
     float16_t *vmdists = vmdistsTensor.GetSubTensorDim2(qidx, bidx, hidx);

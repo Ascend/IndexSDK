@@ -10,7 +10,6 @@
  * See the Mulan PSL v2 for more details.
  */
 
-
 #include "AscendIndexImpl.h"
 
 #include <limits>
@@ -51,25 +50,23 @@ const size_t SEARCH_PAGE_SIZE = UNIT_PAGE_SIZE * KB * KB - RETAIN_SIZE;
 
 // Or, maximum number 512K of vectors to consider per page of search
 const size_t SEARCH_VEC_SIZE = UNIT_VEC_SIZE * KB;
-}
+} // namespace
 
-AscendIndexImpl::AscendIndexImpl(int dims, faiss::MetricType metric,
-                                 AscendIndexConfig config, AscendIndex *intf)
+AscendIndexImpl::AscendIndexImpl(int dims, faiss::MetricType metric, AscendIndexConfig config, AscendIndex *intf)
     : indexConfig(config)
 {
     APP_LOG_INFO("AscendIndex construction");
     FAISS_THROW_IF_NOT_MSG(intf, "Intf is nullptr");
 
-    FAISS_THROW_IF_NOT_FMT(dims > 0 && dims <= MAX_DIM,
-        "Invalid number of dimensions, should be (0, %d]", MAX_DIM);
-    FAISS_THROW_IF_NOT_FMT(dims % DIM_DIVISOR == 0,
-        "Invalid number of dimensions, should be divisible by %d", DIM_DIVISOR);
+    FAISS_THROW_IF_NOT_FMT(dims > 0 && dims <= MAX_DIM, "Invalid number of dimensions, should be (0, %d]", MAX_DIM);
+    FAISS_THROW_IF_NOT_FMT(
+        dims % DIM_DIVISOR == 0, "Invalid number of dimensions, should be divisible by %d", DIM_DIVISOR);
 
     FAISS_THROW_IF_NOT_FMT(indexConfig.deviceList.size() > 0 && indexConfig.deviceList.size() <= DEVICE_LIST_SIZE_MAX,
-                           "device list should be in range (0, %zu]!", DEVICE_LIST_SIZE_MAX);
-    FAISS_THROW_IF_NOT_MSG(indexConfig.resourceSize == -1 ||
-                           (indexConfig.resourceSize >= 0 && indexConfig.resourceSize <= INDEX_MAX_MEM),
-                           "resourceSize should be -1 or in range [0, 4096MB]!");
+        "device list should be in range (0, %zu]!", DEVICE_LIST_SIZE_MAX);
+    FAISS_THROW_IF_NOT_MSG(
+        indexConfig.resourceSize == -1 || (indexConfig.resourceSize >= 0 && indexConfig.resourceSize <= INDEX_MAX_MEM),
+        "resourceSize should be -1 or in range [0, 4096MB]!");
 
     intf->d = dims;
     intf->metric_type = metric;
@@ -95,8 +92,8 @@ void AscendIndexImpl::initRpcCtx()
         int deviceId = indexConfig.deviceList[i];
 
         RpcError ret = RpcCreateContext(deviceId, &ctx);
-        FAISS_THROW_IF_NOT_FMT(ret == RPC_ERROR_NONE, "Connect device (%d) failed, please check device status.",
-            deviceId);
+        FAISS_THROW_IF_NOT_FMT(
+            ret == RPC_ERROR_NONE, "Connect device (%d) failed, please check device status.", deviceId);
         contextMap[deviceId] = ctx;
         APP_LOG_INFO("AscendIndex initRpcCtx finished11111");
         int indexId = 0;
@@ -148,7 +145,7 @@ void AscendIndexImpl::add(idx_t n, const float *x)
     APP_LOG_INFO("AscendIndex add operation finished.\n");
 }
 
-void AscendIndexImpl::add_with_ids(idx_t n, const float* x, const idx_t* ids)
+void AscendIndexImpl::add_with_ids(idx_t n, const float *x, const idx_t *ids)
 {
     APP_LOG_INFO("AscendIndex add_with_ids operation started.\n");
     FAISS_THROW_IF_NOT_MSG(x, "x can not be nullptr.");
@@ -171,7 +168,7 @@ void AscendIndexImpl::add_with_ids(idx_t n, const float* x, const idx_t* ids)
     APP_LOG_INFO("AscendIndex add_with_ids operation finished.\n");
 }
 
-void AscendIndexImpl::addPaged(int n, const float* x, const idx_t* ids)
+void AscendIndexImpl::addPaged(int n, const float *x, const idx_t *ids)
 {
     APP_LOG_INFO("AscendIndex addPaged operation started.\n");
     size_t totalSize = static_cast<size_t>(n) * getAddElementSize();
@@ -234,10 +231,7 @@ void AscendIndexImpl::calcAddMap(int n, std::vector<int> &addMap)
     APP_LOG_INFO("AscendIndex calcAddMap operation finished.\n");
 }
 
-size_t AscendIndexImpl::remove_ids(const faiss::IDSelector& sel)
-{
-    return removeImpl(sel);
-}
+size_t AscendIndexImpl::remove_ids(const faiss::IDSelector &sel) { return removeImpl(sel); }
 
 size_t AscendIndexImpl::removeImpl(const IDSelector &sel)
 {
@@ -252,8 +246,7 @@ void AscendIndexImpl::removeIdx(const std::vector<std::vector<ascend_idx_t>> &re
     VALUE_UNUSED(removeMaps);
 }
 
-void AscendIndexImpl::search(idx_t n, const float* x, idx_t k,
-                             float* distances, idx_t* labels) const
+void AscendIndexImpl::search(idx_t n, const float *x, idx_t k, float *distances, idx_t *labels) const
 {
     APP_LOG_INFO("AscendIndex start to search: searchNum=%ld, topK=%ld.\n", n, k);
     FAISS_THROW_IF_NOT_MSG(x, "x can not be nullptr.");
@@ -283,7 +276,7 @@ size_t AscendIndexImpl::getSearchPagedSize(int n, int k) const
     return std::min(static_cast<size_t>(n), maxNumVecsForPageSize);
 }
 
-void AscendIndexImpl::searchPaged(int n, const float* x, int k, float* distances, idx_t* labels) const
+void AscendIndexImpl::searchPaged(int n, const float *x, int k, float *distances, idx_t *labels) const
 {
     APP_LOG_INFO("AscendIndex start to searchPaged: n=%d, k=%d.\n", n, k);
     if (n > 0) {
@@ -291,14 +284,14 @@ void AscendIndexImpl::searchPaged(int n, const float* x, int k, float* distances
         size_t totalOutSize =
             static_cast<size_t>(n) * static_cast<size_t>(k) * (sizeof(uint16_t) + sizeof(ascend_idx_t));
 
-        if (totalSize > SEARCH_PAGE_SIZE ||
-        static_cast<size_t>(n) > SEARCH_VEC_SIZE || totalOutSize > SEARCH_PAGE_SIZE) {
+        if (totalSize > SEARCH_PAGE_SIZE || static_cast<size_t>(n) > SEARCH_VEC_SIZE ||
+            totalOutSize > SEARCH_PAGE_SIZE) {
             size_t tileSize = getSearchPagedSize(n, k);
 
             for (size_t i = 0; i < static_cast<size_t>(n); i += tileSize) {
                 size_t curNum = std::min(tileSize, static_cast<size_t>(n) - i);
                 searchImpl(curNum, x + i * static_cast<size_t>(this->intf_->d), k,
-                           distances + i * static_cast<size_t>(k), labels + i * static_cast<size_t>(k));
+                    distances + i * static_cast<size_t>(k), labels + i * static_cast<size_t>(k));
             }
         } else {
             searchImpl(n, x, k, distances, labels);
@@ -307,8 +300,7 @@ void AscendIndexImpl::searchPaged(int n, const float* x, int k, float* distances
     APP_LOG_INFO("AscendIndex searchPaged operation finished.\n");
 }
 
-void AscendIndexImpl::searchImpl(int n, const float* x, int k, float* distances,
-    idx_t* labels) const
+void AscendIndexImpl::searchImpl(int n, const float *x, int k, float *distances, idx_t *labels) const
 {
     APP_LOG_INFO("AscendIndex searchImpl operation started: n=%d, k=%d.\n", n, k);
     size_t deviceCnt = indexConfig.deviceList.size();
@@ -325,13 +317,13 @@ void AscendIndexImpl::searchImpl(int n, const float* x, int k, float* distances,
         int deviceId = indexConfig.deviceList[idx];
         rpcContext ctx = contextMap.at(deviceId);
         int indexId = indexMap.at(ctx);
-        RpcError ret = RpcIndexSearch(ctx, indexId, n, this->intf_->d, k, query.data(),
-                                      distHalf[idx].data(), label[idx].data());
+        RpcError ret =
+            RpcIndexSearch(ctx, indexId, n, this->intf_->d, k, query.data(), distHalf[idx].data(), label[idx].data());
         FAISS_THROW_IF_NOT_FMT(ret == RPC_ERROR_NONE, "Search implement failed(%d).", ret);
 
         // convert result data from fp16 to float
-        transform(begin(distHalf[idx]), end(distHalf[idx]),
-                  begin(dist[idx]), [](uint16_t temp) { return static_cast<float>(fp16(temp)); });
+        transform(begin(distHalf[idx]), end(distHalf[idx]), begin(dist[idx]),
+            [](uint16_t temp) { return static_cast<float>(fp16(temp)); });
     };
 
     CALL_PARALLEL_FUNCTOR(deviceCnt, pool, searchFunctor);
@@ -344,23 +336,23 @@ void AscendIndexImpl::searchImpl(int n, const float* x, int k, float* distances,
 size_t AscendIndexImpl::getBaseSize(int deviceId) const
 {
     VALUE_UNUSED(deviceId);
-    
+
     FAISS_THROW_MSG("getBaseSize() not implemented for this type of index");
     return 0;
 }
 
-void AscendIndexImpl::getBase(int deviceId, char* xb) const
+void AscendIndexImpl::getBase(int deviceId, char *xb) const
 {
     APP_LOG_INFO("AscendIndex getBase operation started.\n");
     FAISS_THROW_IF_NOT_MSG(xb, "xb can not be nullptr.");
-    FAISS_THROW_IF_NOT_FMT(contextMap.find(deviceId) != contextMap.end(),
-        "deviceId is out of range, deviceId=%d.", deviceId);
+    FAISS_THROW_IF_NOT_FMT(
+        contextMap.find(deviceId) != contextMap.end(), "deviceId is out of range, deviceId=%d.", deviceId);
     size_t size = getBaseSize(deviceId);
     getBasePaged(deviceId, size, xb);
     APP_LOG_INFO("AscendIndex getBase operation finished.\n");
 }
 
-void AscendIndexImpl::getBasePaged(int deviceId, int n, char* codes) const
+void AscendIndexImpl::getBasePaged(int deviceId, int n, char *codes) const
 {
     APP_LOG_INFO("AscendIndex getBasePaged operation started.\n");
     if (n > 0) {
@@ -417,8 +409,8 @@ size_t AscendIndexImpl::getBaseElementSize() const
 void AscendIndexImpl::getIdxMap(int deviceId, std::vector<idx_t> &idxMap) const
 {
     APP_LOG_INFO("AscendIndex getIdxMap operation started.\n");
-    FAISS_THROW_IF_NOT_FMT(contextMap.find(deviceId) != contextMap.end(),
-        "deviceId is out of range, deviceId=%d.", deviceId);
+    FAISS_THROW_IF_NOT_FMT(
+        contextMap.find(deviceId) != contextMap.end(), "deviceId is out of range, deviceId=%d.", deviceId);
     size_t deviceNum = indexConfig.deviceList.size();
     for (size_t i = 0; i < deviceNum; i++) {
         if (deviceId == indexConfig.deviceList[i]) {
@@ -458,12 +450,9 @@ void AscendIndexImpl::reset()
     APP_LOG_INFO("AscendIndex reset operation finished.\n");
 }
 
-std::vector<int> AscendIndexImpl::getDeviceList()
-{
-    return indexConfig.deviceList;
-}
+std::vector<int> AscendIndexImpl::getDeviceList() { return indexConfig.deviceList; }
 
-void AscendIndexImpl::checkParamsSame(AscendIndexImpl& index)
+void AscendIndexImpl::checkParamsSame(AscendIndexImpl &index)
 {
     VALUE_UNUSED(index);
 
@@ -476,9 +465,8 @@ bool AscendIndexImpl::addImplRequiresIDs() const
     return true;
 }
 
-void AscendIndexImpl::mergeSearchResult(size_t devices, std::vector<std::vector<float>>& dist,
-                                        std::vector<std::vector<ascend_idx_t>>& label, int n, int k,
-                                        float* distances, idx_t* labels) const
+void AscendIndexImpl::mergeSearchResult(size_t devices, std::vector<std::vector<float>> &dist,
+    std::vector<std::vector<ascend_idx_t>> &label, int n, int k, float *distances, idx_t *labels) const
 {
     APP_LOG_INFO("AscendIndex mergeSearchResult operation started.\n");
     std::function<bool(float, float)> compFunc;
@@ -491,13 +479,11 @@ void AscendIndexImpl::mergeSearchResult(size_t devices, std::vector<std::vector<
             std::greater<float> greaterComp;
             compFunc = std::move(greaterComp);
             break;
-        default:
-            FAISS_THROW_MSG("Unsupported metric type");
-            break;
+        default: FAISS_THROW_MSG("Unsupported metric type"); break;
     }
 
-    // merge several topk results into one topk results
-    // every topk result need to be reodered in ascending order
+        // merge several topk results into one topk results
+        // every topk result need to be reodered in ascending order
 #pragma omp parallel for if (n > 100)
     for (int i = 0; i < n; i++) {
         int num = 0;
@@ -525,9 +511,8 @@ void AscendIndexImpl::mergeSearchResult(size_t devices, std::vector<std::vector<
     APP_LOG_INFO("AscendIndex mergeSearchResult operation finished.\n");
 }
 
-void AscendIndexImpl::searchPostProcess(size_t devices, std::vector<std::vector<float>>& dist,
-                                        std::vector<std::vector<ascend_idx_t>>& label, int n, int k,
-                                        float* distances, idx_t* labels) const
+void AscendIndexImpl::searchPostProcess(size_t devices, std::vector<std::vector<float>> &dist,
+    std::vector<std::vector<ascend_idx_t>> &label, int n, int k, float *distances, idx_t *labels) const
 {
     APP_LOG_INFO("AscendIndex searchPostProcess operation started.\n");
     // transmit idx per device to referenced value
@@ -535,13 +520,13 @@ void AscendIndexImpl::searchPostProcess(size_t devices, std::vector<std::vector<
     std::vector<std::vector<ascend_idx_t>> transLabel(deviceCnt, std::vector<ascend_idx_t>(n * k, 0));
     for (size_t i = 0; i < deviceCnt; i++) {
         transform(begin(label[i]), end(label[i]), begin(transLabel[i]), [&](ascend_idx_t temp) {
-            return (temp != std::numeric_limits<ascend_idx_t>::max()) ? idxDeviceMap[i].at(temp) :
-                                                                        std::numeric_limits<ascend_idx_t>::max();
+            return (temp != std::numeric_limits<ascend_idx_t>::max()) ? idxDeviceMap[i].at(temp)
+                                                                      : std::numeric_limits<ascend_idx_t>::max();
         });
     }
 
     mergeSearchResult(devices, dist, transLabel, n, k, distances, labels);
     APP_LOG_INFO("AscendIndex searchPostProcess operation end.\n");
 }
-}  // namespace ascendSearch
-}  // namespace faiss
+} // namespace ascendSearch
+} // namespace faiss

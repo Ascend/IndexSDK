@@ -16,7 +16,6 @@
  * -------------------------------------------------------------------------
  */
 
-
 #ifndef ASCEND_INDEX_VERSION_H
 #define ASCEND_INDEX_VERSION_H
 
@@ -24,7 +23,7 @@
 
 namespace faiss {
 namespace ascendSearch {
-    std::string GetVersionInfo();
+std::string GetVersionInfo();
 }
-}
+} // namespace faiss
 #endif

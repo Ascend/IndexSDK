@@ -16,7 +16,6 @@
  * -------------------------------------------------------------------------
  */
 
-
 #ifndef IO_UTIL_INCLUDED
 #define IO_UTIL_INCLUDED
 
@@ -37,10 +36,7 @@ namespace ascendSearch {
 
 constexpr size_t CSTYLE_IO_LIMIT = 2147418112; // 2147418112 bytes (0x7fff0000)
 
-inline bool isValidCode(char c)
-{
-    return ('a' <= c && c <= 'z') || ('A' <= c && c <= 'Z') || ('0' <= c && c <= '9');
-}
+inline bool isValidCode(char c) { return ('a' <= c && c <= 'z') || ('A' <= c && c <= 'Z') || ('0' <= c && c <= '9'); }
 
 inline bool isInWhiteList(char c)
 {
@@ -129,12 +125,11 @@ void initializeFileDescription(int &fd, const std::string &fname);
  * @param size 数据类型T的字节数大小
  * @param expectedWrite 期待写的字节数
  */
-template <typename T>
-size_t WriteBatchImpl(const int &fd, const T *ptr, size_t typeSize, size_t expectedWrite)
+template <typename T> size_t WriteBatchImpl(const int &fd, const T *ptr, size_t typeSize, size_t expectedWrite)
 {
     ASCEND_THROW_IF_NOT_FMT(typeSize > 0, "size[%lu] should be > 0", typeSize);
-    ASCEND_THROW_IF_NOT_FMT(CSTYLE_IO_LIMIT % typeSize == 0,
-                            "CSTYLE_IO_LIMIT[%lu] should be a multiple of size[%lu].", CSTYLE_IO_LIMIT, typeSize);
+    ASCEND_THROW_IF_NOT_FMT(CSTYLE_IO_LIMIT % typeSize == 0, "CSTYLE_IO_LIMIT[%lu] should be a multiple of size[%lu].",
+        CSTYLE_IO_LIMIT, typeSize);
     size_t writeCounts = expectedWrite / CSTYLE_IO_LIMIT; // 写次数
     const size_t writeItemsMax = CSTYLE_IO_LIMIT / typeSize;
     ssize_t bytesWrite = 0;
@@ -151,14 +146,14 @@ size_t WriteBatchImpl(const int &fd, const T *ptr, size_t typeSize, size_t expec
     return bytesWrite / typeSize;
 }
 
-template <typename T>
-size_t ReadBatchImpl(const int &fd, T *ptr, size_t typeSize, size_t expectedRead)
+template <typename T> size_t ReadBatchImpl(const int &fd, T *ptr, size_t typeSize, size_t expectedRead)
 {
     ASCEND_THROW_IF_NOT_FMT(typeSize > 0, "size[%lu] should be > 0", typeSize);
-    ASCEND_THROW_IF_NOT_FMT(CSTYLE_IO_LIMIT % typeSize == 0,
-                            "CSTYLE_IO_LIMIT[%lu] should be a multiple of size[%lu].", CSTYLE_IO_LIMIT, typeSize);
+    ASCEND_THROW_IF_NOT_FMT(CSTYLE_IO_LIMIT % typeSize == 0, "CSTYLE_IO_LIMIT[%lu] should be a multiple of size[%lu].",
+        CSTYLE_IO_LIMIT, typeSize);
     size_t readCounts = expectedRead / CSTYLE_IO_LIMIT; // 读取次数
-    const size_t readItemsMax = CSTYLE_IO_LIMIT / typeSize; // 指针偏移量（CSTYLE_IO_LIMIT % 64 = 0，因此readItemsMax一定为整数)
+    const size_t readItemsMax =
+        CSTYLE_IO_LIMIT / typeSize; // 指针偏移量（CSTYLE_IO_LIMIT % 64 = 0，因此readItemsMax一定为整数)
     ssize_t bytesRead = 0;
     for (size_t i = 0; i < readCounts; ++i) {
         ssize_t bytesReadPerCount = read(fd, ptr + i * readItemsMax, CSTYLE_IO_LIMIT);
@@ -182,14 +177,13 @@ struct FSPIOWriter {
 
     ~FSPIOWriter();
 
-    template <typename T>
-    void WriteAndCheck(const T *dataPtr, size_t dataSize) const
+    template <typename T> void WriteAndCheck(const T *dataPtr, size_t dataSize) const
     {
         size_t itemsWrite = WriteBatchImpl(fd, dataPtr, sizeof(T), dataSize);
         size_t bytesWrite = itemsWrite * sizeof(T);
         ASCEND_THROW_IF_NOT_FMT(bytesWrite == dataSize,
-                                "Write index failed; Expect to write %lu bytes data, actually write %lu bytes data.\n",
-                                dataSize, bytesWrite);
+            "Write index failed; Expect to write %lu bytes data, actually write %lu bytes data.\n", dataSize,
+            bytesWrite);
     }
 
     int fd = -1;
@@ -201,14 +195,12 @@ struct FSPIOReader {
 
     ~FSPIOReader();
 
-    template <typename T>
-    void ReadAndCheck(T *dataPtr, size_t dataSize) const
+    template <typename T> void ReadAndCheck(T *dataPtr, size_t dataSize) const
     {
         size_t itemsRead = ReadBatchImpl(fd, dataPtr, sizeof(T), dataSize);
         size_t bytesRead = itemsRead * sizeof(T);
         ASCEND_THROW_IF_NOT_FMT(bytesRead == dataSize,
-                                "Read index failed; Expect to write %lu bytes data, actually write %lu bytes data.\n",
-                                dataSize, bytesRead);
+            "Read index failed; Expect to write %lu bytes data, actually write %lu bytes data.\n", dataSize, bytesRead);
     }
 
     size_t GetFileSize() const;
@@ -217,6 +209,6 @@ struct FSPIOReader {
     std::string name;
 };
 
-}  // namespace ascendSearchacc
+} // namespace ascendSearch
 
 #endif

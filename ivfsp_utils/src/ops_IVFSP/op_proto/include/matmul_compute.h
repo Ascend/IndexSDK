@@ -16,7 +16,6 @@
  * -------------------------------------------------------------------------
  */
 
-
 #ifndef GE_OP_MATMUL_COMPUTE_H
 #define GE_OP_MATMUL_COMPUTE_H
 

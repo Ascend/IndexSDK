@@ -16,7 +16,6 @@
  * -------------------------------------------------------------------------
  */
 
-
 #ifndef ASCEND_TASK_QUEUE_ITEM_H
 #define ASCEND_TASK_QUEUE_ITEM_H
 
@@ -79,26 +78,23 @@ struct QueueItem {
         executing = true;
     }
 
-    inline bool IsExecuting()
-    {
-        return executing;
-    }
+    inline bool IsExecuting() { return executing; }
 
-    float16_t *distPtr;            // distance result mem pointer
+    float16_t *distPtr; // distance result mem pointer
 
-    float16_t *extremePtr = nullptr;         // extreme distance result mem pointer
+    float16_t *extremePtr = nullptr; // extreme distance result mem pointer
 
-    idx_t *idPtr;               // ids mem pointer
+    idx_t *idPtr; // ids mem pointer
 
-    uint16_t *volatile flagPtr;    // flag mem pointer for aicore 0,
-                                   // the first uint16_t will be setted to 1 when aicore finished calc
+    uint16_t *volatile flagPtr; // flag mem pointer for aicore 0,
+                                // the first uint16_t will be setted to 1 when aicore finished calc
 
     uint16_t *volatile flagPtrSec = nullptr; // flag mem pointer for aicore 1,
-                                   // the first uint16_t will be setted to 1 when aicore finished calc
+                                             // the first uint16_t will be setted to 1 when aicore finished calc
 
-    int size;                      // size to idicate how many code to calc, and how many results to topk functor
+    int size; // size to idicate how many code to calc, and how many results to topk functor
 
-    std::atomic<bool> executing;   // whether the item has beed added to stream for executing
+    std::atomic<bool> executing; // whether the item has beed added to stream for executing
 };
-}
+} // namespace ascendSearch
 #endif // ASCEND_TASK_QUEUE_ITEM_H

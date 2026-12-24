@@ -10,7 +10,6 @@
  * See the Mulan PSL v2 for more details.
  */
 
-
 #include "corr_compute.h"
 #include "ascend_operator.h"
 
@@ -19,11 +18,7 @@
 #include <iostream>
 
 namespace ge {
-IMPLEMT_VERIFIER(CorrCompute, CorrComputeVerify)
-{
-    return GRAPH_SUCCESS;
-}
-
+IMPLEMT_VERIFIER(CorrCompute, CorrComputeVerify) { return GRAPH_SUCCESS; }
 
 // Obtains the processing function of the output tensor description.
 IMPLEMT_COMMON_INFERFUNC(CorrComputeInferShape)
@@ -48,7 +43,7 @@ IMPLEMT_COMMON_INFERFUNC(CorrComputeInferShape)
     OutputDesc0.SetFormat(inputFormat);
     op.UpdateOutputDesc("y0", OutputDesc0);
 
-    std::vector<int64_t> dimVec1 { CORE_NUM, 16 };
+    std::vector<int64_t> dimVec1{ CORE_NUM, 16 };
     ge::Shape outputShape1 = ge::Shape(dimVec1);
 
     OutputDesc1.SetShape(outputShape1);

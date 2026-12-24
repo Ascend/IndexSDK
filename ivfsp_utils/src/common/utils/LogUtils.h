@@ -16,23 +16,18 @@
  * -------------------------------------------------------------------------
  */
 
-
 #ifndef ASCEND_LOG_UTILS_H
 #define ASCEND_LOG_UTILS_H
 
 #include "acl/acl.h"
 
 namespace ascendSearch {
-#define APP_LOG_DEBUG(fmt, ...)                                                                               \
-    aclAppLog(ACL_DEBUG, __FUNCTION__, __FILE__, __LINE__, fmt, ##__VA_ARGS__)
+#define APP_LOG_DEBUG(fmt, ...) aclAppLog(ACL_DEBUG, __FUNCTION__, __FILE__, __LINE__, fmt, ##__VA_ARGS__)
 
-#define APP_LOG_INFO(fmt, ...)                                                                                \
-    aclAppLog(ACL_INFO, __FUNCTION__, __FILE__, __LINE__, fmt, ##__VA_ARGS__)
+#define APP_LOG_INFO(fmt, ...) aclAppLog(ACL_INFO, __FUNCTION__, __FILE__, __LINE__, fmt, ##__VA_ARGS__)
 
-#define APP_LOG_WARNING(fmt, ...)                                                                             \
-    aclAppLog(ACL_WARNING, __FUNCTION__, __FILE__, __LINE__, fmt, ##__VA_ARGS__)
+#define APP_LOG_WARNING(fmt, ...) aclAppLog(ACL_WARNING, __FUNCTION__, __FILE__, __LINE__, fmt, ##__VA_ARGS__)
 
-#define APP_LOG_ERROR(fmt, ...)                                                                               \
-    aclAppLog(ACL_ERROR, __FUNCTION__, __FILE__, __LINE__, fmt, ##__VA_ARGS__)
-}
+#define APP_LOG_ERROR(fmt, ...) aclAppLog(ACL_ERROR, __FUNCTION__, __FILE__, __LINE__, fmt, ##__VA_ARGS__)
+} // namespace ascendSearch
 #endif // ASCEND_LOG_UTILS_H
