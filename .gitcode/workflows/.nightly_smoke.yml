@@ -96,7 +96,7 @@ jobs:
           printf 'name=indexsdk-%s-%s\n' "$GROUP" "${RUN_KEY//./-}" >> "$ATOMGIT_OUTPUT"
       - name: Run pytest smoke tests
         id: smoke
-        uses: openlibing/test-action/pytest-orch@v1.0.13
+        uses: openlibing/test-action/pytest-orch@v1.0.16
         with:
           workspace: ${{ steps.workspace.outputs.name }}
           testcase-config-file: ${{ inputs.TESTCASE_CONFIG }}

@@ -1,0 +1,104 @@
+on:
+  workflow_call:
+    secrets:
+      MINDCLUSTER_OBS_AK:
+        required: true
+      MINDCLUSTER_OBS_SK:
+        required: true
+    inputs:
+      VERSION:
+        required: true
+        type: string
+      IMAGE_FLAG:
+        required: true
+        type: string
+
+jobs:
+  Archive_test_bundle:
+    name: 归档测试 ZIP 包
+    runs-on: [self-hosted, version, x86, cpu=32]
+    permissions:
+      repository: read
+    container:
+      image: ${{ inputs.IMAGE_FLAG }}
+      options: --user root
+    env:
+      ZIP_NAME: IndexSDK-${{ inputs.VERSION }}-latest.zip
+      OBS_ENDPOINT: obs.cn-north-4.myhuaweicloud.com
+      OBS_BUCKET: mindcluster
+      OBS_PREFIX: IndexSDK/daily/version/${{ inputs.VERSION }}
+    steps:
+      - name: 准备测试包目录
+        shell: bash
+        run: |
+          set -eu
+          rm -rf -- .nightly/test-bundle
+          mkdir -p .nightly/test-bundle/upload
+
+      - name: 查找 OBS 中最新的构建轮次
+        id: select_artifacts
+        shell: bash
+        env:
+          OBS_ACCESS_KEY: ${{ secrets.MINDCLUSTER_OBS_AK }}
+          OBS_SECRET_KEY: ${{ secrets.MINDCLUSTER_OBS_SK }}
+        run: |
+          set -euo pipefail
+          prefix="$OBS_PREFIX/"
+          uri="obs://$OBS_BUCKET/$prefix"
+          listing="$(obsutil ls "$uri" -s -limit=-1 -e="$OBS_ENDPOINT" -i="$OBS_ACCESS_KEY" -k="$OBS_SECRET_KEY")"
+          objects="$(printf '%s\n' "$listing" | awk -v uri="$uri" '
+            index($0, uri) == 1 && $0 !~ /\/$/ { print substr($0, length(uri) + 1) }
+          ')"
+          batch="$(printf '%s\n' "$objects" |
+            sed -nE 's@^([0-9]{8}\.[0-9]+)/.+$@\1@p' | sort -V | tail -n 1)"
+          if [ -z "$batch" ]; then
+            printf 'No IndexSDK build found under %s. Skipping test bundle upload.\n' "$uri"
+            exit 0
+          fi
+          printf 'Selected build %s%s/\n' "$uri" "$batch"
+          {
+            printf 'keys<<OBS_KEYS\n'
+            printf '%s\n' "$objects" | awk -v prefix="$prefix" -v folder="$batch/" '
+              index($0, folder) == 1 { print prefix $0 }
+            '
+            printf 'OBS_KEYS\n'
+          } >> "$ATOMGIT_OUTPUT"
+
+      - name: 下载最新轮次的构建制品
+        if: ${{ steps.select_artifacts.outputs.keys != '' }}
+        uses: obs-download
+        with:
+          endpoint: ${{ env.OBS_ENDPOINT }}
+          bucket: ${{ env.OBS_BUCKET }}
+          access-key: ${{ secrets.MINDCLUSTER_OBS_AK }}
+          secret-key: ${{ secrets.MINDCLUSTER_OBS_SK }}
+          key: ${{ steps.select_artifacts.outputs.keys }}
+          path: .nightly/test-bundle/artifacts/
+          enable-checkpoint: false
+          fail-on-error: true
+
+      - name: 打包测试制品
+        if: ${{ steps.select_artifacts.outputs.keys != '' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          zip -q -j -r ".nightly/test-bundle/upload/$ZIP_NAME" .nightly/test-bundle/artifacts/
+
+      - name: 上传最新测试包
+        if: ${{ steps.select_artifacts.outputs.keys != '' }}
+        uses: obs-upload
+        with:
+          endpoint: ${{ env.OBS_ENDPOINT }}
+          bucket: ${{ env.OBS_BUCKET }}
+          access-key: ${{ secrets.MINDCLUSTER_OBS_AK }}
+          secret-key: ${{ secrets.MINDCLUSTER_OBS_SK }}
+          artifact-path: .nightly/test-bundle/upload/
+          object-prefix: ${{ env.OBS_PREFIX }}/latest_zip/
+          if-no-files-found: error
+          overwrite: true
+          fail-on-error: true
+
+      - name: 输出测试包地址
+        if: ${{ steps.select_artifacts.outputs.keys != '' }}
+        shell: bash
+        run: printf 'obs://%s/%s/latest_zip/%s\n' "$OBS_BUCKET" "$OBS_PREFIX" "$ZIP_NAME"
