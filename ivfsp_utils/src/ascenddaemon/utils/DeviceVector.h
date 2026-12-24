@@ -16,7 +16,6 @@
  * -------------------------------------------------------------------------
  */
 
-
 #ifndef ASCEND_DEVICEVECTOR_INCLUDED
 #define ASCEND_DEVICEVECTOR_INCLUDED
 
@@ -63,8 +62,7 @@ struct ExpandPolicySlim {
     }
 };
 
-template<typename T, typename P = ExpandPolicy>
-class DeviceVector {
+template <typename T, typename P = ExpandPolicy> class DeviceVector {
 public:
     DeviceVector(MemorySpace space = MemorySpace::DEVICE);
 
@@ -72,28 +70,19 @@ public:
 
     void clear();
 
-    inline size_t size() const
-    {
-        return num;
-    }
+    inline size_t size() const { return num; }
 
-    inline size_t capacity() const
-    {
-        return vecCapacity;
-    }
+    inline size_t capacity() const { return vecCapacity; }
 
-    inline T* data() const
-    {
-        return dataPtr;
-    }
+    inline T *data() const { return dataPtr; }
 
-    inline T& operator[](size_t pos);
+    inline T &operator[](size_t pos);
 
-    inline const T& operator[](size_t pos) const;
+    inline const T &operator[](size_t pos) const;
 
     std::vector<T> copyToStlVector() const;
 
-    void append(const T* d, size_t n, bool reserveExact = false);
+    void append(const T *d, size_t n, bool reserveExact = false);
 
     void resize(size_t newSize, bool reserveExact = false);
 
@@ -105,13 +94,13 @@ private:
     void realloc(size_t newCapacity);
 
 private:
-    T* dataPtr;
+    T *dataPtr;
     size_t num;
     size_t vecCapacity;
     MemorySpace space;
     P expendPolicy;
 };
-}  // namespace ascendSearch
+} // namespace ascendSearch
 #include <ascenddaemon/utils/DeviceVectorInl.h>
 
-#endif  // ASCEND_DEVICEVECTOR_H
+#endif // ASCEND_DEVICEVECTOR_H

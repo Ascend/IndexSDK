@@ -16,7 +16,6 @@
  * -------------------------------------------------------------------------
  */
 
-
 #ifndef VSTAR_COMPUTE_L2_TILING_H
 #define VSTAR_COMPUTE_L2_TILING_H
 
@@ -25,29 +24,29 @@
 
 namespace optiling {
 BEGIN_TILING_DATA_DEF(VstarComputeL2TilingData)
-    TILING_DATA_FIELD_DEF(uint32_t, subDim1);
-    TILING_DATA_FIELD_DEF(uint32_t, subDim2);
-    TILING_DATA_FIELD_DEF(uint32_t, nlist1);
-    TILING_DATA_FIELD_DEF(uint32_t, nlist2);
-    TILING_DATA_FIELD_DEF(uint32_t, nprobe1);
-    TILING_DATA_FIELD_DEF(uint32_t, n);
-    TILING_DATA_FIELD_DEF(uint32_t, formerNum);
-    TILING_DATA_FIELD_DEF(uint32_t, probePerBlockFormer);
-    TILING_DATA_FIELD_DEF(uint32_t, probePerBlockLatter);
-    TILING_DATA_FIELD_DEF(uint32_t, queryCodeAlignSize);
-    TILING_DATA_FIELD_DEF(uint32_t, queryCodeUsefulByteSizePerProbe);
-    TILING_DATA_FIELD_DEF(uint32_t, queryCodeFormerUsefulByteSize);
-    TILING_DATA_FIELD_DEF(uint32_t, queryCodeLatterUsefulByteSize);
-    TILING_DATA_FIELD_DEF(uint32_t, moveTimesL1PerProbe);
-    TILING_DATA_FIELD_DEF(uint32_t, tailSizeL1PerProbe);
-    TILING_DATA_FIELD_DEF(uint32_t, moveTimesL0BPerBlockTail);
-    TILING_DATA_FIELD_DEF(uint32_t, remainSizeL0BPerBlock);
-    TILING_DATA_FIELD_DEF(uint32_t, sizeCodeBookL1BBuffer);
-    TILING_DATA_FIELD_DEF(uint32_t, sizeCodeBookL0BBuffer);
-    TILING_DATA_FIELD_DEF(uint32_t, cubeAlign);
+TILING_DATA_FIELD_DEF(uint32_t, subDim1);
+TILING_DATA_FIELD_DEF(uint32_t, subDim2);
+TILING_DATA_FIELD_DEF(uint32_t, nlist1);
+TILING_DATA_FIELD_DEF(uint32_t, nlist2);
+TILING_DATA_FIELD_DEF(uint32_t, nprobe1);
+TILING_DATA_FIELD_DEF(uint32_t, n);
+TILING_DATA_FIELD_DEF(uint32_t, formerNum);
+TILING_DATA_FIELD_DEF(uint32_t, probePerBlockFormer);
+TILING_DATA_FIELD_DEF(uint32_t, probePerBlockLatter);
+TILING_DATA_FIELD_DEF(uint32_t, queryCodeAlignSize);
+TILING_DATA_FIELD_DEF(uint32_t, queryCodeUsefulByteSizePerProbe);
+TILING_DATA_FIELD_DEF(uint32_t, queryCodeFormerUsefulByteSize);
+TILING_DATA_FIELD_DEF(uint32_t, queryCodeLatterUsefulByteSize);
+TILING_DATA_FIELD_DEF(uint32_t, moveTimesL1PerProbe);
+TILING_DATA_FIELD_DEF(uint32_t, tailSizeL1PerProbe);
+TILING_DATA_FIELD_DEF(uint32_t, moveTimesL0BPerBlockTail);
+TILING_DATA_FIELD_DEF(uint32_t, remainSizeL0BPerBlock);
+TILING_DATA_FIELD_DEF(uint32_t, sizeCodeBookL1BBuffer);
+TILING_DATA_FIELD_DEF(uint32_t, sizeCodeBookL0BBuffer);
+TILING_DATA_FIELD_DEF(uint32_t, cubeAlign);
 END_TILING_DATA_DEF;
 
 REGISTER_TILING_DATA_CLASS(VstarComputeL2, VstarComputeL2TilingData)
-}
+} // namespace optiling
 
 #endif

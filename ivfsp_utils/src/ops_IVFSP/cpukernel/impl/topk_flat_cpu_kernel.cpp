@@ -10,7 +10,6 @@
  * See the Mulan PSL v2 for more details.
  */
 
-
 #include "topk_flat_cpu_kernel.h"
 
 #include <algorithm>
@@ -25,7 +24,7 @@
 namespace {
 const char *TOPK_FLAT = "TopkFlat";
 const uint32_t THREAD_CNT = 6;
-}
+} // namespace
 
 namespace aicpu {
 uint32_t TopkFlatCpuKernel::Compute(CpuKernelContext &ctx)
@@ -110,16 +109,16 @@ uint32_t TopkFlatCpuKernel::GetInOutAndCheck(const CpuKernelContext &ctx, Inputs
     KERNEL_CHECK_NULLPTR(outputs.outdists, KERNEL_STATUS_PARAM_INVALID, "Get output[0], name[outdists] failed");
     KERNEL_CHECK_NULLPTR(outputs.outlabels, KERNEL_STATUS_PARAM_INVALID, "Get output[1], name[outlabels] failed");
 
-    KERNEL_LOG_INFO("Shape of input[0][indists] is %s",
-        ShapeToString(inputs.indists->GetTensorShape()->GetDimSizes()).c_str());
-    KERNEL_LOG_INFO("Shape of input[1][vmdists] is %s",
-        ShapeToString(inputs.vmdists->GetTensorShape()->GetDimSizes()).c_str());
-    KERNEL_LOG_INFO("Shape of input[2][size] is %s",
-        ShapeToString(inputs.size->GetTensorShape()->GetDimSizes()).c_str());
-    KERNEL_LOG_INFO("Shape of input[3][opflag] is %s",
-        ShapeToString(inputs.opflag->GetTensorShape()->GetDimSizes()).c_str());
-    KERNEL_LOG_INFO("Shape of input[4][attr] is %s",
-        ShapeToString(inputs.attr->GetTensorShape()->GetDimSizes()).c_str());
+    KERNEL_LOG_INFO(
+        "Shape of input[0][indists] is %s", ShapeToString(inputs.indists->GetTensorShape()->GetDimSizes()).c_str());
+    KERNEL_LOG_INFO(
+        "Shape of input[1][vmdists] is %s", ShapeToString(inputs.vmdists->GetTensorShape()->GetDimSizes()).c_str());
+    KERNEL_LOG_INFO(
+        "Shape of input[2][size] is %s", ShapeToString(inputs.size->GetTensorShape()->GetDimSizes()).c_str());
+    KERNEL_LOG_INFO(
+        "Shape of input[3][opflag] is %s", ShapeToString(inputs.opflag->GetTensorShape()->GetDimSizes()).c_str());
+    KERNEL_LOG_INFO(
+        "Shape of input[4][attr] is %s", ShapeToString(inputs.attr->GetTensorShape()->GetDimSizes()).c_str());
 
     return KERNEL_STATUS_OK;
 }
@@ -134,16 +133,16 @@ uint32_t TopkFlatCpuKernel::CheckInputShapes(const Inputs &inputs)
     auto shapeOpflag = inputs.opflag->GetTensorShape();
     auto shapeAttr = inputs.attr->GetTensorShape();
 
-    KERNEL_CHECK_TRUE(shapeIndists->GetDims() == INPUT_NUM3, KERNEL_STATUS_PARAM_INVALID,
-        "Dims of input[0][indists] must be 3");
-    KERNEL_CHECK_TRUE(shapeVmdists->GetDims() == INPUT_NUM3, KERNEL_STATUS_PARAM_INVALID,
-        "Dims of input[0][vmdists] must be 3");
-    KERNEL_CHECK_TRUE(shapeSize->GetDims() == INPUT_NUM3, KERNEL_STATUS_PARAM_INVALID,
-        "Dims of input[0][size] must be 3");
-    KERNEL_CHECK_TRUE(shapeOpflag->GetDims() == INPUT_NUM3, KERNEL_STATUS_PARAM_INVALID,
-        "Dims of input[0][opflag] must be 3");
-    KERNEL_CHECK_TRUE(shapeAttr->GetDims() == INPUT_NUM1, KERNEL_STATUS_PARAM_INVALID,
-        "Dims of input[0][attr] must be 1");
+    KERNEL_CHECK_TRUE(
+        shapeIndists->GetDims() == INPUT_NUM3, KERNEL_STATUS_PARAM_INVALID, "Dims of input[0][indists] must be 3");
+    KERNEL_CHECK_TRUE(
+        shapeVmdists->GetDims() == INPUT_NUM3, KERNEL_STATUS_PARAM_INVALID, "Dims of input[0][vmdists] must be 3");
+    KERNEL_CHECK_TRUE(
+        shapeSize->GetDims() == INPUT_NUM3, KERNEL_STATUS_PARAM_INVALID, "Dims of input[0][size] must be 3");
+    KERNEL_CHECK_TRUE(
+        shapeOpflag->GetDims() == INPUT_NUM3, KERNEL_STATUS_PARAM_INVALID, "Dims of input[0][opflag] must be 3");
+    KERNEL_CHECK_TRUE(
+        shapeAttr->GetDims() == INPUT_NUM1, KERNEL_STATUS_PARAM_INVALID, "Dims of input[0][attr] must be 1");
 
     auto nq0 = shapeIndists->GetDimSize(INPUT_NUM1);
     auto nq1 = shapeVmdists->GetDimSize(INPUT_NUM1);
@@ -221,8 +220,7 @@ void TopkFlatCpuKernel::DoCompute(size_t start, size_t end, const Inputs &inputs
     }
 }
 
-template<typename T>
-void TopkFlatCpuKernel::InitTopkHeap(Outputs &outputs) const
+template <typename T> void TopkFlatCpuKernel::InitTopkHeap(Outputs &outputs) const
 {
     uint16_t *outdists = static_cast<uint16_t *>(outputs.outdists->GetData());
     T *outlabels = static_cast<T *>(outputs.outlabels->GetData());

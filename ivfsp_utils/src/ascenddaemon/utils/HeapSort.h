@@ -16,7 +16,6 @@
  * -------------------------------------------------------------------------
  */
 
- 
 #ifndef HEAP_SORT_INCLUDED
 #define HEAP_SORT_INCLUDED
 
@@ -24,83 +23,82 @@
 #include <ascenddaemon/utils/AscendTensor.h>
 
 namespace ascendSearch {
-    using idx_t = uint64_t;
+using idx_t = uint64_t;
 
-    template<typename D, typename I, typename __Compare>
-    void pushHeap(const size_t size, D* heapDist, I* heapId,
-                  const D pushDist, const I pushId, __Compare compare)
-    {
-        size_t i = 1;
-        size_t leftChild;
-        size_t rightChild;
+template <typename D, typename I, typename __Compare>
+void pushHeap(const size_t size, D *heapDist, I *heapId, const D pushDist, const I pushId, __Compare compare)
+{
+    size_t i = 1;
+    size_t leftChild;
+    size_t rightChild;
 
-        heapDist--;
-        heapId--;
-        while (1) {
-            leftChild = i << 1;
-            rightChild = leftChild + 1;
-            if (leftChild > size) {
+    heapDist--;
+    heapId--;
+    while (1) {
+        leftChild = i << 1;
+        rightChild = leftChild + 1;
+        if (leftChild > size) {
+            break;
+        }
+
+        if (rightChild == (size + 1) || compare(heapDist[leftChild], heapDist[rightChild])) {
+            if (compare(pushDist, heapDist[leftChild])) {
                 break;
             }
 
-            if (rightChild == (size + 1) || compare(heapDist[leftChild], heapDist[rightChild])) {
-                if (compare(pushDist, heapDist[leftChild])) {
-                    break;
-                }
-
-                heapDist[i] = heapDist[leftChild];
-                heapId[i] = heapId[leftChild];
-                i = leftChild;
-            } else {
-                if (compare(pushDist, heapDist[rightChild])) {
-                    break;
-                }
-
-                heapId[i] = heapId[rightChild];
-                heapDist[i] = heapDist[rightChild];
-                i = rightChild;
-            }
-        }
-
-        heapId[i] = pushId;
-        heapDist[i] = pushDist;
-    }
-
-    template<typename DP, typename __Compare, typename IDX>
-    void popHeap(size_t k, DP heapDist, IDX* heapId, __Compare compare)
-    {
-        heapDist--; /* Use 1-based indexing for easier node->child translation */
-        heapId--;
-        auto val = heapDist[k];
-        size_t i = 1;
-        size_t leftChild;
-        size_t rightChild;
-        while (1) {
-            leftChild = i << 1;
-            rightChild = leftChild + 1;
-            if (leftChild > k) {
+            heapDist[i] = heapDist[leftChild];
+            heapId[i] = heapId[leftChild];
+            i = leftChild;
+        } else {
+            if (compare(pushDist, heapDist[rightChild])) {
                 break;
             }
 
-            if (rightChild == k + 1 || compare(heapDist[leftChild], heapDist[rightChild])) {
-                if (compare(val, heapDist[leftChild])) {
-                    break;
-                }
-                heapDist[i] = heapDist[leftChild];
-                heapId[i] = heapId[leftChild];
-                i = leftChild;
-            } else {
-                if (compare(val, heapDist[rightChild])) {
-                    break;
-                }
-                heapId[i] = heapId[rightChild];
-                heapDist[i] = heapDist[rightChild];
-                i = rightChild;
-            }
+            heapId[i] = heapId[rightChild];
+            heapDist[i] = heapDist[rightChild];
+            i = rightChild;
         }
-        heapId[i] = heapId[k];
-        heapDist[i] = heapDist[k];
     }
-}  // namespace ascendSearch
+
+    heapId[i] = pushId;
+    heapDist[i] = pushDist;
+}
+
+template <typename DP, typename __Compare, typename IDX>
+void popHeap(size_t k, DP heapDist, IDX *heapId, __Compare compare)
+{
+    heapDist--; /* Use 1-based indexing for easier node->child translation */
+    heapId--;
+    auto val = heapDist[k];
+    size_t i = 1;
+    size_t leftChild;
+    size_t rightChild;
+    while (1) {
+        leftChild = i << 1;
+        rightChild = leftChild + 1;
+        if (leftChild > k) {
+            break;
+        }
+
+        if (rightChild == k + 1 || compare(heapDist[leftChild], heapDist[rightChild])) {
+            if (compare(val, heapDist[leftChild])) {
+                break;
+            }
+            heapDist[i] = heapDist[leftChild];
+            heapId[i] = heapId[leftChild];
+            i = leftChild;
+        } else {
+            if (compare(val, heapDist[rightChild])) {
+                break;
+            }
+            heapId[i] = heapId[rightChild];
+            heapDist[i] = heapDist[rightChild];
+            i = rightChild;
+        }
+    }
+    heapId[i] = heapId[k];
+    heapDist[i] = heapDist[k];
+}
+} // namespace ascendSearch
 
 #endif

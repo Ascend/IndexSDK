@@ -16,7 +16,6 @@
  * -------------------------------------------------------------------------
  */
 
-
 #ifndef ASCEND_AUXINDEXSTRUCTURES_INCLUDED
 #define ASCEND_AUXINDEXSTRUCTURES_INCLUDED
 
@@ -30,9 +29,7 @@ namespace ascendSearch {
 struct IDSelector {
     using idx_t = Index::idx_t;
     virtual bool is_member(idx_t id) const = 0;
-    virtual ~IDSelector()
-    {
-    }
+    virtual ~IDSelector() {}
 };
 
 /// remove ids between [imin, imax).
@@ -42,9 +39,7 @@ struct IDSelectorRange : IDSelector {
 
     IDSelectorRange(idx_t imin, idx_t imax);
     bool is_member(idx_t id) const override;
-    ~IDSelectorRange() override
-    {
-    }
+    ~IDSelectorRange() override {}
 };
 
 /** Remove ids from a set. Repetitions of ids in the indices set  passed to the
@@ -62,9 +57,7 @@ struct IDSelectorBatch : IDSelector {
 
     IDSelectorBatch(size_t n, const idx_t *indices);
     bool is_member(idx_t i) const override;
-    ~IDSelectorBatch() override
-    {
-    }
+    ~IDSelectorBatch() override {}
 };
-}  // namespace ascendSearch
-#endif  // ASCEND_AUXINDEXSTRUCTURES_INCLUDED
+} // namespace ascendSearch
+#endif // ASCEND_AUXINDEXSTRUCTURES_INCLUDED

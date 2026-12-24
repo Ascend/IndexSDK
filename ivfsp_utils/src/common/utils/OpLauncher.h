@@ -16,7 +16,6 @@
  * -------------------------------------------------------------------------
  */
 
-
 #ifndef ASCEND_OP_LAUNCHER_H
 #define ASCEND_OP_LAUNCHER_H
 
@@ -29,7 +28,7 @@
 
 namespace ascendSearch {
 
-template<typename T, int D, aclDataType TA, bool IsInputDesc = true>
+template <typename T, int D, aclDataType TA, bool IsInputDesc = true>
 void AddDesc(AscendOpDesc &desc, AscendTensor<T, D> &tensor)
 {
     std::vector<int64_t> shape;
@@ -43,11 +42,9 @@ void AddDesc(AscendOpDesc &desc, AscendTensor<T, D> &tensor)
     }
 }
 
-template<typename TI1, int DI1, aclDataType TAI1,
-         typename TO1, int DO1, aclDataType TAO1>
-void LaunchOpOneInOneOut(const std::string &opName, aclrtStream stream,
-                         AscendTensor<TI1, DI1> &in1,
-                         AscendTensor<TO1, DO1> &out1)
+template <typename TI1, int DI1, aclDataType TAI1, typename TO1, int DO1, aclDataType TAO1>
+void LaunchOpOneInOneOut(
+    const std::string &opName, aclrtStream stream, AscendTensor<TI1, DI1> &in1, AscendTensor<TO1, DO1> &out1)
 {
     AscendOpDesc desc(opName);
     AddDesc<TI1, DI1, TAI1>(desc, in1);
@@ -68,13 +65,10 @@ void LaunchOpOneInOneOut(const std::string &opName, aclrtStream stream,
     op->exec(*distOpInput, *distOpOutput, stream);
 }
 
-template<typename TI1, int DI1, aclDataType TAI1,
-         typename TI2, int DI2, aclDataType TAI2,
-         typename TO1, int DO1, aclDataType TAO1>
-void LaunchOpTwoInOneOut(const std::string &opName, aclrtStream stream,
-                         AscendTensor<TI1, DI1> &in1,
-                         AscendTensor<TI2, DI2> &in2,
-                         AscendTensor<TO1, DO1> &out1)
+template <typename TI1, int DI1, aclDataType TAI1, typename TI2, int DI2, aclDataType TAI2, typename TO1, int DO1,
+    aclDataType TAO1>
+void LaunchOpTwoInOneOut(const std::string &opName, aclrtStream stream, AscendTensor<TI1, DI1> &in1,
+    AscendTensor<TI2, DI2> &in2, AscendTensor<TO1, DO1> &out1)
 {
     AscendOpDesc desc(opName);
     AddDesc<TI1, DI1, TAI1>(desc, in1);
@@ -96,6 +90,6 @@ void LaunchOpTwoInOneOut(const std::string &opName, aclrtStream stream,
     distOpOutput->emplace_back(aclCreateDataBuffer(out1.data(), out1.getSizeInBytes()));
     op->exec(*distOpInput, *distOpOutput, stream);
 }
-}
+} // namespace ascendSearch
 
 #endif // ASCEND_OP_LAUNCHER_H

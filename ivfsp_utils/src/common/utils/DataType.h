@@ -16,7 +16,6 @@
  * -------------------------------------------------------------------------
  */
 
-
 #ifndef ASCEND_DATA_TYPE_H
 #define ASCEND_DATA_TYPE_H
 
@@ -24,40 +23,13 @@
 
 namespace faiss {
 namespace ascendSearch {
-enum Type {
-    UNDEFINED = -1,
-    FLOAT,
-    FLOAT16,
-    INT8,
-    INT32,
-    UINT8,
-    UINT16,
-    UINT32,
-    INT64,
-    UINT64,
-    DOUBLE,
-    BOOL,
-    STRING
-};
+enum Type { UNDEFINED = -1, FLOAT, FLOAT16, INT8, INT32, UINT8, UINT16, UINT32, INT64, UINT64, DOUBLE, BOOL, STRING };
 
-static std::unordered_map<int, int> TypeSize {
-    {Type::FLOAT, 4},
-    {Type::FLOAT16, 2},
-    {Type::INT8, 1},
-    {Type::INT32, 4},
-    {Type::UINT8, 1},
-    {Type::UINT16, 2},
-    {Type::UINT32, 4},
-    {Type::INT64, 8},
-    {Type::UINT64, 8},
-    {Type::DOUBLE, 8},
-    {Type::BOOL, 1}
-    };
+static std::unordered_map<int, int> TypeSize{ { Type::FLOAT, 4 }, { Type::FLOAT16, 2 }, { Type::INT8, 1 },
+    { Type::INT32, 4 }, { Type::UINT8, 1 }, { Type::UINT16, 2 }, { Type::UINT32, 4 }, { Type::INT64, 8 },
+    { Type::UINT64, 8 }, { Type::DOUBLE, 8 }, { Type::BOOL, 1 } };
 
-inline int getTypeSize(int type)
-{
-    return TypeSize[type];
-}
+inline int getTypeSize(int type) { return TypeSize[type]; }
 } // namespace ascendSearch
 } // namespace faiss
 

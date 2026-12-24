@@ -16,25 +16,24 @@
  * -------------------------------------------------------------------------
  */
 
-
 #ifndef VSTAR_COMPUTE_L1_TILING_H
 #define VSTAR_COMPUTE_L1_TILING_H
 #include "register/tilingdata_base.h"
 
 namespace optiling {
 BEGIN_TILING_DATA_DEF(VstarComputeL1TilingData)
-    TILING_DATA_FIELD_DEF(uint32_t, dim);               // 数据维度
-    TILING_DATA_FIELD_DEF(uint32_t, subSpaceDim);       // 子空间维度
-    TILING_DATA_FIELD_DEF(uint32_t, nlist);             // 总的粗桶个数, 限制nlist%16==0
-    TILING_DATA_FIELD_DEF(uint32_t, blockSize);         // 单个block计算的粗桶个数
-    TILING_DATA_FIELD_DEF(uint32_t, nq);
-    TILING_DATA_FIELD_DEF(uint32_t, cbTileSizeL1);      // 要求能被subSpaceDim整除
-    TILING_DATA_FIELD_DEF(uint32_t, cbTileSizeB2);      // 要求能被16整除
-    TILING_DATA_FIELD_DEF(uint32_t, cbLoopsL1);      // 要求能被16整除
-    TILING_DATA_FIELD_DEF(uint32_t, cbLoopsB2);      // 要求能被16整除
+TILING_DATA_FIELD_DEF(uint32_t, dim);         // 数据维度
+TILING_DATA_FIELD_DEF(uint32_t, subSpaceDim); // 子空间维度
+TILING_DATA_FIELD_DEF(uint32_t, nlist);       // 总的粗桶个数, 限制nlist%16==0
+TILING_DATA_FIELD_DEF(uint32_t, blockSize);   // 单个block计算的粗桶个数
+TILING_DATA_FIELD_DEF(uint32_t, nq);
+TILING_DATA_FIELD_DEF(uint32_t, cbTileSizeL1); // 要求能被subSpaceDim整除
+TILING_DATA_FIELD_DEF(uint32_t, cbTileSizeB2); // 要求能被16整除
+TILING_DATA_FIELD_DEF(uint32_t, cbLoopsL1);    // 要求能被16整除
+TILING_DATA_FIELD_DEF(uint32_t, cbLoopsB2);    // 要求能被16整除
 END_TILING_DATA_DEF;
 
 REGISTER_TILING_DATA_CLASS(VstarComputeL1, VstarComputeL1TilingData)
-}
+} // namespace optiling
 
 #endif

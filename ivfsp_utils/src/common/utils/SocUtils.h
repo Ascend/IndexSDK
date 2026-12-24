@@ -16,7 +16,6 @@
  * -------------------------------------------------------------------------
  */
 
-
 #ifndef FEATURERETRIEVAL_SOCUTILS_H
 #define FEATURERETRIEVAL_SOCUTILS_H
 
@@ -36,17 +35,17 @@ constexpr int MAX_DEV_LENGTH = 1024;
 constexpr int MAX_DAVINCI_LENGTH = 17;
 
 class SocUtils {
-enum SocType {
-    SOC_310 = 0,
-    SOC_310P,
-    SOC_910,
-    SOC_INVALID,
-};
+    enum SocType {
+        SOC_310 = 0,
+        SOC_310P,
+        SOC_910,
+        SOC_INVALID,
+    };
 
-const std::string socName310 = "Ascend310";
-const std::string socName710 = "Ascend710";
-const std::string socName310P = "Ascend310P";
-const std::string socName910 = "Ascend910";
+    const std::string socName310 = "Ascend310";
+    const std::string socName710 = "Ascend710";
+    const std::string socName310P = "Ascend310P";
+    const std::string socName910 = "Ascend910";
 
 public:
     SocUtils()
@@ -90,20 +89,11 @@ public:
         return socUtils;
     }
 
-    int GetCoreNum() const
-    {
-        return coreNum;
-    }
+    int GetCoreNum() const { return coreNum; }
 
-    bool IsAscend310P() const
-    {
-        return socType == SOC_310P;
-    }
+    bool IsAscend310P() const { return socType == SOC_310P; }
 
-    bool IsAscend310() const
-    {
-        return socType == SOC_310;
-    }
+    bool IsAscend310() const { return socType == SOC_310; }
 
     int GetExtremeListSize() const
     {
@@ -141,10 +131,7 @@ public:
         return IsAscend310() ? 8 : 16;
     }
 
-    uint32_t GetDeviceCount() const
-    {
-        return deviceCount;
-    }
+    uint32_t GetDeviceCount() const { return deviceCount; }
 
 private:
     void Init()
@@ -155,7 +142,7 @@ private:
         auto socName = aclrtGetSocName();
         if (socName == nullptr) {
             APP_LOG_ERROR("aclrtGetSocName() return nullptr. please check your environment "
-                "variables and compilation options to make sure you use the correct ACL library.");
+                          "variables and compilation options to make sure you use the correct ACL library.");
             return;
         }
         const std::string name(socName);
@@ -178,8 +165,8 @@ private:
             APP_LOG_ERROR("Fail to get device count ret: %d", ret);
         }
 
-        APP_LOG_INFO("Finish initing SocUtils, soc type: %u, core num: %d, device count %u",
-            socType, coreNum, deviceCount);
+        APP_LOG_INFO(
+            "Finish initing SocUtils, soc type: %u, core num: %d, device count %u", socType, coreNum, deviceCount);
     }
 
     void Finalize() const
@@ -189,7 +176,7 @@ private:
         const size_t envLen = 1;
         char *finalizeEnv = std::getenv("MX_INDEX_FINALIZE");
         bool validEnv = ((finalizeEnv != nullptr) && (std::strlen(finalizeEnv) == envLen) &&
-            ((finalizeEnv[0] == setOff) || (finalizeEnv[0] == setOn)));
+                         ((finalizeEnv[0] == setOff) || (finalizeEnv[0] == setOn)));
         if (!validEnv) {
             if (repeatInitFlag) {
                 APP_LOG_DEBUG("do not aclFinalize ------------- \n");
@@ -210,7 +197,7 @@ private:
     bool hasDev = false;
     bool repeatInitFlag = false;
 };
-}
-}
+} // namespace ascendSearch
+} // namespace faiss
 
 #endif // FEATURERETRIEVAL_SOCUTILS_H

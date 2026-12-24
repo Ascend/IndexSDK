@@ -16,7 +16,6 @@
  * -------------------------------------------------------------------------
  */
 
-
 #ifndef GE_OP_DISTANCECOMPUTE_QC_H
 #define GE_OP_DISTANCECOMPUTE_QC_H
 

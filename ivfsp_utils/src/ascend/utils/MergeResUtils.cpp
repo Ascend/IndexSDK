@@ -10,7 +10,6 @@
  * See the Mulan PSL v2 for more details.
  */
 
-
 #include <algorithm>
 #include <unordered_map>
 
@@ -22,20 +21,14 @@ namespace ascendSearch {
 std::function<bool(float, float)> GetCompareFunc(faiss::MetricType metricType)
 {
     switch (metricType) {
-        case faiss::METRIC_L2:
-            std::less<float> lessComp;
-            return lessComp;
-        case faiss::METRIC_INNER_PRODUCT:
-            std::greater<float> greaterComp;
-            return greaterComp;
-        default:
-            FAISS_THROW_MSG("Unsupported metric type");
-            break;
+        case faiss::METRIC_L2: std::less<float> lessComp; return lessComp;
+        case faiss::METRIC_INNER_PRODUCT: std::greater<float> greaterComp; return greaterComp;
+        default: FAISS_THROW_MSG("Unsupported metric type"); break;
     }
 }
 
-void MergeDeviceResult(std::vector<float>& dist, std::vector<ascend_idx_t>& label, int n, int k,
-    float* distances, idx_t* labels, size_t deviceCnt, faiss::MetricType metricType)
+void MergeDeviceResult(std::vector<float> &dist, std::vector<ascend_idx_t> &label, int n, int k, float *distances,
+    idx_t *labels, size_t deviceCnt, faiss::MetricType metricType)
 {
     auto compFunc = GetCompareFunc(metricType);
 
@@ -67,11 +60,11 @@ void MergeDeviceResult(std::vector<float>& dist, std::vector<ascend_idx_t>& labe
     }
 }
 
-void MergeIndexResult(std::vector<std::vector<float>>& dist, std::vector<std::vector<idx_t>>& label,
-    int n, int k, float* distances, idx_t* labels, size_t indexCnt, faiss::MetricType metricType)
+void MergeIndexResult(std::vector<std::vector<float>> &dist, std::vector<std::vector<idx_t>> &label, int n, int k,
+    float *distances, idx_t *labels, size_t indexCnt, faiss::MetricType metricType)
 {
     auto compFunc = GetCompareFunc(metricType);
-    
+
 #pragma omp parallel for if (n > 100)
     for (int i = 0; i < n; i++) {
         int num = 0;
@@ -97,5 +90,5 @@ void MergeIndexResult(std::vector<std::vector<float>>& dist, std::vector<std::ve
         }
     }
 }
-}
-}
+} // namespace ascendSearch
+} // namespace faiss

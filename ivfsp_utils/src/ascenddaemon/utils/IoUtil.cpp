@@ -10,13 +10,12 @@
  * See the Mulan PSL v2 for more details.
  */
 
-
 #include "ascenddaemon/utils/IoUtil.h"
 
 namespace ascendSearch {
 
 namespace {
-const auto MAX_DATAFILE_SIZE = 56L * 1024L * 1024L * 1024L;  // needs adjustment?
+const auto MAX_DATAFILE_SIZE = 56L * 1024L * 1024L * 1024L; // needs adjustment?
 }
 
 void initializeFileDescription(int &fd, const std::string &fname)
@@ -25,7 +24,9 @@ void initializeFileDescription(int &fd, const std::string &fname)
     // 系统调用方式
     struct stat st;
     // 路径长度校验; 255 is Linux Limit
-    if (fname.length() > 255) { ASCEND_THROW_MSG("Path too long!\n"); }
+    if (fname.length() > 255) {
+        ASCEND_THROW_MSG("Path too long!\n");
+    }
     // 路径编码校验
     for (uint32_t j = 0; j < fname.length(); j++) {
         if (!isValidCode(fname[j]) && !isInWhiteList(fname[j])) {
@@ -34,11 +35,13 @@ void initializeFileDescription(int &fd, const std::string &fname)
     }
     // 判断是否为绝对路径，如果不是，获取绝对路径，最后存在realPath中
     if (fname[0] != '/' && !(fname.length() > 1 && fname[0] == '~' && fname[1] == '/')) {
-        char buffer [PATH_MAX];
+        char buffer[PATH_MAX];
         if (getcwd(buffer, sizeof(buffer)) != nullptr) {
             std::string absPath = buffer;
             realPath = absPath + "/" + fname;
-        } else { ASCEND_THROW_MSG("Failed to retrieve absolute path!\n"); }
+        } else {
+            ASCEND_THROW_MSG("Failed to retrieve absolute path!\n");
+        }
     }
 
     if (lstat(realPath.c_str(), &st) == 0) { // 文件路径已经存在
@@ -96,14 +99,14 @@ void parentDirCheckAndRemove(const std::string &realPath, int &fd, bool removeDi
     int lastPos = static_cast<int>(realPath.rfind('/'));
     std::string realPathParent = realPath.substr(0, lastPos);
     if ((lstat(realPathParent.c_str(), &stTmp) == 0) && S_ISDIR(stTmp.st_mode)) { // 如果父目录存在
-        if (checkLinkRec(realPathParent)) { // 校验父目录软连接
+        if (checkLinkRec(realPathParent)) {                                       // 校验父目录软连接
             closeFileDescription(fd);
             if (removeDir) { // 如果文件已经通过文件句柄被创造，移除
                 remove(realPath.c_str());
             }
             ASCEND_THROW_MSG("parent dir has symbolic link or does not exist!");
         }
-    } else {  // 如果父目录不存在
+    } else { // 如果父目录不存在
         closeFileDescription(fd);
         if (removeDir) {
             remove(realPath.c_str());
@@ -112,15 +115,9 @@ void parentDirCheckAndRemove(const std::string &realPath, int &fd, bool removeDi
     }
 }
 
-FSPIOWriter::FSPIOWriter(const std::string &fname) : name(fname)
-{
-    initializeFileDescription(fd, name);
-}
+FSPIOWriter::FSPIOWriter(const std::string &fname) : name(fname) { initializeFileDescription(fd, name); }
 
-FSPIOWriter::~FSPIOWriter()
-{
-    closeFileDescription(fd);
-}
+FSPIOWriter::~FSPIOWriter() { closeFileDescription(fd); }
 
 FSPIOReader::FSPIOReader(const std::string &fname) : name(fname)
 {
@@ -136,9 +133,6 @@ size_t FSPIOReader::GetFileSize() const
     return statbuf.st_size;
 }
 
-FSPIOReader::~FSPIOReader()
-{
-    closeFileDescription(fd);
-}
+FSPIOReader::~FSPIOReader() { closeFileDescription(fd); }
 
-}
+} // namespace ascendSearch

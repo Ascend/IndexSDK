@@ -16,7 +16,6 @@
  * -------------------------------------------------------------------------
  */
 
-
 #ifndef GE_OP_CORR_COMPUTE_H
 #define GE_OP_CORR_COMPUTE_H
 

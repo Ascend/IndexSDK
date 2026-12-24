@@ -16,7 +16,6 @@
  * -------------------------------------------------------------------------
  */
 
-
 #ifndef ASCEND_MEMORYSPACE_INCLUDED
 #define ASCEND_MEMORYSPACE_INCLUDED
 
@@ -30,13 +29,12 @@ enum class MemorySpace {
 
 void AllocMemorySpaceV(MemorySpace space, void **p, size_t sizeTmp);
 
-template<typename T>
-inline void AllocMemorySpace(MemorySpace space, T **p, size_t sizeTmp)
+template <typename T> inline void AllocMemorySpace(MemorySpace space, T **p, size_t sizeTmp)
 {
     AllocMemorySpaceV(space, reinterpret_cast<void **>(p), sizeTmp);
 }
 
 void FreeMemorySpace(MemorySpace space, void *p);
-}  // namespace ascendSearch
+} // namespace ascendSearch
 
-#endif  // ASCEND_MEMORYSPACE_H
+#endif // ASCEND_MEMORYSPACE_H

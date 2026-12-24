@@ -10,7 +10,6 @@
  * See the Mulan PSL v2 for more details.
  */
 
-
 #include "transdata_shaped_sp_cpu_kernel.h"
 
 #include <algorithm>
@@ -24,7 +23,7 @@
 #include "securec.h"
 
 namespace {
-const char* TRANSDATA_SHAPED = "TransdataShapedSp";
+const char *TRANSDATA_SHAPED = "TransdataShapedSp";
 }
 
 namespace aicpu {
@@ -48,29 +47,24 @@ uint32_t TransdataShapedSpCpuKernel::Compute(CpuKernelContext &ctx)
 
     auto computeFunc = [&](size_t start, size_t end) {
         switch (dataType) {
-            case DT_FLOAT16:
-                DoCompute<float16_t>(start, end, inputs, outputs);
-                break;
+            case DT_FLOAT16: DoCompute<float16_t>(start, end, inputs, outputs); break;
             case DT_INT8:
-            case DT_UINT8:
-                DoCompute<uint8_t>(start, end, inputs, outputs);
-                break;
-            default:
-                KERNEL_LOG_ERROR("Invalid datatype");
+            case DT_UINT8: DoCompute<uint8_t>(start, end, inputs, outputs); break;
+            default: KERNEL_LOG_ERROR("Invalid datatype");
         }
     };
 #ifdef AICPU_UTEST
     computeFunc(0, nq_);
 #else
-    uint32_t core = std::min({CpuKernelUtils::GetCPUNum(ctx), static_cast<uint32_t>(nq_)});
+    uint32_t core = std::min({ CpuKernelUtils::GetCPUNum(ctx), static_cast<uint32_t>(nq_) });
     CpuKernelUtils::ParallelFor(ctx, nq_, nq_ / core, computeFunc);
 #endif
 
     return KERNEL_STATUS_OK;
 }
 
-uint32_t TransdataShapedSpCpuKernel::GetInOutAndCheck(const CpuKernelContext &ctx,
-    Inputs &inputs, Outputs &outputs) const
+uint32_t TransdataShapedSpCpuKernel::GetInOutAndCheck(
+    const CpuKernelContext &ctx, Inputs &inputs, Outputs &outputs) const
 {
     KERNEL_LOG_INFO("TransdataShapedSpCpuKernel GetInOutAndCheck begin");
 
@@ -82,10 +76,10 @@ uint32_t TransdataShapedSpCpuKernel::GetInOutAndCheck(const CpuKernelContext &ct
     KERNEL_CHECK_NULLPTR(inputs.attrs, KERNEL_STATUS_PARAM_INVALID, "Get input[1], name[attrs] failed");
     KERNEL_CHECK_NULLPTR(outputs.outshaped, KERNEL_STATUS_PARAM_INVALID, "Get output[0], name[outshaped] failed");
 
-    KERNEL_LOG_INFO("Shape of input[0][invecs] is %s",
-        ShapeToString(inputs.invecs->GetTensorShape()->GetDimSizes()).c_str());
-    KERNEL_LOG_INFO("Shape of input[1][attrs] is %s",
-        ShapeToString(inputs.attrs->GetTensorShape()->GetDimSizes()).c_str());
+    KERNEL_LOG_INFO(
+        "Shape of input[0][invecs] is %s", ShapeToString(inputs.invecs->GetTensorShape()->GetDimSizes()).c_str());
+    KERNEL_LOG_INFO(
+        "Shape of input[1][attrs] is %s", ShapeToString(inputs.attrs->GetTensorShape()->GetDimSizes()).c_str());
     KERNEL_LOG_INFO("Shape of output[0][outshaped] is %s",
         ShapeToString(outputs.outshaped->GetTensorShape()->GetDimSizes()).c_str());
 
@@ -100,12 +94,12 @@ uint32_t TransdataShapedSpCpuKernel::CheckInOutShapes(const Inputs &inputs, cons
     auto shapeAttrs = inputs.attrs->GetTensorShape();
     auto shapeOutshaped = outputs.outshaped->GetTensorShape();
 
-    KERNEL_CHECK_TRUE(shapeInvecs->GetDims() == INPUT_NUM2,
-        KERNEL_STATUS_PARAM_INVALID, "Dims of input[0][invecs] must be 2");
-    KERNEL_CHECK_TRUE(shapeAttrs->GetDims() == INPUT_NUM1,
-                      KERNEL_STATUS_PARAM_INVALID, "Dims of input[1][attrs] must be 1");
-    KERNEL_CHECK_TRUE(shapeOutshaped->GetDims() == INPUT_NUM4,
-        KERNEL_STATUS_PARAM_INVALID, "Dims of output[0][outshaped] must be 4");
+    KERNEL_CHECK_TRUE(
+        shapeInvecs->GetDims() == INPUT_NUM2, KERNEL_STATUS_PARAM_INVALID, "Dims of input[0][invecs] must be 2");
+    KERNEL_CHECK_TRUE(
+        shapeAttrs->GetDims() == INPUT_NUM1, KERNEL_STATUS_PARAM_INVALID, "Dims of input[1][attrs] must be 1");
+    KERNEL_CHECK_TRUE(
+        shapeOutshaped->GetDims() == INPUT_NUM4, KERNEL_STATUS_PARAM_INVALID, "Dims of output[0][outshaped] must be 4");
 
     nq_ = shapeInvecs->GetDimSize(INPUT_NUM0);
     dim_ = shapeInvecs->GetDimSize(INPUT_NUM1);
@@ -115,8 +109,8 @@ uint32_t TransdataShapedSpCpuKernel::CheckInOutShapes(const Inputs &inputs, cons
     dimAlign_ = shapeOutshaped->GetDimSize(INPUT_NUM3);
 
     auto attrCount = shapeAttrs->GetDimSize(INPUT_NUM0);
-    KERNEL_CHECK_TRUE(attrCount == TRANSDATA_SHAPED_SP_ATTR_IDX_COUNT,
-        KERNEL_STATUS_PARAM_INVALID, "Num of attrs must be %d", TRANSDATA_SHAPED_SP_ATTR_IDX_COUNT);
+    KERNEL_CHECK_TRUE(attrCount == TRANSDATA_SHAPED_SP_ATTR_IDX_COUNT, KERNEL_STATUS_PARAM_INVALID,
+        "Num of attrs must be %d", TRANSDATA_SHAPED_SP_ATTR_IDX_COUNT);
 
     auto attr = static_cast<int64_t *>(inputs.attrs->GetData());
     ntotal_ = *(attr + TRANSDATA_SHAPED_SP_ATTR_NTOTAL_IDX);
@@ -124,7 +118,7 @@ uint32_t TransdataShapedSpCpuKernel::CheckInOutShapes(const Inputs &inputs, cons
     return KERNEL_STATUS_OK;
 }
 
-template<typename T>
+template <typename T>
 void TransdataShapedSpCpuKernel::DoCompute(size_t start, size_t end, const Inputs &inputs, Outputs &outputs)
 {
     KernelTensor<T> invecsTensor(inputs.invecs);
@@ -136,8 +130,8 @@ void TransdataShapedSpCpuKernel::DoCompute(size_t start, size_t end, const Input
         int64_t offset = total % nqAlign_;
         T *outshaped = outshapedTensor.GetSubTensorDim3(idx, 0, 0, 0) + offset * dimAlign_;
         for (int64_t j = 0; j < dimAlignedNum_; j++) {
-            auto err = memcpy_s(outshaped + j * dimAlign_ * nqAlign_, dimAlign_ * sizeof(T),
-                                invecs + j * dimAlign_, dimAlign_ * sizeof(T));
+            auto err = memcpy_s(outshaped + j * dimAlign_ * nqAlign_, dimAlign_ * sizeof(T), invecs + j * dimAlign_,
+                dimAlign_ * sizeof(T));
             if (err != EOK) {
                 KERNEL_LOG_ERROR("Copy data shaped error %d", err);
             }

@@ -16,7 +16,6 @@
  * -------------------------------------------------------------------------
  */
 
-
 #ifndef AICPU_TOPK_FLAT_CPU_KERNEL_H
 #define AICPU_TOPK_FLAT_CPU_KERNEL_H
 
@@ -28,18 +27,18 @@
 
 namespace aicpu {
 class TopkFlatCpuKernel : public CpuKernel {
-struct Inputs {
-    Tensor *indists = nullptr;
-    Tensor *vmdists = nullptr;
-    Tensor *size = nullptr;
-    Tensor *opflag = nullptr;
-    Tensor *attr = nullptr;
-};
+    struct Inputs {
+        Tensor *indists = nullptr;
+        Tensor *vmdists = nullptr;
+        Tensor *size = nullptr;
+        Tensor *opflag = nullptr;
+        Tensor *attr = nullptr;
+    };
 
-struct Outputs {
-    Tensor *outdists = nullptr;
-    Tensor *outlabels = nullptr;
-};
+    struct Outputs {
+        Tensor *outdists = nullptr;
+        Tensor *outlabels = nullptr;
+    };
 
 public:
     TopkFlatCpuKernel() = default;
@@ -55,22 +54,15 @@ private:
 
     void UpdateOutputsShape(Outputs &outputs);
 
-    template<typename T>
-    void InitTopkHeap(Outputs &outputs) const;
+    template <typename T> void InitTopkHeap(Outputs &outputs) const;
 
     template <typename T, typename C>
     void DoCompute(size_t start, size_t end, const Inputs &inputs, Outputs &outputs, C &&cmp);
 
     template <typename T, typename C>
-    void ComputeBlock(size_t n,
-                      int64_t blockIdx,
-                      KernelTensor<float16_t> &indistsTensor,
-                      KernelTensor<float16_t> &vmdistsTensor,
-                      KernelTensor<uint32_t> &sizeTensor,
-                      KernelTensor<float16_t> &outdistsTensor,
-                      KernelTensor<T> &outlabelsTensor,
-                      bool reorder,
-                      C &&cmp);
+    void ComputeBlock(size_t n, int64_t blockIdx, KernelTensor<float16_t> &indistsTensor,
+        KernelTensor<float16_t> &vmdistsTensor, KernelTensor<uint32_t> &sizeTensor,
+        KernelTensor<float16_t> &outdistsTensor, KernelTensor<T> &outlabelsTensor, bool reorder, C &&cmp);
 
     int64_t nq_ = 0;
     int64_t blockSize_ = 0;

@@ -23,7 +23,7 @@ fi
 readonly ARCH="$(uname -m)"
 
 readonly project_root_folder=${PWD}
-if [ -f ${project_root_folder}/../build/conf/version.yaml ]; then 
+if [ -f ${project_root_folder}/../build/conf/version.yaml ]; then
     readonly VERSION=$(sed -n 's/^version:[[:space:]]*//p' "${project_root_folder}"/../../ci/config/config.ini)
 else
     VERSION="5.0.RC2"
@@ -43,7 +43,7 @@ cmake -D FAISS_HOME=/usr/local/faiss ../
 make -j
 sed -i "1iset(CMAKE_INSTALL_PREFIX $Retrieval_PATH)" cmake_install.cmake
 make install
-ls -l 
+ls -l
 cd ../
 mkdir ${DIR_PATH} && cd ${DIR_PATH}
 mkdir include
@@ -73,7 +73,7 @@ cp ../../../Retrieval_Common/tools/ascendfaiss/tools/ivfsp_generate_model.py too
 cp ../../../Retrieval_Common/tools/ascendfaiss/tools/ivfsp_generate_pyacl_model.py tools
 
 mkdir train
-cd ../train 
+cd ../train
 
 cd ../
 cd ${DIR_PATH}

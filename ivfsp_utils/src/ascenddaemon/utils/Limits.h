@@ -16,7 +16,6 @@
  * -------------------------------------------------------------------------
  */
 
-
 #ifndef ASCEND_LIMITS_H
 #define ASCEND_LIMITS_H
 
@@ -24,12 +23,9 @@
 #include "common/AscendFp16.h"
 
 namespace ascendSearch {
-template<typename T>
-struct Limits {
-};
+template <typename T> struct Limits {};
 
-template<>
-struct Limits<float16_t> {
+template <> struct Limits<float16_t> {
     static inline float16_t getMin()
     {
         uint16_t val = 0xfbffU;
@@ -41,5 +37,5 @@ struct Limits<float16_t> {
         return *(reinterpret_cast<float16_t *>(&val));
     }
 };
-}  // namespace ascendSearch
+} // namespace ascendSearch
 #endif

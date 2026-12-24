@@ -16,7 +16,6 @@
  * -------------------------------------------------------------------------
  */
 
-
 #ifndef ASCEND_STACK_DEVICE_MEMORY_INCLUDED
 #define ASCEND_STACK_DEVICE_MEMORY_INCLUDED
 
@@ -27,7 +26,7 @@ namespace ascendSearch {
 /// Not MT Safe
 class AscendStackMemory : public AscendMemory {
 public:
-    static AscendStackMemory& getInstance()
+    static AscendStackMemory &getInstance()
     {
         static AscendStackMemory memory;
         return memory;
@@ -41,7 +40,7 @@ public:
 
     /// Manage a region of memory for a particular device, with or
     /// without ownership
-    AscendStackMemory(void* p, size_t size, bool isOwner);
+    AscendStackMemory(void *p, size_t size, bool isOwner);
 
     ~AscendStackMemory() override;
 
@@ -67,21 +66,16 @@ public:
     size_t getHighWater() const override;
 
 protected:
-    void returnAllocation(AscendMemoryReservation& m) override;
+    void returnAllocation(AscendMemoryReservation &m) override;
 
     /// Previous allocation ranges and the streams for which
     /// synchronization is required
     struct Range {
-        inline Range(char* s, char* e, aclrtStream str)
-            : start(s),
-              end(e),
-              stream(str)
-        {
-        }
+        inline Range(char *s, char *e, aclrtStream str) : start(s), end(e), stream(str) {}
 
         // References a memory range [start, end)
-        char* start;
-        char* end;
+        char *start;
+        char *end;
         aclrtStream stream;
     };
 
@@ -90,7 +84,7 @@ protected:
         explicit Stack(size_t sz);
 
         /// Constructor that references a pre-allocated region of memory
-        Stack(void* p, size_t sz, bool isOwner);
+        Stack(void *p, size_t sz, bool isOwner);
 
         ~Stack();
 
@@ -104,10 +98,10 @@ protected:
 
         /// Obtains an allocation; all allocations are guaranteed to be 8
         /// byte aligned
-        char* getAlloc(size_t sz);
+        char *getAlloc(size_t sz);
 
         /// Returns an allocation
-        void returnAlloc(char* p, size_t sz, aclrtStream stream);
+        void returnAlloc(char *p, size_t sz, aclrtStream stream);
 
         /// Returns the stack state
         std::string toString() const;
@@ -120,14 +114,14 @@ protected:
 
         /// Where our allocation begins and ends
         /// [start, end) is valid
-        char* start;
-        char* end;
+        char *start;
+        char *end;
 
         /// Total size end - start
         size_t size;
 
         /// Stack head within [start, end)
-        char* head;
+        char *head;
 
         /// List of previous last users of allocations on our stack, for
         /// possible synchronization purposes
@@ -154,7 +148,6 @@ protected:
     // refrence count for holder
     int refCount;
 };
-}  // namespace ascendSearch
+} // namespace ascendSearch
 
 #endif
-

@@ -16,7 +16,6 @@
  * -------------------------------------------------------------------------
  */
 
-
 #ifndef ASCEND_INDEX_QUANTIZER_IMPL_INCLUDED
 #define ASCEND_INDEX_QUANTIZER_IMPL_INCLUDED
 
@@ -33,6 +32,6 @@ public:
     // where the quantizer data stored
     std::shared_ptr<IndexFlat> cpuQuantizer = nullptr;
 };
-}  // namespace ascendSearch
-}  // namespace faiss
-#endif  // ASCEND_INDEX_QUANTIZER_IMPL_INCLUDED
+} // namespace ascendSearch
+} // namespace faiss
+#endif // ASCEND_INDEX_QUANTIZER_IMPL_INCLUDED

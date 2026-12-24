@@ -16,7 +16,6 @@
  * -------------------------------------------------------------------------
  */
 
-
 #ifndef ASCEND_ASCENDINDEX_IMPL_INCLUDED
 #define ASCEND_ASCENDINDEX_IMPL_INCLUDED
 
@@ -66,7 +65,7 @@ public:
 
     // AscendIndex object is NON-copyable
     AscendIndexImpl(const AscendIndexImpl &) = delete;
-    AscendIndexImpl &operator = (const AscendIndexImpl &) = delete;
+    AscendIndexImpl &operator=(const AscendIndexImpl &) = delete;
 
 protected:
     void initRpcCtx();
@@ -120,9 +119,9 @@ protected:
     virtual size_t getBaseSize(int deviceId) const;
 
     // get the vector of base, but it not suitable for IVF, should pre-alloc memory for xb(size from getBaseSize)
-    void getBase(int deviceId, char* xb) const;
+    void getBase(int deviceId, char *xb) const;
 
-    void getBasePaged(int deviceId, int n, char* codes) const;
+    void getBasePaged(int deviceId, int n, char *codes) const;
 
     // Overridden to actually perform the get base
     virtual void getBaseImpl(int deviceId, int offset, int n, char *x) const;
@@ -159,17 +158,16 @@ protected:
     // recorder assign index of each vector
     std::vector<std::vector<idx_t>> idxDeviceMap;
 
-    friend void Search(std::vector<AscendIndex *> indexes, idx_t n, const float *x, idx_t k,
-        float *distances, idx_t *labels, bool merged);
+    friend void Search(std::vector<AscendIndex *> indexes, idx_t n, const float *x, idx_t k, float *distances,
+        idx_t *labels, bool merged);
 
-    friend void SearchWithFilter(std::vector<AscendIndex *> indexes, idx_t n, const float *x, idx_t k,
-        float *distances, idx_t *labels, const void *filters, bool merged);
-    
-    friend void SearchWithFilter(std::vector<AscendIndex *> indexes, idx_t n, const float *x, idx_t k,
-        float *distances, idx_t *labels, void *filters[], bool merged);
+    friend void SearchWithFilter(std::vector<AscendIndex *> indexes, idx_t n, const float *x, idx_t k, float *distances,
+        idx_t *labels, const void *filters, bool merged);
+
+    friend void SearchWithFilter(std::vector<AscendIndex *> indexes, idx_t n, const float *x, idx_t k, float *distances,
+        idx_t *labels, void *filters[], bool merged);
     friend void SearchPostProcess(std::vector<AscendIndex *> indexes, std::vector<std::vector<float>> &dist,
-        std::vector<std::vector<ascend_idx_t>> &label, int n, int k, float *distances, idx_t *labels,
-        bool merged);
+        std::vector<std::vector<ascend_idx_t>> &label, int n, int k, float *distances, idx_t *labels, bool merged);
 };
 } // namespace ascendSearch
 } // namespace faiss

@@ -10,7 +10,6 @@
  * See the Mulan PSL v2 for more details.
  */
 
-
 #include "vec_l2sqr_sp_cpu_kernel.h"
 
 #include <algorithm>
@@ -23,9 +22,9 @@
 #include "kernel_shared_def.h"
 
 namespace {
-const char* VEC_L2SQR = "VecL2SqrSp";
+const char *VEC_L2SQR = "VecL2SqrSp";
 const uint32_t THREAD_CNT = 6;
-}
+} // namespace
 
 namespace aicpu {
 uint32_t VecL2sqrSpCpuKernel::Compute(CpuKernelContext &ctx)
@@ -62,7 +61,7 @@ uint32_t VecL2sqrSpCpuKernel::Compute(CpuKernelContext &ctx)
 #ifdef AICPU_UTEST
     computeFunc(0, nq_);
 #else
-    uint32_t core = std::min({CpuKernelUtils::GetCPUNum(ctx), static_cast<uint32_t>(nq_), THREAD_CNT});
+    uint32_t core = std::min({ CpuKernelUtils::GetCPUNum(ctx), static_cast<uint32_t>(nq_), THREAD_CNT });
     CpuKernelUtils::ParallelFor(ctx, nq_, nq_ / core, computeFunc);
 #endif
 
@@ -79,10 +78,10 @@ uint32_t VecL2sqrSpCpuKernel::GetInOutAndCheck(const CpuKernelContext &ctx, Inpu
     KERNEL_CHECK_NULLPTR(inputs.invecs, KERNEL_STATUS_PARAM_INVALID, "Get input[0], name[invecs] failed");
     KERNEL_CHECK_NULLPTR(outputs.outl2sqr, KERNEL_STATUS_PARAM_INVALID, "Get output[0], name[outl2sqr] failed");
 
-    KERNEL_LOG_INFO("Shape of input[0][invecs] is %s",
-        ShapeToString(inputs.invecs->GetTensorShape()->GetDimSizes()).c_str());
-    KERNEL_LOG_INFO("Shape of output[0][outl2sqr] is %s",
-        ShapeToString(outputs.outl2sqr->GetTensorShape()->GetDimSizes()).c_str());
+    KERNEL_LOG_INFO(
+        "Shape of input[0][invecs] is %s", ShapeToString(inputs.invecs->GetTensorShape()->GetDimSizes()).c_str());
+    KERNEL_LOG_INFO(
+        "Shape of output[0][outl2sqr] is %s", ShapeToString(outputs.outl2sqr->GetTensorShape()->GetDimSizes()).c_str());
 
     return KERNEL_STATUS_OK;
 }
@@ -94,8 +93,8 @@ uint32_t VecL2sqrSpCpuKernel::CheckInOutShapes(const Inputs &inputs, const Outpu
     auto shapeInvecs = inputs.invecs->GetTensorShape();
     auto shapeOutl2sqr = outputs.outl2sqr->GetTensorShape();
 
-    KERNEL_CHECK_TRUE(shapeInvecs->GetDims() == INPUT_NUM2,
-        KERNEL_STATUS_PARAM_INVALID, "Dims of input[0][invecs] must be 2");
+    KERNEL_CHECK_TRUE(
+        shapeInvecs->GetDims() == INPUT_NUM2, KERNEL_STATUS_PARAM_INVALID, "Dims of input[0][invecs] must be 2");
     KERNEL_CHECK_TRUE(shapeOutl2sqr->GetDims() == INPUT_NUM1 || shapeOutl2sqr->GetDims() == INPUT_NUM2,
         KERNEL_STATUS_PARAM_INVALID, "Dims of output[0][outl2sqr] must be 1 or 2");
 
@@ -112,7 +111,7 @@ uint32_t VecL2sqrSpCpuKernel::CheckInOutShapes(const Inputs &inputs, const Outpu
     return KERNEL_STATUS_OK;
 }
 
-template<typename inputType, typename outputType>
+template <typename inputType, typename outputType>
 void VecL2sqrSpCpuKernel::DoCompute(size_t start, size_t end, const Inputs &inputs, Outputs &outputs)
 {
     KernelTensor<inputType> invecsTensor(inputs.invecs);

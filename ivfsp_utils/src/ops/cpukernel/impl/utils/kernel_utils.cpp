@@ -10,7 +10,6 @@
  * See the Mulan PSL v2 for more details.
  */
 
-
 #include "kernel_utils.h"
 
 namespace aicpu {

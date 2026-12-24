@@ -16,7 +16,6 @@
  * -------------------------------------------------------------------------
  */
 
-
 #ifndef ASCEND_OP_DESC_INCLUDED
 #define ASCEND_OP_DESC_INCLUDED
 
@@ -31,7 +30,7 @@ public:
     explicit AscendOpDesc(std::string opName);
 
     AscendOpDesc(AscendOpDesc &&desc);
-    AscendOpDesc& operator=(AscendOpDesc &&desc)
+    AscendOpDesc &operator=(AscendOpDesc &&desc)
     {
         opType = std::move(desc.opType);
         opAttr = desc.opAttr;
@@ -53,6 +52,6 @@ public:
     std::vector<const aclTensorDesc *> outputDesc;
     aclopAttr *opAttr = nullptr;
 };
-}  // namespace ascendSearch
+} // namespace ascendSearch
 
-#endif  // ASCEND_OP_DESC_INCLUDED
+#endif // ASCEND_OP_DESC_INCLUDED

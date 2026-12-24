@@ -16,7 +16,6 @@
  * -------------------------------------------------------------------------
  */
 
-
 #ifndef ASCEND_FP16_INCLUDED
 #define ASCEND_FP16_INCLUDED
 
@@ -33,11 +32,11 @@ namespace ascendSearch {
  */
 struct fp16 {
     union {
-        uint16_t data;  // All bits
+        uint16_t data; // All bits
         struct {
-            uint16_t man : 10;  // mantissa
-            uint16_t exp : 5;   // exponent
-            uint16_t sign : 1;  // sign
+            uint16_t man : 10; // mantissa
+            uint16_t exp : 5;  // exponent
+            uint16_t sign : 1; // sign
         } Bits;
     };
 
@@ -77,7 +76,7 @@ public:
     static fp16 min();
     static fp16 max();
 };
-} // ascend
-} // faiss
+} // namespace ascendSearch
+} // namespace faiss
 
 #endif

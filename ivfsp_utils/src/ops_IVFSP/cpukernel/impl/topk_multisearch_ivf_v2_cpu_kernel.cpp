@@ -10,7 +10,6 @@
  * See the Mulan PSL v2 for more details.
  */
 
-
 #include "topk_multisearch_ivf_v2_cpu_kernel.h"
 
 #include <iostream>
@@ -24,9 +23,9 @@
 #include "kernel_shared_def.h"
 
 namespace {
-const char* TOPK_MULTISEARCH_IVF_V2 = "TopkMultisearchIvfV2";
+const char *TOPK_MULTISEARCH_IVF_V2 = "TopkMultisearchIvfV2";
 const uint32_t THREAD_CNT = 6;
-}
+} // namespace
 
 namespace aicpu {
 uint32_t TopkMultisearchIvfV2CpuKernel::Compute(CpuKernelContext &ctx)
@@ -55,9 +54,9 @@ uint32_t TopkMultisearchIvfV2CpuKernel::Compute(CpuKernelContext &ctx)
 #ifdef AICPU_UTEST
     uint32_t core = 1;
 #else
-    uint32_t core = std::min({CpuKernelUtils::GetCPUNum(ctx), static_cast<uint32_t>(nq_), THREAD_CNT});
+    uint32_t core = std::min({ CpuKernelUtils::GetCPUNum(ctx), static_cast<uint32_t>(nq_), THREAD_CNT });
     if (isIndexParall) {
-        core = std::min({CpuKernelUtils::GetCPUNum(ctx), static_cast<uint32_t>(indexNum_), THREAD_CNT});
+        core = std::min({ CpuKernelUtils::GetCPUNum(ctx), static_cast<uint32_t>(indexNum_), THREAD_CNT });
     }
 #endif
 
@@ -89,8 +88,8 @@ uint32_t TopkMultisearchIvfV2CpuKernel::Compute(CpuKernelContext &ctx)
     return KERNEL_STATUS_OK;
 }
 
-uint32_t TopkMultisearchIvfV2CpuKernel::GetInOutAndCheck(const CpuKernelContext &ctx,
-    Inputs &inputs, Outputs &outputs) const
+uint32_t TopkMultisearchIvfV2CpuKernel::GetInOutAndCheck(
+    const CpuKernelContext &ctx, Inputs &inputs, Outputs &outputs) const
 {
     KERNEL_LOG_INFO("TopkIvfCpuKernel GetInOutAndCheck begin");
 
@@ -112,18 +111,17 @@ uint32_t TopkMultisearchIvfV2CpuKernel::GetInOutAndCheck(const CpuKernelContext 
     KERNEL_CHECK_NULLPTR(outputs.outdists, KERNEL_STATUS_PARAM_INVALID, "Get output[0], name[outdists] failed");
     KERNEL_CHECK_NULLPTR(outputs.outlabels, KERNEL_STATUS_PARAM_INVALID, "Get output[1], name[outlabels] failed");
 
-    KERNEL_LOG_INFO("Shape of input[0][indists] is %s",
-        ShapeToString(inputs.indists->GetTensorShape()->GetDimSizes()).c_str());
-    KERNEL_LOG_INFO("Shape of input[1][vmdists] is %s",
-        ShapeToString(inputs.vmdists->GetTensorShape()->GetDimSizes()).c_str());
-    KERNEL_LOG_INFO("Shape of input[2][ids] is %s",
-        ShapeToString(inputs.ids->GetTensorShape()->GetDimSizes()).c_str());
-    KERNEL_LOG_INFO("Shape of input[3][size] is %s",
-        ShapeToString(inputs.size->GetTensorShape()->GetDimSizes()).c_str());
-    KERNEL_LOG_INFO("Shape of input[4][opflag] is %s",
-        ShapeToString(inputs.opflag->GetTensorShape()->GetDimSizes()).c_str());
-    KERNEL_LOG_INFO("Shape of input[5][attr] is %s",
-        ShapeToString(inputs.attr->GetTensorShape()->GetDimSizes()).c_str());
+    KERNEL_LOG_INFO(
+        "Shape of input[0][indists] is %s", ShapeToString(inputs.indists->GetTensorShape()->GetDimSizes()).c_str());
+    KERNEL_LOG_INFO(
+        "Shape of input[1][vmdists] is %s", ShapeToString(inputs.vmdists->GetTensorShape()->GetDimSizes()).c_str());
+    KERNEL_LOG_INFO("Shape of input[2][ids] is %s", ShapeToString(inputs.ids->GetTensorShape()->GetDimSizes()).c_str());
+    KERNEL_LOG_INFO(
+        "Shape of input[3][size] is %s", ShapeToString(inputs.size->GetTensorShape()->GetDimSizes()).c_str());
+    KERNEL_LOG_INFO(
+        "Shape of input[4][opflag] is %s", ShapeToString(inputs.opflag->GetTensorShape()->GetDimSizes()).c_str());
+    KERNEL_LOG_INFO(
+        "Shape of input[5][attr] is %s", ShapeToString(inputs.attr->GetTensorShape()->GetDimSizes()).c_str());
 
     return KERNEL_STATUS_OK;
 }
@@ -139,18 +137,18 @@ uint32_t TopkMultisearchIvfV2CpuKernel::CheckInputShapes(const Inputs &inputs)
     auto shapeOpflagV2 = inputs.opflag->GetTensorShape();
     auto shapeAttrV2 = inputs.attr->GetTensorShape();
 
-    KERNEL_CHECK_TRUE(shapeIndistsV2->GetDims() == INPUT_NUM4,
-        KERNEL_STATUS_PARAM_INVALID, "Dims of input[0][indists] must be 4");
-    KERNEL_CHECK_TRUE(shapeVmdistsV2->GetDims() == INPUT_NUM4,
-        KERNEL_STATUS_PARAM_INVALID, "Dims of input[0][vmdists] must be 4");
-    KERNEL_CHECK_TRUE(shapeIdsV2->GetDims() == INPUT_NUM4,
-        KERNEL_STATUS_PARAM_INVALID, "Dims of input[0][ids] must be 4");
-    KERNEL_CHECK_TRUE(shapeSizeV2->GetDims() == INPUT_NUM4,
-        KERNEL_STATUS_PARAM_INVALID, "Dims of input[0][size] must be 4");
-    KERNEL_CHECK_TRUE(shapeOpflagV2->GetDims() == INPUT_NUM5,
-        KERNEL_STATUS_PARAM_INVALID, "Dims of input[0][opflag] must be 5");
-    KERNEL_CHECK_TRUE(shapeAttrV2->GetDims() == INPUT_NUM1,
-        KERNEL_STATUS_PARAM_INVALID, "Dims of input[0][attr] must be 1");
+    KERNEL_CHECK_TRUE(
+        shapeIndistsV2->GetDims() == INPUT_NUM4, KERNEL_STATUS_PARAM_INVALID, "Dims of input[0][indists] must be 4");
+    KERNEL_CHECK_TRUE(
+        shapeVmdistsV2->GetDims() == INPUT_NUM4, KERNEL_STATUS_PARAM_INVALID, "Dims of input[0][vmdists] must be 4");
+    KERNEL_CHECK_TRUE(
+        shapeIdsV2->GetDims() == INPUT_NUM4, KERNEL_STATUS_PARAM_INVALID, "Dims of input[0][ids] must be 4");
+    KERNEL_CHECK_TRUE(
+        shapeSizeV2->GetDims() == INPUT_NUM4, KERNEL_STATUS_PARAM_INVALID, "Dims of input[0][size] must be 4");
+    KERNEL_CHECK_TRUE(
+        shapeOpflagV2->GetDims() == INPUT_NUM5, KERNEL_STATUS_PARAM_INVALID, "Dims of input[0][opflag] must be 5");
+    KERNEL_CHECK_TRUE(
+        shapeAttrV2->GetDims() == INPUT_NUM1, KERNEL_STATUS_PARAM_INVALID, "Dims of input[0][attr] must be 1");
 
     auto nq0 = shapeIndistsV2->GetDimSize(INPUT_NUM0);
     auto nq1 = shapeVmdistsV2->GetDimSize(INPUT_NUM0);
@@ -164,20 +162,20 @@ uint32_t TopkMultisearchIvfV2CpuKernel::CheckInputShapes(const Inputs &inputs)
     flagSize_ = shapeOpflagV2->GetDimSize(INPUT_NUM4);
     nq_ = shapeOpflagV2->GetDimSize(INPUT_NUM0);
     auto attrCount = shapeAttrV2->GetDimSize(INPUT_NUM0);
-    KERNEL_CHECK_TRUE(attrCount == TOPK_MULTISEARCH_IVF_V2_ATTR_IDX_COUNT,
-        KERNEL_STATUS_PARAM_INVALID, "Num of attrs must be %d", TOPK_MULTISEARCH_IVF_V2_ATTR_IDX_COUNT);
+    KERNEL_CHECK_TRUE(attrCount == TOPK_MULTISEARCH_IVF_V2_ATTR_IDX_COUNT, KERNEL_STATUS_PARAM_INVALID,
+        "Num of attrs must be %d", TOPK_MULTISEARCH_IVF_V2_ATTR_IDX_COUNT);
 
     auto attr = static_cast<int64_t *>(inputs.attr->GetData());
     asc_ = *(attr + TOPK_MULTISEARCH_IVF_V2_ATTR_ASC_IDX);
     k_ = *(attr + TOPK_MULTISEARCH_IVF_V2_ATTR_K_IDX);
-    burstLen_ = *(attr +TOPK_MULTISEARCH_IVF_V2_ATTR_BURST_LEN_IDX);
+    burstLen_ = *(attr + TOPK_MULTISEARCH_IVF_V2_ATTR_BURST_LEN_IDX);
     blockNum_ = *(attr + TOPK_MULTISEARCH_IVF_V2_ATTR_BLOCK_NUM_IDX);
     flagNum_ = *(attr + TOPK_MULTISEARCH_IVF_V2_ATTR_FLAG_NUM_IDX);
     maxIndexNum_ = *(attr + TOPK_MULTISEARCH_IVF_V2_ATTR_MAX_INDEX_NUM_IDX);
-    indexNum_ =  *(attr + TOPK_MULTISEARCH_IVF_V2_ATTR_INDEX_NUM_IDX);
-    startqidx_ =  *(attr + TOPK_MULTISEARCH_IVF_V2_ATTR_Q_IDX);
-    KERNEL_CHECK_TRUE(k_ > 0 && burstLen_ > 0 && asc_ >= 0 && blockNum_ > 0
-        && flagNum_ > 0 && maxIndexNum_ > 0 && indexNum_ > 0,
+    indexNum_ = *(attr + TOPK_MULTISEARCH_IVF_V2_ATTR_INDEX_NUM_IDX);
+    startqidx_ = *(attr + TOPK_MULTISEARCH_IVF_V2_ATTR_Q_IDX);
+    KERNEL_CHECK_TRUE(
+        k_ > 0 && burstLen_ > 0 && asc_ >= 0 && blockNum_ > 0 && flagNum_ > 0 && maxIndexNum_ > 0 && indexNum_ > 0,
         KERNEL_STATUS_PARAM_INVALID, "Value of asc, k, bustLen, blockNum, flagNum must ge 0");
 
     isIndexParall = true;
@@ -248,8 +246,8 @@ void TopkMultisearchIvfV2CpuKernel::InitTopkHeap(Outputs &outputs) const
 }
 
 template <typename C>
-void TopkMultisearchIvfV2CpuKernel::DoComputeParallForIndex(size_t tcnt, size_t tid,
-    const Inputs &inputs, Outputs &outputs, C &&cmp)
+void TopkMultisearchIvfV2CpuKernel::DoComputeParallForIndex(
+    size_t tcnt, size_t tid, const Inputs &inputs, Outputs &outputs, C &&cmp)
 {
     KernelTensor<float16_t> indists(inputs.indists);
     KernelTensor<float16_t> vmdists(inputs.vmdists);
@@ -278,8 +276,8 @@ void TopkMultisearchIvfV2CpuKernel::DoComputeParallForIndex(size_t tcnt, size_t 
                 }
                 for (int64_t hidx = 0; hidx < handleBatch_; ++hidx) {
                     reorder = (bidx + 1 == blockNum_ && hidx + 1 == handleBatch_);
-                    ComputeQuery(qidx, indexidx, bidx, hidx, indists, vmdists, ids, size,
-                        outdists, outlabels, reorder, cmp);
+                    ComputeQuery(
+                        qidx, indexidx, bidx, hidx, indists, vmdists, ids, size, outdists, outlabels, reorder, cmp);
                 }
             }
             if (!reorder) {
@@ -325,8 +323,8 @@ void TopkMultisearchIvfV2CpuKernel::DoCompute(size_t tcnt, size_t tid, const Inp
                 }
                 for (int64_t hidx = 0; hidx < handleBatch_; ++hidx) {
                     reorder = (bidx + 1 == blockNum_ && hidx + 1 == handleBatch_);
-                    ComputeQuery(qidx, indexidx, bidx, hidx, indists, vmdists,
-                        ids, size, outdists, outlabels, reorder, cmp);
+                    ComputeQuery(
+                        qidx, indexidx, bidx, hidx, indists, vmdists, ids, size, outdists, outlabels, reorder, cmp);
                 }
             }
             if (!reorder) {
@@ -343,21 +341,13 @@ void TopkMultisearchIvfV2CpuKernel::DoCompute(size_t tcnt, size_t tid, const Inp
 }
 
 template <typename C>
-void TopkMultisearchIvfV2CpuKernel::ComputeQuery(int64_t qidx,
-    int64_t indexidx,
-    int64_t bidx,
-    int64_t hidx,
-    KernelTensor<float16_t> &indistsTensor,
-    KernelTensor<float16_t> &vmdistsTensor,
-    KernelTensor<int64_t> &idsTensor,
-    KernelTensor<uint32_t> &sizeTensor,
-    KernelTensor<float16_t> &outdistsTensor,
-    KernelTensor<int64_t> &outlabelsTensor,
-    bool reorder,
-    C &&cmp)
+void TopkMultisearchIvfV2CpuKernel::ComputeQuery(int64_t qidx, int64_t indexidx, int64_t bidx, int64_t hidx,
+    KernelTensor<float16_t> &indistsTensor, KernelTensor<float16_t> &vmdistsTensor, KernelTensor<int64_t> &idsTensor,
+    KernelTensor<uint32_t> &sizeTensor, KernelTensor<float16_t> &outdistsTensor, KernelTensor<int64_t> &outlabelsTensor,
+    bool reorder, C &&cmp)
 {
-    float16_t *indists = indistsTensor.GetSubTensorDim2(indexidx%maxIndexNum_, bidx, hidx);
-    float16_t *vmdists = vmdistsTensor.GetSubTensorDim2(indexidx%maxIndexNum_, bidx, hidx);
+    float16_t *indists = indistsTensor.GetSubTensorDim2(indexidx % maxIndexNum_, bidx, hidx);
+    float16_t *vmdists = vmdistsTensor.GetSubTensorDim2(indexidx % maxIndexNum_, bidx, hidx);
     int64_t *ids = idsTensor.GetSubTensorDim3(qidx, indexidx, bidx, hidx);
     uint32_t *size = sizeTensor.GetSubTensorDim3(qidx, indexidx, bidx, hidx);
     float16_t *outdists = outdistsTensor.GetSubTensorDim1(indexidx, qidx);

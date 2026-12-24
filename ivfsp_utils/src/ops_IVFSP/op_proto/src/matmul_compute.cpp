@@ -10,7 +10,6 @@
  * See the Mulan PSL v2 for more details.
  */
 
-
 #include "matmul_compute.h"
 #include "ascend_operator.h"
 
@@ -29,12 +28,8 @@ IMPLEMT_VERIFIER(MatmulCompute, MatmulComputeVerify)
     return GRAPH_SUCCESS;
 }
 
-
 // Obtains the processing function of the output tensor description.
-IMPLEMT_COMMON_INFERFUNC(MatmulComputeInferShape)
-{
-    return GRAPH_SUCCESS;
-}
+IMPLEMT_COMMON_INFERFUNC(MatmulComputeInferShape) { return GRAPH_SUCCESS; }
 
 // Registered inferfunction
 COMMON_INFER_FUNC_REG(MatmulCompute, MatmulComputeInferShape);

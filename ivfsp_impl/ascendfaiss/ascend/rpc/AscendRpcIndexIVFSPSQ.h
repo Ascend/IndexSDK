@@ -16,7 +16,6 @@
  * -------------------------------------------------------------------------
  */
 
-
 #ifndef ASCEND_FAISS_RPC_INDEX_IVF_SP_SQ_H
 #define ASCEND_FAISS_RPC_INDEX_IVF_SP_SQ_H
 
@@ -30,13 +29,13 @@ namespace faiss {
 namespace ascendSearch {
 struct IndexIVFSPSQParameter {
     IndexIVFSPSQParameter(int d, int dim2, int k, faiss::ScalarQuantizer::QuantizerType quantizerType,
-                     faiss::MetricType metricType, int64_t resource, bool slim, bool filterable,
-                     int nlist, bool encodeResidual, int handleBatch, int nprobe, int searchListSize)
-        : dim(d), dim2(dim2), k(k), qtype(quantizerType), metric(metricType),
-        resourceSize(resource), slim(slim), filterable(filterable),
-        nlist(nlist), encodeResidual(encodeResidual), handleBatch(handleBatch),
-        nprobe(nprobe), searchListSize(searchListSize)
-    {}
+        faiss::MetricType metricType, int64_t resource, bool slim, bool filterable, int nlist, bool encodeResidual,
+        int handleBatch, int nprobe, int searchListSize)
+        : dim(d), dim2(dim2), k(k), qtype(quantizerType), metric(metricType), resourceSize(resource), slim(slim),
+          filterable(filterable), nlist(nlist), encodeResidual(encodeResidual), handleBatch(handleBatch),
+          nprobe(nprobe), searchListSize(searchListSize)
+    {
+    }
 
     int dim;
     int dim2;
@@ -72,15 +71,14 @@ struct RpcIndexCodeBookTrainerConfig {
 RpcError RpcCreateIndexIVFSPSQ(rpcContext ctx, int &indexId, const IndexIVFSPSQParameter &parameter);
 
 // update trained value to device
-RpcError RpcIndexIVFSPSQUpdateTrainedValue(rpcContext ctx, int indexId, int dim, uint16_t *vmin,
-    uint16_t *vdiff, bool isIvfSQ = false);
+RpcError RpcIndexIVFSPSQUpdateTrainedValue(
+    rpcContext ctx, int indexId, int dim, uint16_t *vmin, uint16_t *vdiff, bool isIvfSQ = false);
 
-RpcError RpcIndexIVFSPSQAddWithIds(rpcContext ctx, int indexId, int n,
-    int dim, int listId, const uint8_t *data, const ascend_idx_t *ids, const float *precomputedVal,
-    bool useNPU);
+RpcError RpcIndexIVFSPSQAddWithIds(rpcContext ctx, int indexId, int n, int dim, int listId, const uint8_t *data,
+    const ascend_idx_t *ids, const float *precomputedVal, bool useNPU);
 
-RpcError RpcIndexIVFSPSQAddCodeBook(rpcContext ctx, int indexId, int n, int dim,
-    int dim2, const uint16_t *data, idx_t *offset);
+RpcError RpcIndexIVFSPSQAddCodeBook(
+    rpcContext ctx, int indexId, int n, int dim, int dim2, const uint16_t *data, idx_t *offset);
 
 RpcError RpcIndexIVFSPSQAddCodeBook(rpcContext ctx, int indexId, rpcContext ctxLoaded, int indexIdLoaded);
 
@@ -91,41 +89,38 @@ RpcError RpcIndexIVFSPSQGetBaseSize(rpcContext ctx, int indexId, uint32_t &size)
 RpcError RpcIndexIVFSPSQAddFinish(rpcContext ctx, int indexId);
 
 RpcError RpcIndexIVFSPSQTrainCodeBook(rpcContext ctx, int indexId,
-                                      const RpcIndexCodeBookTrainerConfig &codeBookTrainerConfig,
-                                      float *codebookPtr = nullptr);
+    const RpcIndexCodeBookTrainerConfig &codeBookTrainerConfig, float *codebookPtr = nullptr);
 
-RpcError RpcIndexIVFSPSQGetCodeWord(rpcContext ctx, int indexId, int n, int dim, const float *feature,
-    uint16_t *codeWord, idx_t* labels);
+RpcError RpcIndexIVFSPSQGetCodeWord(
+    rpcContext ctx, int indexId, int n, int dim, const float *feature, uint16_t *codeWord, idx_t *labels);
 
-RpcError RpcIndexIVFSPSQLoadAllData(rpcContext ctx, int indexId,
-    const char *dataPath, float* codebookPtr, float* spsqPtr);
+RpcError RpcIndexIVFSPSQLoadAllData(
+    rpcContext ctx, int indexId, const char *dataPath, float *codebookPtr, float *spsqPtr);
 
-RpcError RpcIndexIVFSPSQLoadAllData(rpcContext ctx, int indexId,
-    rpcContext ctxLoaded, int indexIdLoaded, const char *dataPath);
+RpcError RpcIndexIVFSPSQLoadAllData(
+    rpcContext ctx, int indexId, rpcContext ctxLoaded, int indexIdLoaded, const char *dataPath);
 
-RpcError RpcIndexIVFSPSQLoadAllData(rpcContext ctx, int indexId,
-    const uint8_t* data, size_t dataLen, float* codebookPtr, float* spsqPtr);
+RpcError RpcIndexIVFSPSQLoadAllData(
+    rpcContext ctx, int indexId, const uint8_t *data, size_t dataLen, float *codebookPtr, float *spsqPtr);
 
-RpcError RpcIndexIVFSPSQLoadAllData(rpcContext ctx, int indexId,
-    rpcContext ctxLoaded, int indexIdLoaded, const uint8_t* data, size_t dataLen);
+RpcError RpcIndexIVFSPSQLoadAllData(
+    rpcContext ctx, int indexId, rpcContext ctxLoaded, int indexIdLoaded, const uint8_t *data, size_t dataLen);
 
-RpcError RpcIndexIVFSPSQLoadCodeBook(rpcContext ctx, int indexId,
-    const uint8_t* data, size_t dataLen, float *codebookPtr);
+RpcError RpcIndexIVFSPSQLoadCodeBook(
+    rpcContext ctx, int indexId, const uint8_t *data, size_t dataLen, float *codebookPtr);
 
-RpcError RpcIndexIVFSPSQSaveAllData(rpcContext ctx, int indexId,
-    const char *dataPath, float* codebookPtr, float* spsqPtr);
+RpcError RpcIndexIVFSPSQSaveAllData(
+    rpcContext ctx, int indexId, const char *dataPath, float *codebookPtr, float *spsqPtr);
 
-RpcError RpcIndexIVFSPSQSaveAllData(rpcContext ctx, int indexId,
-    uint8_t* &data, size_t &dataLen, float* codebookPtr, float* spsqPtr);
+RpcError RpcIndexIVFSPSQSaveAllData(
+    rpcContext ctx, int indexId, uint8_t *&data, size_t &dataLen, float *codebookPtr, float *spsqPtr);
 
-RpcError RpcIndexIVFSPSQSaveCodeBook(rpcContext ctx, int indexId,
-    uint8_t* &data, size_t &dataLen, float *codebookPtr);
+RpcError RpcIndexIVFSPSQSaveCodeBook(rpcContext ctx, int indexId, uint8_t *&data, size_t &dataLen, float *codebookPtr);
 
-RpcError RpcIndexIVFSPSQRemoveIds(rpcContext ctx, int indexId, int n,
-    ascend_idx_t *ids, uint32_t *numRemoved);
+RpcError RpcIndexIVFSPSQRemoveIds(rpcContext ctx, int indexId, int n, ascend_idx_t *ids, uint32_t *numRemoved);
 
-RpcError RpcIndexIVFSPSQRemoveRangeIds(rpcContext ctx, int indexId,
-    ascend_idx_t min, ascend_idx_t max, uint32_t *numRemoved);
+RpcError RpcIndexIVFSPSQRemoveRangeIds(
+    rpcContext ctx, int indexId, ascend_idx_t min, ascend_idx_t max, uint32_t *numRemoved);
 
 RpcError RpcIndexIVFSPSQGetListLength(rpcContext ctx, int indexId, int listId, uint32_t &len);
 

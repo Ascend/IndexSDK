@@ -17,7 +17,6 @@
  * -------------------------------------------------------------------------
  */
 
-
 #ifndef IVF_SP_TOPK_L1_KERNELS_H_
 #define IVF_SP_TOPK_L1_KERNELS_H_
 
@@ -27,60 +26,54 @@
 #include "utils/kernel_tensor.h"
 
 namespace aicpu {
-    class IvfSpTopkL2CpuKernel : public CpuKernel {
-        struct Inputs {
-            Tensor *dists = nullptr;
-            Tensor *L1Indices = nullptr;
-            Tensor *opFlag = nullptr;
-            Tensor *addressOffsetOfBucket = nullptr;
-            Tensor *attr = nullptr;
-        };
-
-        struct Outputs {
-            Tensor *distsRes = nullptr;
-            Tensor *addressOffsetL3 = nullptr;
-            Tensor *idAddressL3 = nullptr;  /// idAddressOffsetL3(nq , nProbeL2 * 2) uint64_t
-        };
-
-    public:
-        IvfSpTopkL2CpuKernel() = default;
-        ~IvfSpTopkL2CpuKernel() = default;
-        uint32_t Compute(CpuKernelContext &ctx) override;
-
-    private:
-        uint32_t GetInOutAndCheck(const CpuKernelContext &ctx, Inputs &inputs, Outputs &outputs) const;
-        uint32_t CheckInputShapes(const Inputs &inputs);
-        void UpdateOutputsShape(Outputs &outputs);
-
-        void InitTopkHeap(Outputs &outputs) const;
-
-        template <typename C>
-        void DoCompute(size_t start, size_t end, const Inputs &inputs, Outputs &outputs, C &&cmp);
-
-        template <typename C>
-        void ComputeBlock(size_t n,
-                          KernelTensor<float16_t> &indistsTensor,
-                          KernelTensor<uint16_t> &l1IndicesTensor,
-                          KernelTensor<uint64_t> &offsetOfBucketTensor,
-                          KernelTensor<float16_t> &outdistsTensor,
-                          KernelTensor<uint64_t> &outOffsetTensor,
-                          KernelTensor<uint64_t> &outIdAddress,
-                          C &&cmp);
-        template <typename C>
-        void UpdateHeap(float16_t *dists, uint64_t *label, int64_t len, float16_t pushDist, uint64_t index, C &&cmp);
-        int64_t nq_ = 0;
-        int64_t nsize_ = 0;
-        int64_t coreNum_ = 0;
-
-        int64_t flagSize_ = 0;
-        int64_t asc_ = 0; // 0 for IP Distance, 1 for L2 Distance
-        int64_t nListL2_ = 0;
-        int64_t segmentSize_ = 0;
-        int64_t threadCnt_ = 0;
-        int64_t nProbeL2 = 0;
-        int64_t bucketNum = 0;
-        int64_t subSpaceDim2 = 0;
-        int64_t segmentNumL3 = 0;
+class IvfSpTopkL2CpuKernel : public CpuKernel {
+    struct Inputs {
+        Tensor *dists = nullptr;
+        Tensor *L1Indices = nullptr;
+        Tensor *opFlag = nullptr;
+        Tensor *addressOffsetOfBucket = nullptr;
+        Tensor *attr = nullptr;
     };
+
+    struct Outputs {
+        Tensor *distsRes = nullptr;
+        Tensor *addressOffsetL3 = nullptr;
+        Tensor *idAddressL3 = nullptr; /// idAddressOffsetL3(nq , nProbeL2 * 2) uint64_t
+    };
+
+public:
+    IvfSpTopkL2CpuKernel() = default;
+    ~IvfSpTopkL2CpuKernel() = default;
+    uint32_t Compute(CpuKernelContext &ctx) override;
+
+private:
+    uint32_t GetInOutAndCheck(const CpuKernelContext &ctx, Inputs &inputs, Outputs &outputs) const;
+    uint32_t CheckInputShapes(const Inputs &inputs);
+    void UpdateOutputsShape(Outputs &outputs);
+
+    void InitTopkHeap(Outputs &outputs) const;
+
+    template <typename C> void DoCompute(size_t start, size_t end, const Inputs &inputs, Outputs &outputs, C &&cmp);
+
+    template <typename C>
+    void ComputeBlock(size_t n, KernelTensor<float16_t> &indistsTensor, KernelTensor<uint16_t> &l1IndicesTensor,
+        KernelTensor<uint64_t> &offsetOfBucketTensor, KernelTensor<float16_t> &outdistsTensor,
+        KernelTensor<uint64_t> &outOffsetTensor, KernelTensor<uint64_t> &outIdAddress, C &&cmp);
+    template <typename C>
+    void UpdateHeap(float16_t *dists, uint64_t *label, int64_t len, float16_t pushDist, uint64_t index, C &&cmp);
+    int64_t nq_ = 0;
+    int64_t nsize_ = 0;
+    int64_t coreNum_ = 0;
+
+    int64_t flagSize_ = 0;
+    int64_t asc_ = 0; // 0 for IP Distance, 1 for L2 Distance
+    int64_t nListL2_ = 0;
+    int64_t segmentSize_ = 0;
+    int64_t threadCnt_ = 0;
+    int64_t nProbeL2 = 0;
+    int64_t bucketNum = 0;
+    int64_t subSpaceDim2 = 0;
+    int64_t segmentNumL3 = 0;
+};
 } // namespace aicpu
 #endif

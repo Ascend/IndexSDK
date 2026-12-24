@@ -10,13 +10,12 @@
  * See the Mulan PSL v2 for more details.
  */
 
-
 #include <ascenddaemon/utils/ModelExecuter.h>
 #include <common/utils/AscendAssert.h>
 #include <common/utils/LogUtils.h>
 
 namespace ascendSearch {
-ModelExecuter::ModelExecuter(const void* model, size_t modelSize)
+ModelExecuter::ModelExecuter(const void *model, size_t modelSize)
 {
     // 1. load model
     aclError ret = aclmdlLoadFromMem(model, modelSize, &modelId);
@@ -90,7 +89,7 @@ int64_t ModelExecuter::getOutputDim(size_t index, size_t dimIndex) const
     return dims.dims[dimIndex];
 }
 
-void ModelExecuter::execute(void *inputData, void* outputData)
+void ModelExecuter::execute(void *inputData, void *outputData)
 {
     // 1. create dataset and data buffer
     aclmdlDataset *input = aclmdlCreateDataset();
@@ -138,8 +137,8 @@ void ModelExecuter::execute(void *inputData, void* outputData)
     releaseResource(input, output, inputDb, outputDb);
 }
 
-void ModelExecuter::releaseResource(aclmdlDataset *input, aclmdlDataset *output,
-                                    aclDataBuffer *inputDb, aclDataBuffer *outputDb) const
+void ModelExecuter::releaseResource(
+    aclmdlDataset *input, aclmdlDataset *output, aclDataBuffer *inputDb, aclDataBuffer *outputDb) const
 {
     if (inputDb != nullptr) {
         aclDestroyDataBuffer(inputDb);
@@ -154,4 +153,4 @@ void ModelExecuter::releaseResource(aclmdlDataset *input, aclmdlDataset *output,
         aclmdlDestroyDataset(output);
     }
 }
-}
+} // namespace ascendSearch

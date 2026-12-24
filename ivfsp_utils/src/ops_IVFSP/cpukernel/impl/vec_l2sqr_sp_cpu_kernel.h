@@ -16,7 +16,6 @@
  * -------------------------------------------------------------------------
  */
 
-
 #ifndef AICPU_VEC_L2SQR_SP_CPU_KERNEL_H
 #define AICPU_VEC_L2SQR_SP_CPU_KERNEL_H
 
@@ -28,13 +27,13 @@
 
 namespace aicpu {
 class VecL2sqrSpCpuKernel : public CpuKernel {
-struct Inputs {
-    Tensor *invecs = nullptr;
-};
+    struct Inputs {
+        Tensor *invecs = nullptr;
+    };
 
-struct Outputs {
-    Tensor *outl2sqr = nullptr;
-};
+    struct Outputs {
+        Tensor *outl2sqr = nullptr;
+    };
 
 public:
     VecL2sqrSpCpuKernel() = default;
@@ -48,7 +47,7 @@ private:
 
     uint32_t CheckInOutShapes(const Inputs &inputs, const Outputs &outputs);
 
-    template<typename inputType, typename outputType>
+    template <typename inputType, typename outputType>
     void DoCompute(size_t start, size_t end, const Inputs &inputs, Outputs &outputs);
 
     int64_t nq_ = 0;

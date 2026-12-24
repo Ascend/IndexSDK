@@ -16,7 +16,6 @@
  * -------------------------------------------------------------------------
  */
 
-
 #ifndef ASCENDSEARCH_ASCEND_ASCENDINDEX_H
 #define ASCENDSEARCH_ASCEND_ASCENDINDEX_H
 
@@ -32,8 +31,8 @@ using ascend_idx_t = uint64_t;
 
 const idx_t MAX_N = 1e9;
 const idx_t MAX_K = 4096;
-const int64_t INDEX_DEFAULT_MEM = 0x2000000; // 0x2000000 mean 32M(resource mem pool's size)
-const int64_t INDEX_MAX_MEM = 0x100000000;    // 0x100000000 mean 4096MB
+const int64_t INDEX_DEFAULT_MEM = 0x2000000;   // 0x2000000 mean 32M(resource mem pool's size)
+const int64_t INDEX_MAX_MEM = 0x100000000;     // 0x100000000 mean 4096MB
 const int64_t INDEX_MAX_MEM_INT8 = 0x80000000; // 0x80000000 mean 2048MB
 const uint32_t DEFAULT_BLOCK_SIZE = 16384 * 16;
 
@@ -42,11 +41,15 @@ struct AscendIndexConfig {
 
     inline explicit AscendIndexConfig(std::initializer_list<int> devices, int64_t resources = INDEX_DEFAULT_MEM,
         uint32_t blockSize = DEFAULT_BLOCK_SIZE)
-        : deviceList(devices), resourceSize(resources), dBlockSize(blockSize) {}
+        : deviceList(devices), resourceSize(resources), dBlockSize(blockSize)
+    {
+    }
 
-    inline explicit AscendIndexConfig(std::vector<int> devices, int64_t resources = INDEX_DEFAULT_MEM,
-        uint32_t blockSize = DEFAULT_BLOCK_SIZE)
-        : deviceList(devices), resourceSize(resources), dBlockSize(blockSize) {}
+    inline explicit AscendIndexConfig(
+        std::vector<int> devices, int64_t resources = INDEX_DEFAULT_MEM, uint32_t blockSize = DEFAULT_BLOCK_SIZE)
+        : deviceList(devices), resourceSize(resources), dBlockSize(blockSize)
+    {
+    }
 
     // Ascend devices mask on which the index is resident
     std::vector<int> deviceList;
@@ -77,7 +80,7 @@ public:
 
     // `x`, `distances` and `labels` need to be resident on the CPU
     void search(idx_t n, const float *x, idx_t k, float *distances, idx_t *labels,
-                const SearchParameters *params = nullptr) const override;
+        const SearchParameters *params = nullptr) const override;
 
     // reserve memory for the database.
     virtual void reserveMemory(size_t numVecs);
@@ -92,22 +95,21 @@ public:
     std::vector<int> getDeviceList();
 
     // AscendIndex object is NON-copyable
-    AscendIndex(const AscendIndex&) = delete;
-    AscendIndex& operator=(const AscendIndex&) = delete;
+    AscendIndex(const AscendIndex &) = delete;
+    AscendIndex &operator=(const AscendIndex &) = delete;
 
 protected:
     std::shared_ptr<AscendIndexImpl> impl_;
 
-    friend void Search(std::vector<AscendIndex *> indexes, idx_t n, const float *x, idx_t k,
-        float *distances, idx_t *labels, bool merged);
-    
-    friend void SearchWithFilter(std::vector<AscendIndex *> indexes, idx_t n, const float *x, idx_t k,
-        float *distances, idx_t *labels, const void *filters, bool merged);
-    friend void SearchWithFilter(std::vector<AscendIndex *> indexes, idx_t n, const float *x, idx_t k,
-        float *distances, idx_t *labels, void *filters[], bool merged);
+    friend void Search(std::vector<AscendIndex *> indexes, idx_t n, const float *x, idx_t k, float *distances,
+        idx_t *labels, bool merged);
+
+    friend void SearchWithFilter(std::vector<AscendIndex *> indexes, idx_t n, const float *x, idx_t k, float *distances,
+        idx_t *labels, const void *filters, bool merged);
+    friend void SearchWithFilter(std::vector<AscendIndex *> indexes, idx_t n, const float *x, idx_t k, float *distances,
+        idx_t *labels, void *filters[], bool merged);
     friend void SearchPostProcess(std::vector<AscendIndex *> indexes, std::vector<std::vector<float>> &dist,
-        std::vector<std::vector<ascend_idx_t>> &label, int n, int k, float *distances, idx_t *labels,
-        bool merged);
+        std::vector<std::vector<ascend_idx_t>> &label, int n, int k, float *distances, idx_t *labels, bool merged);
 };
 
 #define VALUE_UNUSED(x) (void)(x)

@@ -10,26 +10,18 @@
  * See the Mulan PSL v2 for more details.
  */
 
-
 #include <ascenddaemon/impl/AuxIndexStructures.h>
 
 namespace ascendSearch {
 namespace {
-    const uint32_t OFFSET_BIT = 5;
-    const uint32_t SHIFT_BIT = 3;
-    const uint32_t ID_MASK = 7;
-}
+const uint32_t OFFSET_BIT = 5;
+const uint32_t SHIFT_BIT = 3;
+const uint32_t ID_MASK = 7;
+} // namespace
 
-IDSelectorRange::IDSelectorRange(idx_t imin, idx_t imax)
-    : imin(imin),
-      imax(imax)
-{
-}
+IDSelectorRange::IDSelectorRange(idx_t imin, idx_t imax) : imin(imin), imax(imax) {}
 
-bool IDSelectorRange::is_member(idx_t id) const
-{
-    return id >= imin && id < imax;
-}
+bool IDSelectorRange::is_member(idx_t id) const { return id >= imin && id < imax; }
 
 IDSelectorBatch::IDSelectorBatch(size_t n, const idx_t *indices)
 {
@@ -58,4 +50,4 @@ bool IDSelectorBatch::is_member(idx_t i) const
     }
     return set.count(i);
 }
-}  // namespace ascendSearch
+} // namespace ascendSearch

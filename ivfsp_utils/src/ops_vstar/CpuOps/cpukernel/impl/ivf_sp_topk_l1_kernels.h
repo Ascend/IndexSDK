@@ -17,7 +17,6 @@
  * -------------------------------------------------------------------------
  */
 
-
 #ifndef IVF_SP_TOPK_L1_KERNELS_H_
 #define IVF_SP_TOPK_L1_KERNELS_H_
 
@@ -51,16 +50,15 @@ private:
 
     void UpdateOutputsShape(Outputs &outputs);
 
-    template<typename T>
-    void InitTopkHeap(Outputs &outputs) const;
+    template <typename T> void InitTopkHeap(Outputs &outputs) const;
 
     template <typename T, typename C>
     void DoCompute(size_t start, size_t end, const Inputs &inputs, Outputs &outputs, C &&cmp);
 
     template <typename T, typename C>
     void ComputeBlock(size_t n, int64_t blockIdx, KernelTensor<float16_t> &indistsTensor,
-                      KernelTensor<uint32_t> &sizeTensor, KernelTensor<float16_t> &outdistsTensor,
-                      KernelTensor<T> &outlabelsTensor, C &&cmp);
+        KernelTensor<uint32_t> &sizeTensor, KernelTensor<float16_t> &outdistsTensor, KernelTensor<T> &outlabelsTensor,
+        C &&cmp);
 
     template <typename T, typename C>
     void UpdateHeap(float16_t *dists, T *label, int64_t len, float16_t pushDist, int64_t index, C &&cmp);

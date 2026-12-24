@@ -10,7 +10,6 @@
  * See the Mulan PSL v2 for more details.
  */
 
-
 #include <common/threadpool/AscendThreadPool.h>
 
 AscendThreadPool::AscendThreadPool(size_t threads) : stop(false)
@@ -24,7 +23,7 @@ AscendThreadPool::AscendThreadPool(size_t threads) : stop(false)
                     this->condition.wait(lock, [this] { return this->stop || !this->tasks.empty(); });
 
                     if (this->stop && this->tasks.empty()) {
-                        return;    // return when all tasks have been finished
+                        return; // return when all tasks have been finished
                     }
 
                     task = std::move(this->tasks.front());

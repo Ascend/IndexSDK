@@ -16,7 +16,6 @@
  * -------------------------------------------------------------------------
  */
 
-
 #ifndef ASCEND_DEVICEVECTORINL_INCLUDED
 #define ASCEND_DEVICEVECTORINL_INCLUDED
 
@@ -29,18 +28,16 @@ namespace ascendSearch {
 namespace {
 // the memcpy_s function requires size < 2GB
 const size_t MEMCPY_S_THRESHOLD = 0x80000000;
-}
+} // namespace
 
-template<typename T, typename P>
+template <typename T, typename P>
 DeviceVector<T, P>::DeviceVector(MemorySpace space) : dataPtr(nullptr), num(0), vecCapacity(0), space(space)
-{}
-
-template<typename T, typename P> DeviceVector<T, P>::~DeviceVector()
 {
-    clear();
 }
 
-template<typename T, typename P> void DeviceVector<T, P>::clear()
+template <typename T, typename P> DeviceVector<T, P>::~DeviceVector() { clear(); }
+
+template <typename T, typename P> void DeviceVector<T, P>::clear()
 {
     if (this->dataPtr != nullptr) {
         FreeMemorySpace(space, static_cast<void *>(this->dataPtr));
@@ -51,19 +48,19 @@ template<typename T, typename P> void DeviceVector<T, P>::clear()
     this->vecCapacity = 0;
 }
 
-template<typename T, typename P> inline const T &DeviceVector<T, P>::operator[](size_t pos) const
+template <typename T, typename P> inline const T &DeviceVector<T, P>::operator[](size_t pos) const
 {
     ASCEND_THROW_IF_NOT(pos >= 0 && pos < num);
     return *(dataPtr + pos);
 }
 
-template<typename T, typename P> inline T &DeviceVector<T, P>::operator[](size_t pos)
+template <typename T, typename P> inline T &DeviceVector<T, P>::operator[](size_t pos)
 {
     ASCEND_THROW_IF_NOT(pos >= 0 && pos < num);
     return *(dataPtr + pos);
 }
 
-template<typename T, typename P> std::vector<T> DeviceVector<T, P>::copyToStlVector() const
+template <typename T, typename P> std::vector<T> DeviceVector<T, P>::copyToStlVector() const
 {
     if (this->num == 0 || this->dataPtr == nullptr) {
         return std::vector<T>();
@@ -76,7 +73,7 @@ template<typename T, typename P> std::vector<T> DeviceVector<T, P>::copyToStlVec
     return out;
 }
 
-template<typename T, typename P> void DeviceVector<T, P>::append(const T *d, size_t n, bool reserveExact)
+template <typename T, typename P> void DeviceVector<T, P>::append(const T *d, size_t n, bool reserveExact)
 {
     if (d == nullptr || n <= 0) {
         return;
@@ -95,7 +92,7 @@ template<typename T, typename P> void DeviceVector<T, P>::append(const T *d, siz
     this->num += n;
 }
 
-template<typename T, typename P> void DeviceVector<T, P>::resize(size_t newSize, bool reserveExact)
+template <typename T, typename P> void DeviceVector<T, P>::resize(size_t newSize, bool reserveExact)
 {
     if (this->num < newSize) {
         if (reserveExact) {
@@ -108,7 +105,7 @@ template<typename T, typename P> void DeviceVector<T, P>::resize(size_t newSize,
     this->num = newSize;
 }
 
-template<typename T, typename P> size_t DeviceVector<T, P>::reclaim(bool exact)
+template <typename T, typename P> size_t DeviceVector<T, P>::reclaim(bool exact)
 {
     size_t freeSize = this->vecCapacity - this->num;
 
@@ -138,16 +135,14 @@ template<typename T, typename P> size_t DeviceVector<T, P>::reclaim(bool exact)
     return 0;
 }
 
-template<typename T, typename P>
-void DeviceVector<T, P>::reserve(size_t newCapacity)
+template <typename T, typename P> void DeviceVector<T, P>::reserve(size_t newCapacity)
 {
     if (newCapacity > this->vecCapacity) {
         this->realloc(newCapacity);
     }
 }
 
-template<typename T, typename P>
-void DeviceVector<T, P>::realloc(size_t newCapacity)
+template <typename T, typename P> void DeviceVector<T, P>::realloc(size_t newCapacity)
 {
     ASCEND_THROW_IF_NOT(this->num <= newCapacity);
 
@@ -157,8 +152,8 @@ void DeviceVector<T, P>::realloc(size_t newCapacity)
 
         if (this->dataPtr != nullptr) {
             ASCEND_THROW_IF_NOT(this->num * sizeof(T) < MEMCPY_S_THRESHOLD);
-            auto ret = aclrtMemcpy(newData, newCapacity * sizeof(T),
-                this->dataPtr, this->num * sizeof(T), ACL_MEMCPY_DEVICE_TO_DEVICE);
+            auto ret = aclrtMemcpy(
+                newData, newCapacity * sizeof(T), this->dataPtr, this->num * sizeof(T), ACL_MEMCPY_DEVICE_TO_DEVICE);
             if (ret != ACL_SUCCESS) {
                 // 如果拷贝失败，将分配给newData的内存清除，否则内存泄露
                 FreeMemorySpace(space, static_cast<void *>(newData));

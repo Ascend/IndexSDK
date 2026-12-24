@@ -16,7 +16,6 @@
  * -------------------------------------------------------------------------
  */
 
-
 #ifndef ASCEND_MODEL_EXECUTER_INCLUDED
 #define ASCEND_MODEL_EXECUTER_INCLUDED
 
@@ -29,29 +28,17 @@ namespace ascendSearch {
 class ModelExecuter {
 public:
     // Load model from memory
-    ModelExecuter(const void* model, size_t modelSize);
+    ModelExecuter(const void *model, size_t modelSize);
 
     ~ModelExecuter();
 
-    aclDataType getInputDataType(size_t index) const
-    {
-        return aclmdlGetInputDataType(modelDesc, index);
-    }
+    aclDataType getInputDataType(size_t index) const { return aclmdlGetInputDataType(modelDesc, index); }
 
-    aclDataType getOutputDataType(size_t index) const
-    {
-        return aclmdlGetOutputDataType(modelDesc, index);
-    }
+    aclDataType getOutputDataType(size_t index) const { return aclmdlGetOutputDataType(modelDesc, index); }
 
-    inline size_t getNumInputs() const
-    {
-        return aclmdlGetNumInputs(modelDesc);
-    }
+    inline size_t getNumInputs() const { return aclmdlGetNumInputs(modelDesc); }
 
-    inline size_t getNumOutputs() const
-    {
-        return aclmdlGetNumOutputs(modelDesc);
-    }
+    inline size_t getNumOutputs() const { return aclmdlGetNumOutputs(modelDesc); }
 
     size_t getInputNumDims(int index) const;
 
@@ -62,11 +49,11 @@ public:
     int64_t getOutputDim(size_t index, size_t dimIndex) const;
 
     // Model infer
-    void execute(void *inputData, void* outputData);
+    void execute(void *inputData, void *outputData);
 
 private:
     void releaseResource(aclmdlDataset *input = nullptr, aclmdlDataset *output = nullptr,
-                         aclDataBuffer *inputDb = nullptr, aclDataBuffer *outputDb = nullptr) const;
+        aclDataBuffer *inputDb = nullptr, aclDataBuffer *outputDb = nullptr) const;
 
 private:
     uint32_t modelId;
@@ -75,5 +62,5 @@ private:
     std::vector<size_t> inputSizes;
     std::vector<size_t> outputSizes;
 };
-}
+} // namespace ascendSearch
 #endif // ASCEND_MODEL_EXECUTER_INCLUDED

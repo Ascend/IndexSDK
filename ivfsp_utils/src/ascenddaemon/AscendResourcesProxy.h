@@ -16,7 +16,6 @@
  * -------------------------------------------------------------------------
  */
 
-
 #ifndef ASCEND_ASCEND_RESOURCES_PROXY_INCLUDED
 #define ASCEND_ASCEND_RESOURCES_PROXY_INCLUDED
 
@@ -47,72 +46,36 @@ public:
 
     // Disable allocation of temporary memory; all temporary memory
     // requests will call aclrtMalloc / aclrtFree at the point of use
-    inline void noTempMemory()
-    {
-        resources->noTempMemory();
-    }
+    inline void noTempMemory() { resources->noTempMemory(); }
 
     // Specify that we wish to use a certain fixed size of memory on as
     // temporary memory. This is the upper bound for the Ascend Device
     // memory that we will reserve.
     // To avoid any temporary memory allocation, pass 0.
-    inline void setTempMemory(size_t size)
-    {
-        resources->setTempMemory(size);
-    }
+    inline void setTempMemory(size_t size) { resources->setTempMemory(size); }
 
-    inline void setDefaultTempMemory()
-    {
-        resources->setDefaultTempMemory();
-    }
+    inline void setDefaultTempMemory() { resources->setDefaultTempMemory(); }
 
     // Enable or disable the warning about not having enough temporary memory
     // when aclrtMalloc gets called
-    inline void setAscendMallocWarning(bool flag)
-    {
-        resources->setAscendMallocWarning(flag);
-    }
+    inline void setAscendMallocWarning(bool flag) { resources->setAscendMallocWarning(flag); }
 
-    inline size_t getResourceSize() const
-    {
-        return resources->getResourceSize();
-    }
+    inline size_t getResourceSize() const { return resources->getResourceSize(); }
 
     // Initialize resources
-    inline void initialize()
-    {
-        resources->initialize();
-    }
+    inline void initialize() { resources->initialize(); }
 
-    inline aclrtStream getDefaultStream() const
-    {
-        return resources->getDefaultStream();
-    }
+    inline aclrtStream getDefaultStream() const { return resources->getDefaultStream(); }
 
-    inline void syncDefaultStream() const
-    {
-        return resources->syncDefaultStream();
-    }
+    inline void syncDefaultStream() const { return resources->syncDefaultStream(); }
 
-    inline std::vector<aclrtStream> getAlternateStreams() const
-    {
-        return resources->getAlternateStreams();
-    }
+    inline std::vector<aclrtStream> getAlternateStreams() const { return resources->getAlternateStreams(); }
 
-    inline AscendMemory &getMemoryManager() const
-    {
-        return resources->getMemoryManager();
-    }
+    inline AscendMemory &getMemoryManager() const { return resources->getMemoryManager(); }
 
-    std::unique_ptr<AscendThreadPool> &getThreadPool()
-    {
-        return resources->threadPool;
-    }
+    std::unique_ptr<AscendThreadPool> &getThreadPool() { return resources->threadPool; }
 
-    std::unique_ptr<AscendThreadPool>& getThreadPoolMulSearch()
-    {
-        return resources->threadPoolMulSearch;
-    }
+    std::unique_ptr<AscendThreadPool> &getThreadPoolMulSearch() { return resources->threadPoolMulSearch; }
 
 private:
     std::shared_ptr<StandardAscendResources> resources;

@@ -16,7 +16,6 @@
  * -------------------------------------------------------------------------
  */
 
-
 #ifndef ASCEND_INDEX_INCLUDED
 #define ASCEND_INDEX_INCLUDED
 
@@ -39,7 +38,7 @@ const int CUBE_ALIGN_INT8 = 32;
 const int FILTER_ALIGN = 512;
 const int FLAG_ALIGN = 32;
 const int FLAG_ALIGN_OFFSET = 16; // core 0 use first 16 flag, and core 1 use the second 16 flag.
-const int FLAG_NUM = 16; // each core have a flag, the max core is 16
+const int FLAG_NUM = 16;          // each core have a flag, the max core is 16
 const int FLAG_SIZE = 16;
 
 const int SIZE_ALIGN = 8;
@@ -55,9 +54,9 @@ struct IDSelectorBatch;
 struct IDSelectorRange;
 
 enum class MetricType {
-    METRIC_INNER_PRODUCT = 0,  // maximum inner product search
-    METRIC_L2 = 1,             // squared L2 search
-    METRIC_COSINE = 2,         // consine search
+    METRIC_INNER_PRODUCT = 0, // maximum inner product search
+    METRIC_L2 = 1,            // squared L2 search
+    METRIC_COSINE = 2,        // consine search
 };
 
 class Index {
@@ -67,17 +66,14 @@ public:
     // index constructor, resourceSize = -1 means using default config of resource
     explicit Index(ascendSearch::idx_t d = 0, int64_t resourceSize = -1);
 
-    size_t getResourceSize()
-    {
-        return resources.getResourceSize();
-    }
+    size_t getResourceSize() { return resources.getResourceSize(); }
 
     virtual ~Index();
 
     virtual APP_ERROR init();
 
     // Perform training on a representative set of vectors
-    virtual void train(idx_t n, const float16_t* x);
+    virtual void train(idx_t n, const float16_t *x);
 
     // removes all elements from the database.
     virtual APP_ERROR reset() = 0;
@@ -91,37 +87,30 @@ public:
 
     // remove IDs from the index. Not supported by all indexes.
     //  Returns the number of elements removed.
-    virtual size_t removeIds(const IDSelector& sel);
+    virtual size_t removeIds(const IDSelector &sel);
 
     // query n vectors of dimension d to the index
     // return at most k vectors. If there are not enough results for a query,
     // the result array is padded with -1s.
-    APP_ERROR search(idx_t n, const float16_t* x, idx_t k, float16_t* distances, idx_t* labels);
+    APP_ERROR search(idx_t n, const float16_t *x, idx_t k, float16_t *distances, idx_t *labels);
 
-    APP_ERROR search(std::vector<Index*> indexes, idx_t n, const float16_t *x, idx_t k,
-        float16_t *distances, idx_t *labels);
+    APP_ERROR search(
+        std::vector<Index *> indexes, idx_t n, const float16_t *x, idx_t k, float16_t *distances, idx_t *labels);
 
-    APP_ERROR searchFilter(idx_t n, const float16_t* x, idx_t k, float16_t* distances, idx_t* labels,
-        uint8_t* mask);
+    APP_ERROR searchFilter(idx_t n, const float16_t *x, idx_t k, float16_t *distances, idx_t *labels, uint8_t *mask);
 
-    APP_ERROR searchFilter(idx_t n, const float16_t* x, idx_t k, float16_t* distances, idx_t* labels,
-        uint64_t filterSize, uint32_t* filters);
+    APP_ERROR searchFilter(idx_t n, const float16_t *x, idx_t k, float16_t *distances, idx_t *labels,
+        uint64_t filterSize, uint32_t *filters);
 
     APP_ERROR searchFilter(std::vector<Index *> indexes, idx_t n, const float16_t *x, idx_t k, float16_t *distances,
         idx_t *labels, uint32_t filterSize, uint32_t *filters);
-    
+
     APP_ERROR searchFilter(std::vector<Index *> indexes, idx_t n, const float16_t *x, idx_t k, float16_t *distances,
         idx_t *labels, uint32_t filterSize, uint32_t **filters);
 
-    virtual int getDim() const
-    {
-        return dims;
-    }
+    virtual int getDim() const { return dims; }
 
-    virtual int getDimIn() const
-    {
-        return dims;
-    }
+    virtual int getDimIn() const { return dims; }
 
 public:
     // vector dimension
@@ -131,23 +120,23 @@ public:
     idx_t ntotal;
 
 protected:
-    virtual APP_ERROR searchImpl(int n, const float16_t* x, int k, float16_t* distances, idx_t* labels) = 0;
+    virtual APP_ERROR searchImpl(int n, const float16_t *x, int k, float16_t *distances, idx_t *labels) = 0;
 
-    virtual APP_ERROR searchImpl(std::vector<Index*> indexes, int n, int batchSize, const float16_t *x, int k,
+    virtual APP_ERROR searchImpl(std::vector<Index *> indexes, int n, int batchSize, const float16_t *x, int k,
         float16_t *distances, idx_t *labels);
-    
+
     virtual APP_ERROR searchBatched(std::vector<Index *> indexes, int n, const float16_t *x, int k,
         float16_t *distances, idx_t *labels, uint32_t filterSize, uint32_t *filters);
 
     virtual APP_ERROR searchBatched(std::vector<Index *> indexes, int n, const float16_t *x, int k,
         float16_t *distances, idx_t *labels, uint32_t filterSize, uint32_t **filters);
-      
+
     virtual APP_ERROR searchFilterImpl(std::vector<Index *> indexes, int n, int batchSize, const float16_t *x, int k,
         float16_t *distances, idx_t *labels, AscendTensor<uint8_t, DIMS_2> &maskData,
         AscendTensor<int, DIMS_1> &maskOffset);
 
-    virtual APP_ERROR searchFilterImpl(int n, const float16_t *x, int k,
-        float16_t *distances, idx_t *labels, uint8_t* masks, uint32_t maskLen);
+    virtual APP_ERROR searchFilterImpl(
+        int n, const float16_t *x, int k, float16_t *distances, idx_t *labels, uint8_t *masks, uint32_t maskLen);
 
     virtual size_t removeIdsBatch(const IDSelectorBatch &sel);
     virtual size_t removeIdsRange(const IDSelectorRange &sel);
@@ -155,37 +144,33 @@ protected:
     virtual void moveVectorForward(idx_t srcIdx, idx_t destIdx);
     virtual void releaseUnusageSpace(int oldTotal, int remove);
 
-    APP_ERROR addPaged(int n, const float16_t* x, const idx_t* ids);
+    APP_ERROR addPaged(int n, const float16_t *x, const idx_t *ids);
 
-    virtual APP_ERROR searchBatched(int n, const float16_t* x, int k, float16_t* distance, idx_t* labels);
+    virtual APP_ERROR searchBatched(int n, const float16_t *x, int k, float16_t *distance, idx_t *labels);
 
-    APP_ERROR searchBatched(int n, const float16_t* x, int k, float16_t* distance, idx_t* labels, uint8_t* masks);
+    APP_ERROR searchBatched(int n, const float16_t *x, int k, float16_t *distance, idx_t *labels, uint8_t *masks);
 
-    virtual APP_ERROR searchBatched(int n, const float16_t* x, int k, float16_t* distance, idx_t* labels,
-        uint64_t filterSize, uint32_t* filters);
+    virtual APP_ERROR searchBatched(
+        int n, const float16_t *x, int k, float16_t *distance, idx_t *labels, uint64_t filterSize, uint32_t *filters);
 
-    APP_ERROR searchBatched(std::vector<Index*> indexes, int n, const float16_t *x, int k,
-        float16_t *distances, idx_t *labels);
+    APP_ERROR searchBatched(
+        std::vector<Index *> indexes, int n, const float16_t *x, int k, float16_t *distances, idx_t *labels);
 
-    virtual APP_ERROR searchBatched(int n, const float16_t* x, int k, float16_t* distance, idx_t* labels,
-        float16_t* l1distances, uint32_t filterSize, uint32_t* filters);
+    virtual APP_ERROR searchBatched(int n, const float16_t *x, int k, float16_t *distance, idx_t *labels,
+        float16_t *l1distances, uint32_t filterSize, uint32_t *filters);
 
     virtual void reorder(int indexNum, int n, int k, float16_t *distances, idx_t *labels);
 
-    virtual void initSearchResult(int indexesSize, int n, int k, float16_t *distances,
-        idx_t *labels);
+    virtual void initSearchResult(int indexesSize, int n, int k, float16_t *distances, idx_t *labels);
 
     APP_ERROR resetDistCompOperator(int numLists);
 
-    void runDistanceCompute(AscendTensor<float16_t, DIMS_2>& queryVecs,
-                            AscendTensor<float16_t, DIMS_4>& shapedData,
-                            AscendTensor<float16_t, DIMS_1>& norms,
-                            AscendTensor<float16_t, DIMS_2>& outDistances,
-                            AscendTensor<uint16_t, DIMS_1>& flag,
-                            aclrtStream stream);
+    void runDistanceCompute(AscendTensor<float16_t, DIMS_2> &queryVecs, AscendTensor<float16_t, DIMS_4> &shapedData,
+        AscendTensor<float16_t, DIMS_1> &norms, AscendTensor<float16_t, DIMS_2> &outDistances,
+        AscendTensor<uint16_t, DIMS_1> &flag, aclrtStream stream);
 
-    float16_t fvecNormL2sqr(const float16_t* x, size_t d) const;
-    void fvecNormsL2sqr(float16_t* nr, const float16_t* x, size_t d, size_t nx) const;
+    float16_t fvecNormL2sqr(const float16_t *x, size_t d) const;
+    void fvecNormsL2sqr(float16_t *nr, const float16_t *x, size_t d, size_t nx) const;
     virtual void fvecNormsL2sqrAicpu(AscendTensor<float16_t, DIMS_1> &nr, AscendTensor<float16_t, DIMS_2> &x);
 
 protected:
@@ -202,6 +187,6 @@ protected:
     std::map<int, std::unique_ptr<AscendOperator>> distComputeOps;
     TopkOp<std::greater<float16_t>, std::greater_equal<float16_t>, float16_t> topkOp;
 };
-}  // namespace ascendSearch
+} // namespace ascendSearch
 
-#endif  // ASCEND_INDEX_INCLUDED
+#endif // ASCEND_INDEX_INCLUDED

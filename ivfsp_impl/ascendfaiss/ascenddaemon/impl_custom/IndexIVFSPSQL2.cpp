@@ -10,7 +10,6 @@
  * See the Mulan PSL v2 for more details.
  */
 
-
 #include <algorithm>
 #include <ascenddaemon/impl_custom/IndexIVFSPSQL2.h>
 #include <ascenddaemon/impl/AuxIndexStructures.h>
@@ -26,17 +25,17 @@ const int THREADS_CNT = 6;
 const int SP_SQ_BURST_LEN = 64;
 const int SP_CORE_NUM = 8;
 const int SP_SQ_SIZE_ALIGN = 16;
-const int SEARCH_LIST_SIZE = faiss::ascendSearch::SocUtils::GetInstance()
-                                .GetSearchListSize(); // must be CUBE_ALIGN aligned
-}
+const int SEARCH_LIST_SIZE =
+    faiss::ascendSearch::SocUtils::GetInstance().GetSearchListSize(); // must be CUBE_ALIGN aligned
+} // namespace
 
 IndexIVFSPSQL2::IndexIVFSPSQL2(int dim, int dim2, int k, int nlist, bool encodeResidual, int nprobes,
-                               int searchListSize, int handleBatch, bool filterable, int64_t resourceSize)
+    int searchListSize, int handleBatch, bool filterable, int64_t resourceSize)
     : IndexIVFSPSQ(dim, dim2, nlist, encodeResidual, nprobes, searchListSize, handleBatch, filterable, resourceSize),
-    pageSize(SP_SQ_COMPUTE_PAGE), dim2(dim2), nCodeBook(0), byResidual(encodeResidual), codebookNum(k)
+      pageSize(SP_SQ_COMPUTE_PAGE), dim2(dim2), nCodeBook(0), byResidual(encodeResidual), codebookNum(k)
 {
-    searchBatchSizes = { 32, 16, 8, 4, 2, 1};
-    addBatchSizes = {1024};
+    searchBatchSizes = { 32, 16, 8, 4, 2, 1 };
+    addBatchSizes = { 1024 };
     ASCEND_THROW_IF_NOT(dims % CUBE_ALIGN == 0);
 
     this->distsLen = searchListSize;
@@ -74,12 +73,12 @@ APP_ERROR IndexIVFSPSQL2::resetL1DistOp(int numLists)
     auto l1DistOpReset = [&](std::unique_ptr<AscendOperator> &op, int64_t batch) {
         AscendOpDesc desc("DistanceComputeQC");
         std::vector<int64_t> queryShape({ batch, dims });
-        std::vector<int64_t> coarseCentroidsShape({ utils::divUp(dim2*codebookNum, CUBE_ALIGN),
-                                                    utils::divUp(dims, CUBE_ALIGN), CUBE_ALIGN, CUBE_ALIGN });
+        std::vector<int64_t> coarseCentroidsShape(
+            { utils::divUp(dim2 * codebookNum, CUBE_ALIGN), utils::divUp(dims, CUBE_ALIGN), CUBE_ALIGN, CUBE_ALIGN });
         std::vector<int64_t> preNormsShape({ codebookNum });
 
         std::vector<int64_t> distResultShape({ batch, codebookNum });
-        // the result constain min value and index, the multi 2
+        // the result contain min value and index, the multi 2
         std::vector<int64_t> flagShape({ SP_CORE_NUM, FLAG_SIZE });
 
         desc.addInputTensorDesc(ACL_FLOAT16, queryShape.size(), queryShape.data(), ACL_FORMAT_ND);
@@ -95,13 +94,13 @@ APP_ERROR IndexIVFSPSQL2::resetL1DistOp(int numLists)
 
     for (auto batch : searchBatchSizes) {
         l1DistOps[batch] = std::unique_ptr<AscendOperator>(nullptr);
-        APPERR_RETURN_IF_NOT_LOG(l1DistOpReset(l1DistOps[batch], batch),
-                                 APP_ERR_ACL_OP_LOAD_MODEL_FAILED, "op init failed");
+        APPERR_RETURN_IF_NOT_LOG(
+            l1DistOpReset(l1DistOps[batch], batch), APP_ERR_ACL_OP_LOAD_MODEL_FAILED, "op init failed");
     }
     for (auto batch : addBatchSizes) {
         l1DistOps[batch] = std::unique_ptr<AscendOperator>(nullptr);
-        APPERR_RETURN_IF_NOT_LOG(l1DistOpReset(l1DistOps[batch], batch),
-                                 APP_ERR_ACL_OP_LOAD_MODEL_FAILED, "op init failed");
+        APPERR_RETURN_IF_NOT_LOG(
+            l1DistOpReset(l1DistOps[batch], batch), APP_ERR_ACL_OP_LOAD_MODEL_FAILED, "op init failed");
     }
 
     return APP_ERR_OK;
@@ -121,10 +120,7 @@ APP_ERROR IndexIVFSPSQL2::reset()
     return APP_ERR_OK;
 }
 
-int IndexIVFSPSQL2::getCodeBookSize()
-{
-    return nCodeBook;
-}
+int IndexIVFSPSQL2::getCodeBookSize() { return nCodeBook; }
 
 void IndexIVFSPSQL2::moveVectorForward(idx_t srcIdx, idx_t dstIdx)
 {
@@ -159,8 +155,8 @@ size_t IndexIVFSPSQL2::calcNormBaseSize(idx_t totalNum)
     return numBatch * blockSize;
 }
 
-APP_ERROR IndexIVFSPSQL2::searchFilterImpl(int n, const float16_t *x, int k,
-    float16_t *distances, idx_t *labels, uint32_t filterSize, uint32_t* filters)
+APP_ERROR IndexIVFSPSQL2::searchFilterImpl(
+    int n, const float16_t *x, int k, float16_t *distances, idx_t *labels, uint32_t filterSize, uint32_t *filters)
 {
     VALUE_UNUSED(n);
     VALUE_UNUSED(x);
@@ -172,10 +168,8 @@ APP_ERROR IndexIVFSPSQL2::searchFilterImpl(int n, const float16_t *x, int k,
     return APP_ERR_OK;
 }
 
-APP_ERROR IndexIVFSPSQL2::searchFilterImplL2(AscendTensor<float16_t, DIMS_2> &queries,
-    uint32_t filterSize, uint32_t* filters,
-    AscendTensor<float16_t, DIMS_2> &l1Dists,
-    AscendTensor<float16_t, DIMS_2> &outDists,
+APP_ERROR IndexIVFSPSQL2::searchFilterImplL2(AscendTensor<float16_t, DIMS_2> &queries, uint32_t filterSize,
+    uint32_t *filters, AscendTensor<float16_t, DIMS_2> &l1Dists, AscendTensor<float16_t, DIMS_2> &outDists,
     AscendTensor<idx_t, DIMS_2> &outIndices)
 {
     VALUE_UNUSED(queries);
@@ -187,8 +181,8 @@ APP_ERROR IndexIVFSPSQL2::searchFilterImplL2(AscendTensor<float16_t, DIMS_2> &qu
     return APP_ERR_OK;
 }
 
-APP_ERROR IndexIVFSPSQL2::searchFilterImpl(std::vector<Index*> indexes, int n, int batchSize, const float16_t *x, int k,
-    float16_t *distances, idx_t *labels, uint32_t filterSize, uint32_t* filters)
+APP_ERROR IndexIVFSPSQL2::searchFilterImpl(std::vector<Index *> indexes, int n, int batchSize, const float16_t *x,
+    int k, float16_t *distances, idx_t *labels, uint32_t filterSize, uint32_t *filters)
 {
     VALUE_UNUSED(n);
     VALUE_UNUSED(batchSize);
@@ -203,9 +197,8 @@ APP_ERROR IndexIVFSPSQL2::searchFilterImpl(std::vector<Index*> indexes, int n, i
 }
 
 APP_ERROR IndexIVFSPSQL2::searchImplL2(AscendTensor<float16_t, DIMS_2> &queries,
-                                       AscendTensor<float16_t, DIMS_2> &l1Dists,
-                                       AscendTensor<float16_t, DIMS_2> &outDists,
-                                       AscendTensor<idx_t, DIMS_2> &outIndices)
+    AscendTensor<float16_t, DIMS_2> &l1Dists, AscendTensor<float16_t, DIMS_2> &outDists,
+    AscendTensor<idx_t, DIMS_2> &outIndices)
 {
     VALUE_UNUSED(queries);
     VALUE_UNUSED(l1Dists);
@@ -214,9 +207,8 @@ APP_ERROR IndexIVFSPSQL2::searchImplL2(AscendTensor<float16_t, DIMS_2> &queries,
     return APP_ERR_OK;
 }
 
-APP_ERROR IndexIVFSPSQL2::searchImplL1(AscendTensor<float16_t, DIMS_2> &queries,
-                                       AscendTensor<float16_t, DIMS_2> &dists,
-                                       aclrtStream stream)
+APP_ERROR IndexIVFSPSQL2::searchImplL1(
+    AscendTensor<float16_t, DIMS_2> &queries, AscendTensor<float16_t, DIMS_2> &dists, aclrtStream stream)
 {
     auto &mem = resources.getMemoryManager();
     AscendTensor<uint16_t, DIMS_2> opFlag(mem, { SP_CORE_NUM, FLAG_SIZE }, stream);
@@ -225,19 +217,16 @@ APP_ERROR IndexIVFSPSQL2::searchImplL1(AscendTensor<float16_t, DIMS_2> &queries,
     // run l1 distance calculation
     runL1DistOp(queries, *coarseCentroidsShaped, *normCoarseCentroids, dists, opFlag, stream);
     for (int i = 0; i < SP_CORE_NUM; ++i) {
-        uint16_t *volatile flagPtr = opFlag.data() + i*FLAG_SIZE;
+        uint16_t *volatile flagPtr = opFlag.data() + i * FLAG_SIZE;
         WAITING_FLAG_READY(*flagPtr, TIMEOUT_CHECK_TICK, TIMEOUT_MS);
     }
 
     return APP_ERR_OK;
 }
 
-void IndexIVFSPSQL2::runL1DistOp(AscendTensor<float16_t, DIMS_2>& queryVecs,
-    AscendTensor<float16_t, DIMS_4>& shapedData,
-    AscendTensor<float16_t, DIMS_1>& norms,
-    AscendTensor<float16_t, DIMS_2>& outDists,
-    AscendTensor<uint16_t, DIMS_2>& flag,
-    aclrtStream stream)
+void IndexIVFSPSQL2::runL1DistOp(AscendTensor<float16_t, DIMS_2> &queryVecs,
+    AscendTensor<float16_t, DIMS_4> &shapedData, AscendTensor<float16_t, DIMS_1> &norms,
+    AscendTensor<float16_t, DIMS_2> &outDists, AscendTensor<uint16_t, DIMS_2> &flag, aclrtStream stream)
 {
     AscendOperator *op = nullptr;
     int batch = queryVecs.getSize(0);
@@ -253,7 +242,7 @@ void IndexIVFSPSQL2::runL1DistOp(AscendTensor<float16_t, DIMS_2>& queryVecs,
     distOpInput->emplace_back(aclCreateDataBuffer(norms.data(), norms.getSizeInBytes()));
 
     std::shared_ptr<std::vector<aclDataBuffer *>> distOpOutput(
-         new std::vector<aclDataBuffer *>, CommonUtils::AclOutputBufferDelete);
+        new std::vector<aclDataBuffer *>, CommonUtils::AclOutputBufferDelete);
     distOpOutput->emplace_back(aclCreateDataBuffer(outDists.data(), outDists.getSizeInBytes()));
     distOpOutput->emplace_back(aclCreateDataBuffer(flag.data(), flag.getSizeInBytes()));
 
@@ -296,8 +285,8 @@ APP_ERROR IndexIVFSPSQL2::searchImpl(int n, const float16_t *x, int k, float16_t
     return ret;
 }
 
-APP_ERROR IndexIVFSPSQL2::searchImpl(std::vector<Index *> indexes, int n, int batchSize, const float16_t *x, int k,
-    float16_t *distances, idx_t *labels)
+APP_ERROR IndexIVFSPSQL2::searchImpl(
+    std::vector<Index *> indexes, int n, int batchSize, const float16_t *x, int k, float16_t *distances, idx_t *labels)
 {
     VALUE_UNUSED(n);
     VALUE_UNUSED(batchSize);
@@ -310,8 +299,7 @@ APP_ERROR IndexIVFSPSQL2::searchImpl(std::vector<Index *> indexes, int n, int ba
 }
 
 APP_ERROR IndexIVFSPSQL2::searchImpl(AscendTensor<float16_t, DIMS_2> &queries, int k,
-    AscendTensor<float16_t, DIMS_2> &outDistance,
-    AscendTensor<idx_t, DIMS_2> &outIndices)
+    AscendTensor<float16_t, DIMS_2> &outDistance, AscendTensor<idx_t, DIMS_2> &outIndices)
 {
     VALUE_UNUSED(k);
     APPERR_RETURN_IF_NOT_LOG(queries.data(), APP_ERR_INVALID_PARAM, "queries can not be nullptr.");
@@ -325,19 +313,19 @@ APP_ERROR IndexIVFSPSQL2::resetSqDistOperatorFor310P()
     distSqOp.reset();
     AscendOpDesc desc("DistanceIVFSpIntL2Mins");
     std::vector<int64_t> queryShape({ 1, dims });
-    std::vector<int64_t> codeBookShape({ utils::divUp(dim2*codebookNum, CUBE_ALIGN),
-        utils::divUp(dims, CUBE_ALIGN), CUBE_ALIGN, CUBE_ALIGN });
+    std::vector<int64_t> codeBookShape(
+        { utils::divUp(dim2 * codebookNum, CUBE_ALIGN), utils::divUp(dims, CUBE_ALIGN), CUBE_ALIGN, CUBE_ALIGN });
     std::vector<int64_t> baseShape({ searchListSize * dim2 }); //  [n//16, dim2//16,16,16]
     std::vector<int64_t> preNormsShape({ searchListSize });
     std::vector<int64_t> vDiffShape({ dim2 }); // [dim2]
-    std::vector<int64_t> vMinShape({ dim2 }); // [dim2]
+    std::vector<int64_t> vMinShape({ dim2 });  // [dim2]
     std::vector<int64_t> codebookOffsetShape({ handleBatch });
     std::vector<int64_t> baseOffsetShape({ handleBatch });
     std::vector<int64_t> normOffsetShape({ handleBatch });
     std::vector<int64_t> sizeShape({ handleBatch });
     std::vector<int64_t> resultShape({ handleBatch, searchListSize });
     std::vector<int64_t> minResultShape(
-        {handleBatch, searchListSize/this->burstLen*2}); // each minResult has 2 values
+        { handleBatch, searchListSize / this->burstLen * 2 }); // each minResult has 2 values
     std::vector<int64_t> flagShape({ SP_CORE_NUM, FLAG_SIZE });
     desc.addInputTensorDesc(ACL_FLOAT16, queryShape.size(), queryShape.data(), ACL_FORMAT_ND);
     desc.addInputTensorDesc(ACL_FLOAT16, codeBookShape.size(), codeBookShape.data(), ACL_FORMAT_ND);
@@ -365,8 +353,8 @@ APP_ERROR IndexIVFSPSQL2::resetFilterSqDistOperator()
     l2FilterDistOps.reset();
     AscendOpDesc desc("DistanceMaskedIVFSpIntL2Mins");
     std::vector<int64_t> queryShape({ 1, dims });
-    std::vector<int64_t> codeBookShape({ utils::divUp(dim2*codebookNum, CUBE_ALIGN),
-                                         utils::divUp(dims, CUBE_ALIGN), CUBE_ALIGN, CUBE_ALIGN });
+    std::vector<int64_t> codeBookShape(
+        { utils::divUp(dim2 * codebookNum, CUBE_ALIGN), utils::divUp(dims, CUBE_ALIGN), CUBE_ALIGN, CUBE_ALIGN });
     std::vector<int64_t> maskShape({ handleBatch, utils::divUp(searchListSize, 8) });
     std::vector<int64_t> baseShape({ searchListSize * dim2 }); //  [n//16, dim2//16,16,16]
     std::vector<int64_t> preNormsShape({ searchListSize });
@@ -377,7 +365,7 @@ APP_ERROR IndexIVFSPSQL2::resetFilterSqDistOperator()
     std::vector<int64_t> sizeShape({ handleBatch });
     std::vector<int64_t> resultShape({ handleBatch, searchListSize });
     std::vector<int64_t> minResultShape(
-        {handleBatch, searchListSize/this->burstLen*2}); // each minResult has 2 values
+        { handleBatch, searchListSize / this->burstLen * 2 }); // each minResult has 2 values
     std::vector<int64_t> flagShape({ SP_CORE_NUM, FLAG_SIZE });
 
     desc.addInputTensorDesc(ACL_FLOAT16, queryShape.size(), queryShape.data(), ACL_FORMAT_ND);
@@ -401,19 +389,12 @@ APP_ERROR IndexIVFSPSQL2::resetFilterSqDistOperator()
     return APP_ERR_OK;
 }
 
-void IndexIVFSPSQL2::runSqDistOperator(AscendTensor<float16_t, DIMS_2> &queries,
-                                       AscendTensor<float16_t, DIMS_4> &book,
-                                       AscendTensor<uint8_t, DIMS_1> &base,
-                                       AscendTensor<uint8_t, DIMS_2> &mask,
-                                       AscendTensor<float, DIMS_1> &norm,
-                                       AscendTensor<float16_t, DIMS_2> &dm,
-                                       AscendTensor<uint64_t, DIMS_1> &baseOffset,
-                                       AscendTensor<uint64_t, DIMS_1> &codebookOffset,
-                                       AscendTensor<uint64_t, DIMS_1> &normOffset,
-                                       AscendTensor<uint32_t, DIMS_1> &size,
-                                       AscendTensor<float16_t, DIMS_2> &result,
-                                       AscendTensor<float16_t, DIMS_2> &maxResult,
-                                       AscendTensor<uint16_t, DIMS_2> &flag)
+void IndexIVFSPSQL2::runSqDistOperator(AscendTensor<float16_t, DIMS_2> &queries, AscendTensor<float16_t, DIMS_4> &book,
+    AscendTensor<uint8_t, DIMS_1> &base, AscendTensor<uint8_t, DIMS_2> &mask, AscendTensor<float, DIMS_1> &norm,
+    AscendTensor<float16_t, DIMS_2> &dm, AscendTensor<uint64_t, DIMS_1> &baseOffset,
+    AscendTensor<uint64_t, DIMS_1> &codebookOffset, AscendTensor<uint64_t, DIMS_1> &normOffset,
+    AscendTensor<uint32_t, DIMS_1> &size, AscendTensor<float16_t, DIMS_2> &result,
+    AscendTensor<float16_t, DIMS_2> &maxResult, AscendTensor<uint16_t, DIMS_2> &flag)
 {
     ASCEND_THROW_IF_NOT(l2FilterDistOps.get());
     auto stream = resources.getDefaultStream();
@@ -423,25 +404,20 @@ void IndexIVFSPSQL2::runSqDistOperator(AscendTensor<float16_t, DIMS_2> &queries,
     int distSqOpInputIdx = 0;
     distSqOpInput.resize(distSqOpInputNum);
     distSqOpInput[distSqOpInputIdx++] = aclCreateDataBuffer(queries.data(),
-        queries.getSizeInBytes());               // input 0
+        queries.getSizeInBytes()); // input 0
     distSqOpInput[distSqOpInputIdx++] = aclCreateDataBuffer(book.data(),
-        book.getSizeInBytes());                     // input 1
+        book.getSizeInBytes()); // input 1
     distSqOpInput[distSqOpInputIdx++] = aclCreateDataBuffer(base.data(),
-        base.getSizeInBytes());                 // input 2
-    distSqOpInput[distSqOpInputIdx++] = aclCreateDataBuffer(mask.data(),
-        mask.getSizeInBytes());
+        base.getSizeInBytes()); // input 2
+    distSqOpInput[distSqOpInputIdx++] = aclCreateDataBuffer(mask.data(), mask.getSizeInBytes());
     distSqOpInput[distSqOpInputIdx++] = aclCreateDataBuffer(norm.data(),
-        norm.getSizeInBytes());                       // input 3
+        norm.getSizeInBytes()); // input 3
     distSqOpInput[distSqOpInputIdx++] = aclCreateDataBuffer(dm.data(),
-        dm.getSizeInBytes());                     // input 4
-    distSqOpInput[distSqOpInputIdx++] = aclCreateDataBuffer(size.data(),
-        size.getSizeInBytes());
-    distSqOpInput[distSqOpInputIdx++] = aclCreateDataBuffer(codebookOffset.data(),
-        codebookOffset.getSizeInBytes());
-    distSqOpInput[distSqOpInputIdx++] = aclCreateDataBuffer(baseOffset.data(),
-        baseOffset.getSizeInBytes());
-    distSqOpInput[distSqOpInputIdx++] = aclCreateDataBuffer(normOffset.data(),
-        normOffset.getSizeInBytes());
+        dm.getSizeInBytes()); // input 4
+    distSqOpInput[distSqOpInputIdx++] = aclCreateDataBuffer(size.data(), size.getSizeInBytes());
+    distSqOpInput[distSqOpInputIdx++] = aclCreateDataBuffer(codebookOffset.data(), codebookOffset.getSizeInBytes());
+    distSqOpInput[distSqOpInputIdx++] = aclCreateDataBuffer(baseOffset.data(), baseOffset.getSizeInBytes());
+    distSqOpInput[distSqOpInputIdx++] = aclCreateDataBuffer(normOffset.data(), normOffset.getSizeInBytes());
 
     // prepare for output data's buffer
     std::vector<aclDataBuffer *> distSqOpOutput;
@@ -449,11 +425,11 @@ void IndexIVFSPSQL2::runSqDistOperator(AscendTensor<float16_t, DIMS_2> &queries,
     int distSqOpOutputNum = 3;
     distSqOpOutput.resize(distSqOpOutputNum);
     distSqOpOutput[distSqOpOutputIdx++] = aclCreateDataBuffer(result.data(),
-        result.getSizeInBytes());            // output 0
+        result.getSizeInBytes()); // output 0
     distSqOpOutput[distSqOpOutputIdx++] = aclCreateDataBuffer(maxResult.data(),
-        maxResult.getSizeInBytes());      // output 1
+        maxResult.getSizeInBytes()); // output 1
     distSqOpOutput[distSqOpOutputIdx++] = aclCreateDataBuffer(flag.data(),
-        flag.getSizeInBytes());                // output 2
+        flag.getSizeInBytes()); // output 2
 
     l2FilterDistOps->exec(distSqOpInput, distSqOpOutput, stream);
 
@@ -466,19 +442,12 @@ void IndexIVFSPSQL2::runSqDistOperator(AscendTensor<float16_t, DIMS_2> &queries,
     }
 }
 
-void IndexIVFSPSQL2::runSqDistOperator(AscendTensor<float16_t, DIMS_2> &queries,
-                                       AscendTensor<float16_t, DIMS_4> &book,
-                                       AscendTensor<uint8_t, DIMS_1> &base,
-                                       AscendTensor<float, DIMS_1> &norm,
-                                       AscendTensor<float16_t, DIMS_1> &diff,
-                                       AscendTensor<float16_t, DIMS_1> &min,
-                                       AscendTensor<uint64_t, DIMS_1> &baseOffset,
-                                       AscendTensor<uint64_t, DIMS_1> &codebookOffset,
-                                       AscendTensor<uint64_t, DIMS_1> &normOffset,
-                                       AscendTensor<uint32_t, DIMS_1> &size,
-                                       AscendTensor<float16_t, DIMS_2> &result,
-                                       AscendTensor<float16_t, DIMS_2> &maxResult,
-                                       AscendTensor<uint16_t, DIMS_2> &flag)
+void IndexIVFSPSQL2::runSqDistOperator(AscendTensor<float16_t, DIMS_2> &queries, AscendTensor<float16_t, DIMS_4> &book,
+    AscendTensor<uint8_t, DIMS_1> &base, AscendTensor<float, DIMS_1> &norm, AscendTensor<float16_t, DIMS_1> &diff,
+    AscendTensor<float16_t, DIMS_1> &min, AscendTensor<uint64_t, DIMS_1> &baseOffset,
+    AscendTensor<uint64_t, DIMS_1> &codebookOffset, AscendTensor<uint64_t, DIMS_1> &normOffset,
+    AscendTensor<uint32_t, DIMS_1> &size, AscendTensor<float16_t, DIMS_2> &result,
+    AscendTensor<float16_t, DIMS_2> &maxResult, AscendTensor<uint16_t, DIMS_2> &flag)
 {
     ASCEND_THROW_IF_NOT(distSqOp.get());
     auto stream = resources.getDefaultStream();

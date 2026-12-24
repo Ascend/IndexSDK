@@ -26,6 +26,7 @@ MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
 See the Mulan PSL v2 for more details.
 -------------------------------------------------------------------------
 """
+
 import os
 import stat
 import json
@@ -45,22 +46,28 @@ def set_env():
 
     ascend_toolkit_path = os.path.join(os.environ['ASCEND_HOME'], os.environ['ASCEND_VERSION'])
     if not os.path.exists(os.path.join(ascend_toolkit_path, "bin/atc")):
-        err_msg = "Please set right ASCEND_HOME, now ASCEND_HOME={os.environ['ASCEND_VERSION']}.\n" \
-                  "Usage: export ASCEND_HOME=${driver/ascend-toolkit_install_path}\n" \
-                  "export ASCEND_VERSION=ascend-toolkit/latest"
-        raise Exception(err_msg)
+        err_msg = (
+            "Please set right ASCEND_HOME, now ASCEND_HOME={os.environ['ASCEND_VERSION']}.\n"
+            "Usage: export ASCEND_HOME=${driver/ascend-toolkit_install_path}\n"
+            "export ASCEND_VERSION=ascend-toolkit/latest"
+        )
+        raise RuntimeError(err_msg)
 
     os.environ['PATH'] = os.path.join(
-        os.environ.get('PATH', ''), os.pathsep, 'usr/local/python3.7.5/bin',
-        os.pathsep, os.path.join(ascend_toolkit_path, 'bin')[1:])
+        os.environ.get('PATH', ''),
+        os.pathsep,
+        'usr/local/python3.7.5/bin',
+        os.pathsep,
+        os.path.join(ascend_toolkit_path, 'bin')[1:],
+    )
 
     os.environ['LD_LIBRARY_PATH'] = os.path.join(
-        os.environ.get('LD_LIBRARY_PATH', ''),
-        os.pathsep, os.path.join(ascend_toolkit_path, 'lib64')[1:])
+        os.environ.get('LD_LIBRARY_PATH', ''), os.pathsep, os.path.join(ascend_toolkit_path, 'lib64')[1:]
+    )
     os.environ['PYTHONPATH'] = os.path.join(
-        os.environ.get('PYTHONPATH', ''),
-        os.pathsep, os.path.join(ascend_toolkit_path, 'python/site-packages')[1:])
-    
+        os.environ.get('PYTHONPATH', ''), os.pathsep, os.path.join(ascend_toolkit_path, 'python/site-packages')[1:]
+    )
+
     os.environ['ASCEND_OPP_PATH'] = os.path.join(ascend_toolkit_path, 'opp')
 
 
@@ -68,13 +75,19 @@ def atc_model(json_file, soc_version="Ascend310"):
     # generate aicore operator model
     ascend_toolkit_path = os.path.join(os.environ['ASCEND_HOME'], os.environ['ASCEND_VERSION'])
     atc_path = os.path.join(ascend_toolkit_path, 'bin/atc')
-    return_code = subprocess.call([
-        atc_path, '--singleop=./config/%s.json' % json_file,
-        '--soc_version=%s' % soc_version, '--output=op_models', '--log=error'
-    ], shell=False)
+    return_code = subprocess.call(
+        [
+            atc_path,
+            '--singleop=./config/%s.json' % json_file,
+            '--soc_version=%s' % soc_version,
+            '--output=op_models',
+            '--log=error',
+        ],
+        shell=False,
+    )
 
     if return_code:
-        raise Exception("Failed to generate op models.")
+        raise RuntimeError("Failed to generate op models.")
 
 
 def generate_op_config(dist_compute_obj, file_path):
@@ -88,30 +101,16 @@ def generate_op_config(dist_compute_obj, file_path):
 def generate_dist_compute_json(queries_num, dim, code_num, file_path):
     dist_compute_obj = [
         {
-            "op":
-                "DistanceComputeFlat",
-            "input_desc": [{
-                "format": "ND",
-                "shape": [queries_num, dim],
-                "type": "float16"
-            }, {
-                "format": "ND",
-                "shape": [code_num // 16, dim // 16, 16, 16],
-                "type": "float16"
-            }, {
-                "format": "ND",
-                "shape": [code_num],
-                "type": "float16"
-            }],
-            "output_desc": [{
-                "format": "ND",
-                "shape": [queries_num, code_num],
-                "type": "float16"
-            }, {
-                "format": "ND",
-                "shape": [32],
-                "type": "uint16"
-            }]
+            "op": "DistanceComputeFlat",
+            "input_desc": [
+                {"format": "ND", "shape": [queries_num, dim], "type": "float16"},
+                {"format": "ND", "shape": [code_num // 16, dim // 16, 16, 16], "type": "float16"},
+                {"format": "ND", "shape": [code_num], "type": "float16"},
+            ],
+            "output_desc": [
+                {"format": "ND", "shape": [queries_num, code_num], "type": "float16"},
+                {"format": "ND", "shape": [32], "type": "uint16"},
+            ],
         }
     ]
 
@@ -121,34 +120,17 @@ def generate_dist_compute_json(queries_num, dim, code_num, file_path):
 def generate_dist_flat_l2_mins_json(core_nums, queries_num, dim, code_num, file_path):
     dist_flat_obj = [
         {
-            "op":
-                "DistanceFlatL2Mins",
-            "input_desc": [{
-                "format": "ND",
-                "shape": [queries_num, dim],
-                "type": "float16"
-            }, {
-                "format": "ND",
-                "shape": [code_num // 16, dim // 16, 16, 16],
-                "type": "float16"
-            }, {
-                "format": "ND",
-                "shape": [code_num],
-                "type": "float16"
-            }],
-            "output_desc": [{
-                "format": "ND",
-                "shape": [queries_num, code_num],
-                "type": "float16"
-            }, {
-                "format": "ND",
-                "shape": [queries_num, max(code_num // 32 * 2, 256)],
-                "type": "float16"
-            }, {
-                "format": "ND",
-                "shape": [core_nums, 16],
-                "type": "uint16"
-            }]
+            "op": "DistanceFlatL2Mins",
+            "input_desc": [
+                {"format": "ND", "shape": [queries_num, dim], "type": "float16"},
+                {"format": "ND", "shape": [code_num // 16, dim // 16, 16, 16], "type": "float16"},
+                {"format": "ND", "shape": [code_num], "type": "float16"},
+            ],
+            "output_desc": [
+                {"format": "ND", "shape": [queries_num, code_num], "type": "float16"},
+                {"format": "ND", "shape": [queries_num, max(code_num // 32 * 2, 256)], "type": "float16"},
+                {"format": "ND", "shape": [core_nums, 16], "type": "uint16"},
+            ],
         }
     ]
 
@@ -159,26 +141,13 @@ def get_int8_l2_norm_json(vectors_num, dim, file_path):
     # write int8_l2_norm json
     l2_norm_obj = [
         {
-            "op":
-                "Int8L2Norm",
-            "input_desc": [{
-                "format": "ND",
-                "shape": [vectors_num, dim],
-                "type": "int8"
-            }, {
-                "format": "ND",
-                "shape": [256, 16],
-                "type": "float16"
-            }, {
-                "format": "ND",
-                "shape": [8],
-                "type": "uint32"
-            }],
-            "output_desc": [{
-                "format": "ND",
-                "shape": [vectors_num],
-                "type": "float16"
-            }]
+            "op": "Int8L2Norm",
+            "input_desc": [
+                {"format": "ND", "shape": [vectors_num, dim], "type": "int8"},
+                {"format": "ND", "shape": [256, 16], "type": "float16"},
+                {"format": "ND", "shape": [8], "type": "uint32"},
+            ],
+            "output_desc": [{"format": "ND", "shape": [vectors_num], "type": "float16"}],
         }
     ]
 

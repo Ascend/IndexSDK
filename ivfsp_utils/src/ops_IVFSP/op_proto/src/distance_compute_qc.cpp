@@ -10,7 +10,6 @@
  * See the Mulan PSL v2 for more details.
  */
 
-
 #include "distance_compute_qc.h"
 
 #include <vector>
@@ -27,7 +26,6 @@ IMPLEMT_VERIFIER(DistanceComputeQC, DistanceComputeQCVerify)
     }
     return GRAPH_SUCCESS;
 }
-
 
 // Obtains the processing function of the output tensor description.
 IMPLEMT_COMMON_INFERFUNC(DistanceComputeQCInferShape)
@@ -54,7 +52,7 @@ IMPLEMT_COMMON_INFERFUNC(DistanceComputeQCInferShape)
     OutputDesc0.SetFormat(inputFormat);
     op.UpdateOutputDesc("y0", OutputDesc0);
 
-    std::vector<int64_t> dimVec1 { 8, 16 };
+    std::vector<int64_t> dimVec1{ 8, 16 };
     ge::Shape outputShape1 = ge::Shape(dimVec1);
 
     OutputDesc1.SetShape(outputShape1);

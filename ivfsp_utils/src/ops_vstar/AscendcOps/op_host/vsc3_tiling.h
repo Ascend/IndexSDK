@@ -16,7 +16,6 @@
  * -------------------------------------------------------------------------
  */
 
-
 #ifndef VSC3_TILING_H
 #define VSC3_TILING_H
 
@@ -24,32 +23,31 @@
 #include "tiling/tiling_api.h"
 
 namespace optiling {
-    BEGIN_TILING_DATA_DEF(VSC3TilingData)
-    TILING_DATA_FIELD_DEF(uint32_t, subDim1);
-    TILING_DATA_FIELD_DEF(uint32_t, subDim2);
-    TILING_DATA_FIELD_DEF(uint32_t, nlist1);
-    TILING_DATA_FIELD_DEF(uint32_t, nlist2);
-    TILING_DATA_FIELD_DEF(uint32_t, n);
+BEGIN_TILING_DATA_DEF(VSC3TilingData)
+TILING_DATA_FIELD_DEF(uint32_t, subDim1);
+TILING_DATA_FIELD_DEF(uint32_t, subDim2);
+TILING_DATA_FIELD_DEF(uint32_t, nlist1);
+TILING_DATA_FIELD_DEF(uint32_t, nlist2);
+TILING_DATA_FIELD_DEF(uint32_t, n);
 
-    TILING_DATA_FIELD_DEF(uint32_t, nprobe2);
-    TILING_DATA_FIELD_DEF(uint32_t, baseNum);
-    TILING_DATA_FIELD_DEF(uint32_t, segmentSize);
-    TILING_DATA_FIELD_DEF(uint32_t, segSizeVcMin);
-    TILING_DATA_FIELD_DEF(uint32_t, segmentNum);
+TILING_DATA_FIELD_DEF(uint32_t, nprobe2);
+TILING_DATA_FIELD_DEF(uint32_t, baseNum);
+TILING_DATA_FIELD_DEF(uint32_t, segmentSize);
+TILING_DATA_FIELD_DEF(uint32_t, segSizeVcMin);
+TILING_DATA_FIELD_DEF(uint32_t, segmentNum);
 
-    TILING_DATA_FIELD_DEF(uint32_t, formerBlkNum);
-    TILING_DATA_FIELD_DEF(uint32_t, probePerBlockFormer);
-    TILING_DATA_FIELD_DEF(uint32_t, probePerBlockLatter);
-    TILING_DATA_FIELD_DEF(uint32_t, sizeCodeWordUBBuffer);
-    TILING_DATA_FIELD_DEF(uint32_t, sizeCodeWordL0BBuffer);
-    TILING_DATA_FIELD_DEF(uint32_t, sizeCodeWordL1BBuffer);
+TILING_DATA_FIELD_DEF(uint32_t, formerBlkNum);
+TILING_DATA_FIELD_DEF(uint32_t, probePerBlockFormer);
+TILING_DATA_FIELD_DEF(uint32_t, probePerBlockLatter);
+TILING_DATA_FIELD_DEF(uint32_t, sizeCodeWordUBBuffer);
+TILING_DATA_FIELD_DEF(uint32_t, sizeCodeWordL0BBuffer);
+TILING_DATA_FIELD_DEF(uint32_t, sizeCodeWordL1BBuffer);
 
-    TILING_DATA_FIELD_DEF(uint32_t, cubeAlign);
-    TILING_DATA_FIELD_DEF(uint32_t, blockDim);
-    END_TILING_DATA_DEF;
+TILING_DATA_FIELD_DEF(uint32_t, cubeAlign);
+TILING_DATA_FIELD_DEF(uint32_t, blockDim);
+END_TILING_DATA_DEF;
 
-    REGISTER_TILING_DATA_CLASS(VSC3, VSC3TilingData)
-}
+REGISTER_TILING_DATA_CLASS(VSC3, VSC3TilingData)
+} // namespace optiling
 
 #endif
-

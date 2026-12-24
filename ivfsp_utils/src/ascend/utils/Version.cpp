@@ -10,7 +10,6 @@
  * See the Mulan PSL v2 for more details.
  */
 
-
 #include <ascendsearch/ascend/utils/Version.h>
 #include <common/utils/LogUtils.h>
 
@@ -34,13 +33,13 @@ inline bool GetAbsPath(const std::string &path, std::string &resolvedPath)
     resolvedPath = std::string(tmpPath);
     return true;
 }
-}
+} // namespace
 
 std::string GetVersionInfo()
 {
     std::string versionInfo = "/mxIndex/version.info";
     std::string mxIndexHome = "/usr/local";
-    const char* mxIndexEnv = std::getenv("MX_INDEX_HOME");
+    const char *mxIndexEnv = std::getenv("MX_INDEX_HOME");
     if (mxIndexEnv) {
         mxIndexHome = mxIndexEnv;
     }
@@ -74,5 +73,5 @@ std::string GetVersionInfo()
 
     return version;
 }
-} // ascend
-} // faiss
+} // namespace ascendSearch
+} // namespace faiss

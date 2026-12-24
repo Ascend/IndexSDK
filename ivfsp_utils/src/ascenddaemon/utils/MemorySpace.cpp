@@ -21,7 +21,7 @@ namespace ascendSearch {
 namespace {
 const size_t BYTE_OFFSET = 32;
 const bool ASCEND_310_SOC = faiss::ascendSearch::SocUtils::GetInstance().IsAscend310();
-}
+} // namespace
 
 void AllocMemorySpaceV(MemorySpace space, void **p, size_t sizeTmp)
 {
@@ -33,27 +33,24 @@ void AllocMemorySpaceV(MemorySpace space, void **p, size_t sizeTmp)
         case MemorySpace::DEVICE: {
             aclError err = aclrtMalloc(p, sizeTmp, ACL_MEM_MALLOC_NORMAL_ONLY);
 
-            ASCEND_THROW_IF_NOT_FMT(err == ACL_ERROR_NONE,
-                                    "failed to aclrtMalloc %zu bytes (error %d)\n",
-                                    sizeTmp, static_cast<int>(err));
+            ASCEND_THROW_IF_NOT_FMT(
+                err == ACL_ERROR_NONE, "failed to aclrtMalloc %zu bytes (error %d)\n", sizeTmp, static_cast<int>(err));
             break;
         }
         case MemorySpace::DEVICE_HUGEPAGE: {
             aclError err = aclrtMalloc(p, sizeTmp, ACL_MEM_MALLOC_HUGE_FIRST);
 
-            ASCEND_THROW_IF_NOT_FMT(err == ACL_ERROR_NONE,
-                                    "failed to aclrtMalloc %zu bytes (error %d)\n",
-                                    sizeTmp, static_cast<int>(err));
+            ASCEND_THROW_IF_NOT_FMT(
+                err == ACL_ERROR_NONE, "failed to aclrtMalloc %zu bytes (error %d)\n", sizeTmp, static_cast<int>(err));
             break;
         }
-        default:
-            ASCEND_THROW_MSG("Unsupported memoryspace type\n");
+        default: ASCEND_THROW_MSG("Unsupported memoryspace type\n");
     }
 }
 
 void FreeMemorySpace(MemorySpace space, void *p)
 {
     VALUE_UNUSED(space);
-    (void) aclrtFree(p);
+    (void)aclrtFree(p);
 }
-}  // namespace ascendSearch
+} // namespace ascendSearch

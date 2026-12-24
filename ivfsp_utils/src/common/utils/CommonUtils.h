@@ -30,21 +30,17 @@
 
 #define CREATE_UNIQUE_PTR(type, args...) std::make_unique<type>(args)
 
-namespace ascendSearch
-{
-class CommonUtils
-{
-   public:
+namespace ascendSearch {
+class CommonUtils {
+public:
     static std::string RealPath(const std::string &inPath)
     {
         std::string result = inPath;
 
         // 1. replace ~/ with /home/user/
-        if (inPath.size() >= 2 && inPath[0] == '~' && inPath[1] == '/')
-        {  // >=2 means inPath startswith '~/'
+        if (inPath.size() >= 2 && inPath[0] == '~' && inPath[1] == '/') { // >=2 means inPath startswith '~/'
             struct passwd *pw = getpwuid(getuid());
-            if (pw == nullptr || pw->pw_dir == nullptr)
-            {
+            if (pw == nullptr || pw->pw_dir == nullptr) {
                 return std::string();
             }
             std::string homedir(pw->pw_dir);
@@ -53,14 +49,12 @@ class CommonUtils
         }
 
         // 2. realpath
-        if (result.size() > PATH_MAX)
-        {
+        if (result.size() > PATH_MAX) {
             return std::string();
         }
-        char realPath[PATH_MAX] = {0};
+        char realPath[PATH_MAX] = { 0 };
         char *ptr = realpath(result.c_str(), realPath);
-        if (ptr == nullptr)
-        {
+        if (ptr == nullptr) {
             return std::string();
         }
         result = std::string(realPath);
@@ -70,8 +64,7 @@ class CommonUtils
 
     static bool CheckPathValid(const std::string &path)
     {
-        if (access(path.c_str(), R_OK) != EOK)
-        {
+        if (access(path.c_str(), R_OK) != EOK) {
             return false;
         }
         return true;
@@ -79,8 +72,7 @@ class CommonUtils
 
     static void AclInputBufferDelete(std::vector<const aclDataBuffer *> *distOpInput)
     {
-        for (auto &item : *distOpInput)
-        {
+        for (auto &item : *distOpInput) {
             aclDestroyDataBuffer(item);
         }
         delete distOpInput;
@@ -88,13 +80,12 @@ class CommonUtils
 
     static void AclOutputBufferDelete(std::vector<aclDataBuffer *> *distOpOutput)
     {
-        for (auto &item : *distOpOutput)
-        {
+        for (auto &item : *distOpOutput) {
             aclDestroyDataBuffer(item);
         }
         delete distOpOutput;
     }
 };
-}  // namespace ascendSearch
+} // namespace ascendSearch
 
-#endif  // ASCEND_COMMON_UTILS_H
+#endif // ASCEND_COMMON_UTILS_H

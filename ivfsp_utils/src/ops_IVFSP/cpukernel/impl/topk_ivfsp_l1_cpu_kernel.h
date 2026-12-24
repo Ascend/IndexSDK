@@ -16,7 +16,6 @@
  * -------------------------------------------------------------------------
  */
 
-
 #ifndef AICPU_TOPK_IVFSP_L1_CPU_KERNEL_H
 #define AICPU_TOPK_IVFSP_L1_CPU_KERNEL_H
 
@@ -28,17 +27,17 @@
 
 namespace aicpu {
 class TopkIvfSpL1CpuKernel : public CpuKernel {
-struct Inputs {
-    Tensor *indists = nullptr;
-    Tensor *size = nullptr;
-    Tensor *opflag = nullptr;
-    Tensor *attr = nullptr;
-};
+    struct Inputs {
+        Tensor *indists = nullptr;
+        Tensor *size = nullptr;
+        Tensor *opflag = nullptr;
+        Tensor *attr = nullptr;
+    };
 
-struct Outputs {
-    Tensor *outdists = nullptr;
-    Tensor *outlabels = nullptr;
-};
+    struct Outputs {
+        Tensor *outdists = nullptr;
+        Tensor *outlabels = nullptr;
+    };
 
 public:
     TopkIvfSpL1CpuKernel() = default;
@@ -56,14 +55,13 @@ private:
 
     template <typename T, typename C>
     void ComputeBlock(size_t n, int64_t blockIdx, KernelTensor<float16_t> &indistsTensor,
-                      KernelTensor<uint32_t> &sizeTensor, KernelTensor<float16_t> &outdistsTensor,
-                      KernelTensor<T> &outlabelsTensor, C &&cmp);
+        KernelTensor<uint32_t> &sizeTensor, KernelTensor<float16_t> &outdistsTensor, KernelTensor<T> &outlabelsTensor,
+        C &&cmp);
 
     template <typename T, typename C>
     void DoCompute(size_t start, size_t end, const Inputs &inputs, Outputs &outputs, C &&cmp);
 
-    template<typename T>
-    void InitTopkHeap(Outputs &outputs) const;
+    template <typename T> void InitTopkHeap(Outputs &outputs) const;
 
     template <typename T, typename C>
     void UpdateHeap(float16_t *dists, T *label, int64_t len, float16_t pushDist, int64_t index, C &&cmp);
