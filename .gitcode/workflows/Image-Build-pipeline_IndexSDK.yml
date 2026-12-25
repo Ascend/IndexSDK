@@ -92,7 +92,7 @@ stages:
       # ==================== 310p ====================
       ubuntu_image_310p:
         name: ubuntu_image_310p
-        uses: pipelineascode/buildkit-dev/.gitcode/workflows/reusable-build-image.yml@v2.0.0
+        uses: pipelineascode/buildkit-dev/.gitcode/workflows/reusable-build-image.yml@v2.3.0
         with:
           dockerfile_url: ${{ env.REPO_URL }}/blob/${{ jobs.pre_env.outputs.indexsdk_branch }}/docker/Dockerfile.310p.ubuntu
           harbor_tag: ${{ jobs.pre_env.outputs.image_version }}-cann${{ jobs.pre_env.outputs.cann_version }}-310p-ubuntu22.04-py${{ jobs.pre_env.outputs.python_version }}
@@ -111,7 +111,7 @@ stages:
 
       euler_image_310p:
         name: euler_image_310p
-        uses: pipelineascode/buildkit-dev/.gitcode/workflows/reusable-build-image.yml@v2.0.0
+        uses: pipelineascode/buildkit-dev/.gitcode/workflows/reusable-build-image.yml@v2.3.0
         with:
           dockerfile_url: ${{ env.REPO_URL }}/blob/${{ jobs.pre_env.outputs.indexsdk_branch }}/docker/Dockerfile.310p.openeuler
           harbor_tag: ${{ jobs.pre_env.outputs.image_version }}-cann${{ jobs.pre_env.outputs.cann_version }}-310p-openeuler24.03-py${{ jobs.pre_env.outputs.python_version }}
@@ -131,7 +131,7 @@ stages:
       # ==================== 910b ====================
       ubuntu_image_910b:
         name: ubuntu_image_910b
-        uses: pipelineascode/buildkit-dev/.gitcode/workflows/reusable-build-image.yml@v2.0.0
+        uses: pipelineascode/buildkit-dev/.gitcode/workflows/reusable-build-image.yml@v2.3.0
         with:
           dockerfile_url: ${{ env.REPO_URL }}/blob/${{ jobs.pre_env.outputs.indexsdk_branch }}/docker/Dockerfile.910b.ubuntu
           harbor_tag: ${{ jobs.pre_env.outputs.image_version }}-cann${{ jobs.pre_env.outputs.cann_version }}-910b-ubuntu22.04-py${{ jobs.pre_env.outputs.python_version }}
@@ -150,7 +150,7 @@ stages:
 
       euler_image_910b:
         name: euler_image_910b
-        uses: pipelineascode/buildkit-dev/.gitcode/workflows/reusable-build-image.yml@v2.0.0
+        uses: pipelineascode/buildkit-dev/.gitcode/workflows/reusable-build-image.yml@v2.3.0
         with:
           dockerfile_url: ${{ env.REPO_URL }}/blob/${{ jobs.pre_env.outputs.indexsdk_branch }}/docker/Dockerfile.910b.openeuler
           harbor_tag: ${{ jobs.pre_env.outputs.image_version }}-cann${{ jobs.pre_env.outputs.cann_version }}-910b-openeuler24.03-py${{ jobs.pre_env.outputs.python_version }}
@@ -170,7 +170,7 @@ stages:
       # ==================== A3 / a3 ====================
       ubuntu_image_a3:
         name: ubuntu_image_a3
-        uses: pipelineascode/buildkit-dev/.gitcode/workflows/reusable-build-image.yml@v2.0.0
+        uses: pipelineascode/buildkit-dev/.gitcode/workflows/reusable-build-image.yml@v2.3.0
         with:
           dockerfile_url: ${{ env.REPO_URL }}/blob/${{ jobs.pre_env.outputs.indexsdk_branch }}/docker/Dockerfile.a3.ubuntu
           harbor_tag: ${{ jobs.pre_env.outputs.image_version }}-cann${{ jobs.pre_env.outputs.cann_version }}-a3-ubuntu22.04-py${{ jobs.pre_env.outputs.python_version }}
@@ -189,7 +189,7 @@ stages:
 
       euler_image_a3:
         name: euler_image_a3
-        uses: pipelineascode/buildkit-dev/.gitcode/workflows/reusable-build-image.yml@v2.0.0
+        uses: pipelineascode/buildkit-dev/.gitcode/workflows/reusable-build-image.yml@v2.3.0
         with:
           dockerfile_url: ${{ env.REPO_URL }}/blob/${{ jobs.pre_env.outputs.indexsdk_branch }}/docker/Dockerfile.a3.openeuler
           harbor_tag: ${{ jobs.pre_env.outputs.image_version }}-cann${{ jobs.pre_env.outputs.cann_version }}-a3-openeuler24.03-py${{ jobs.pre_env.outputs.python_version }}
@@ -209,7 +209,7 @@ stages:
       # ==================== A5 / 950 ====================
       ubuntu_image_950:
         name: ubuntu_image_950
-        uses: pipelineascode/buildkit-dev/.gitcode/workflows/reusable-build-image.yml@v2.0.0
+        uses: pipelineascode/buildkit-dev/.gitcode/workflows/reusable-build-image.yml@v2.3.0
         with:
           dockerfile_url: ${{ env.REPO_URL }}/blob/${{ jobs.pre_env.outputs.indexsdk_branch }}/docker/Dockerfile.950.ubuntu
           harbor_tag: ${{ jobs.pre_env.outputs.image_version }}-cann${{ jobs.pre_env.outputs.cann_version }}-950-ubuntu22.04-py${{ jobs.pre_env.outputs.python_version }}
@@ -228,7 +228,7 @@ stages:
 
       euler_image_950:
         name: euler_image_950
-        uses: pipelineascode/buildkit-dev/.gitcode/workflows/reusable-build-image.yml@v2.0.0
+        uses: pipelineascode/buildkit-dev/.gitcode/workflows/reusable-build-image.yml@v2.3.0
         with:
           dockerfile_url: ${{ env.REPO_URL }}/blob/${{ jobs.pre_env.outputs.indexsdk_branch }}/docker/Dockerfile.950.openeuler
           harbor_tag: ${{ jobs.pre_env.outputs.image_version }}-cann${{ jobs.pre_env.outputs.cann_version }}-950-openeuler24.03-py${{ jobs.pre_env.outputs.python_version }}
