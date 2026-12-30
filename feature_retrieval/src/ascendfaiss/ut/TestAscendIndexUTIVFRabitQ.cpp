@@ -29,6 +29,7 @@
 #include <cmath>
 #include <cstdint>
 #include <cstring>
+#include <functional>
 #include <future>
 #include <iostream>
 #include <limits>
@@ -70,6 +71,10 @@ namespace ascend
 // Also kept in the implementation file; declared here so the UT can build the same slot plan the production
 // fill path builds and assert the two agree. See the block-grid tests at the bottom of this file.
 void BuildBlockSlotPlan(const std::vector<int64_t>& blockNumPerQ, size_t maxBlocksPerQ, int64_t group, int64_t* slots);
+bool RabitqSingleLaunchEligible(bool singleLaunchEnabled, bool useSimt, MetricType metric, int quantBits);
+bool RabitqDistResultFits(size_t slots, size_t blockSlot);
+bool PlanRabitqBatchChunks(const std::vector<int64_t>& blockNumPlan, const std::vector<int>& searchBatchSizes,
+                           const std::function<bool(size_t)>& chunkFits, std::vector<size_t>& chunks);
 }  // namespace ascend
 
 namespace
@@ -2335,6 +2340,64 @@ TEST(TestIndexIVFRaBitQCore, BlockNumPlanMatchesTheProbeWalkWidth)
 
     const BlockGrid grid = FillGrid(actual, plan, 6);
     EXPECT_EQ(grid.blockNumPerQ, blockNumPlan);
+}
+
+TEST(TestIndexIVFRaBitQCore, SingleLaunchCapabilityRequiresEnabledNonSimtOneBitL2)
+{
+    EXPECT_TRUE(::ascend::RabitqSingleLaunchEligible(true, false, ::ascend::METRIC_L2, 1));
+    EXPECT_FALSE(::ascend::RabitqSingleLaunchEligible(false, false, ::ascend::METRIC_L2, 1));
+    EXPECT_FALSE(::ascend::RabitqSingleLaunchEligible(true, true, ::ascend::METRIC_L2, 1));
+    EXPECT_FALSE(::ascend::RabitqSingleLaunchEligible(true, false, ::ascend::METRIC_INNER_PRODUCT, 1));
+    EXPECT_FALSE(::ascend::RabitqSingleLaunchEligible(true, false, ::ascend::METRIC_L2, 2));
+    EXPECT_FALSE(::ascend::RabitqSingleLaunchEligible(true, false, ::ascend::METRIC_L2, 4));
+}
+
+TEST(TestIndexIVFRaBitQCore, DistResultLimitRejectsAtTwoGiBBoundary)
+{
+    constexpr size_t BLOCK_SLOT = 32768;
+    // 16384 * 32768 * sizeof(float) == 0x80000000, which the DeviceVector copy path refuses.
+    EXPECT_TRUE(::ascend::RabitqDistResultFits(0, BLOCK_SLOT));
+    EXPECT_TRUE(::ascend::RabitqDistResultFits(16383, BLOCK_SLOT));
+    EXPECT_FALSE(::ascend::RabitqDistResultFits(16384, BLOCK_SLOT));
+    EXPECT_FALSE(::ascend::RabitqDistResultFits(1, std::numeric_limits<size_t>::max() / 2));
+    EXPECT_FALSE(::ascend::RabitqDistResultFits(8388608, 64));
+    EXPECT_TRUE(::ascend::RabitqDistResultFits(8388607, 64));
+}
+
+TEST(TestIndexIVFRaBitQCore, ResizeDistResultRejectsOverLimitWithoutGrowing)
+{
+    faiss::ascend::AscendIndexIVFRaBitQ hostIndex(DIM, faiss::METRIC_L2, NLIST, MakeConfig());
+    auto actual = hostIndex.impl_->getActualIndex(0);
+    ASSERT_NE(actual, nullptr);
+    const size_t bytesBefore = actual->distResultSpace;
+    // 4096 * 4 * 32768 * sizeof(float) == 0x80000000; rejection must happen before any device resize.
+    EXPECT_EQ(actual->resizeDistResult(4096, 4, 32768), ::ascend::APP_ERR_INVALID_PARAM);
+    EXPECT_EQ(actual->resizeDistResult(1, 0, 32768), ::ascend::APP_ERR_INVALID_PARAM);
+    EXPECT_EQ(actual->resizeDistResult(0, 0, 32768), ::ascend::APP_ERR_INVALID_PARAM);
+    EXPECT_EQ(actual->resizeDistResult(std::numeric_limits<size_t>::max(), 2, 64), ::ascend::APP_ERR_INVALID_PARAM);
+    EXPECT_EQ(actual->distResultSpace, bytesBefore);
+}
+
+TEST(TestIndexIVFRaBitQCore, BatchSplitPlanRespectsSupportedSizesAndBlockBudget)
+{
+    const std::vector<int64_t> blocks = {1, 2, 3, 4};
+    std::vector<size_t> chunks;
+    // Supported sizes are sorted descending and a chunk is taken only if its block sum fits.
+    EXPECT_TRUE(::ascend::PlanRabitqBatchChunks(blocks, {1, 8, 2, 4}, [](size_t n) { return n <= 5; }, chunks));
+    EXPECT_EQ(chunks, (std::vector<size_t>{2, 1, 1}));
+
+    EXPECT_TRUE(::ascend::PlanRabitqBatchChunks(blocks, {4, 2, 1}, [](size_t n) { return n <= 7; }, chunks));
+    EXPECT_EQ(chunks, (std::vector<size_t>{2, 2}));
+
+    // Without a singleton the plan cannot cover a query whose block count is over budget.
+    EXPECT_FALSE(::ascend::PlanRabitqBatchChunks(blocks, {4, 2}, [](size_t n) { return n <= 1; }, chunks));
+
+    // With a singleton, the over-budget query is handed to the recursive call to resolve exact fit or error.
+    EXPECT_TRUE(::ascend::PlanRabitqBatchChunks(blocks, {4, 2, 1}, [](size_t) { return false; }, chunks));
+    EXPECT_EQ(chunks, (std::vector<size_t>{1, 1, 1, 1}));
+
+    EXPECT_TRUE(::ascend::PlanRabitqBatchChunks({}, {4, 2, 1}, [](size_t) { return true; }, chunks));
+    EXPECT_TRUE(chunks.empty());
 }
 
 // Public mutation boundaries must reject invalid counts before invoking their narrowed implementation.

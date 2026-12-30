@@ -20,11 +20,14 @@
 #define ASCEND_INDEXIVFRABITQ_INCLUDED
 #include <atomic>
 #include <functional>
+#include <map>
 #include <memory>
 #include <mutex>
+#include <set>
 #include <shared_mutex>
 #include <unordered_map>
 #include <unordered_set>
+#include <utility>
 #include <vector>
 
 #include "ascenddaemon/impl/IndexIVF.h"
@@ -279,9 +282,10 @@ class IndexIVFRaBitQ : public IndexIVF
     void runL1DistOp(int batch, AscendTensor<float, DIMS_2> &queries, AscendTensor<float, DIMS_2> &centroidsDev,
                      AscendTensor<float, DIMS_2> &dists, AscendTensor<float, DIMS_2> &vmdists,
                      AscendTensor<uint16_t, DIMS_2> &opFlag, aclrtStream stream);
-    bool l2DisOpReset(std::unique_ptr<AscendOperator> &op, int64_t batch);
+    bool l2DisOpReset(std::unique_ptr<AscendOperator> &op, int64_t batch, int64_t rowSlots = -1);
     APP_ERROR resetL2DistOp();
-    void resizeDistResult(size_t iterNum, size_t coreNum, size_t ivfRabitqBlockSize);
+    bool SingleLaunchEligible() const;
+    APP_ERROR resizeDistResult(size_t iterNum, size_t coreNum, size_t ivfRabitqBlockSize);
     APP_ERROR searchImplL2(AscendTensor<float, DIMS_2> &queries, AscendTensor<float, DIMS_1> &queryL2,
                            AscendTensor<float, DIMS_2> &queriesLut,
                            AscendTensor<int64_t, DIMS_2> &l1TopNprobeIndicesHost,
@@ -291,19 +295,17 @@ class IndexIVFRaBitQ : public IndexIVF
                               const RabitqIdFilterHost *idFilter = nullptr, int searchNprobe = 0);
     void refine(int n, const float *x, int k, float *distances, idx_t *labels, float *topkdist, idx_t *topklabel,
                 const float *srcIndexes);
-    void runL2DistOp(AscendTensor<float, DIMS_1> &queryL2Vec, AscendTensor<float, DIMS_2> &subQuerylut,
-                     AscendTensor<float, DIMS_2, size_t> &centroidslut,
-                     AscendTensor<uint32_t, DIMS_1, size_t> &subQueryid,
-                     AscendTensor<uint32_t, DIMS_1, size_t> &subCentroidsid,
-                     AscendTensor<float, DIMS_1, size_t> &subCentroidsl2,
-                     AscendTensor<uint8_t, DIMS_2, size_t> &codeVec, AscendTensor<uint64_t, DIMS_1, size_t> &subOffset,
-                     AscendTensor<uint32_t, DIMS_1, size_t> &subBaseSize,
-                     AscendTensor<float, DIMS_1, size_t> &subIndexl2, AscendTensor<float, DIMS_1, size_t> &subIndexl1,
-                     AscendTensor<uint64_t, DIMS_1, size_t> &subIndexl2Offset,
-                     AscendTensor<uint64_t, DIMS_1, size_t> &subIndexl1Offset,
-                     AscendTensor<int64_t, DIMS_1, size_t> &subIds, AscendTensor<int64_t, DIMS_1> &distFilterAttrs,
-                     AscendTensor<float, DIMS_2, size_t> &subDis, AscendTensor<float, DIMS_2, size_t> &subVcMaxDis,
-                     AscendTensor<uint16_t, DIMS_2, size_t> &subOpFlag, aclrtStream stream);
+    void runL2DistOp(
+        AscendTensor<float, DIMS_1> &queryL2Vec, AscendTensor<float, DIMS_2> &subQuerylut,
+        AscendTensor<float, DIMS_2, size_t> &centroidslut, AscendTensor<uint32_t, DIMS_1, size_t> &subQueryid,
+        AscendTensor<uint32_t, DIMS_1, size_t> &subCentroidsid, AscendTensor<float, DIMS_1, size_t> &subCentroidsl2,
+        AscendTensor<uint8_t, DIMS_2, size_t> &codeVec, AscendTensor<uint64_t, DIMS_1, size_t> &subOffset,
+        AscendTensor<uint32_t, DIMS_1, size_t> &subBaseSize, AscendTensor<float, DIMS_1, size_t> &subIndexl2,
+        AscendTensor<float, DIMS_1, size_t> &subIndexl1, AscendTensor<uint64_t, DIMS_1, size_t> &subIndexl2Offset,
+        AscendTensor<uint64_t, DIMS_1, size_t> &subIndexl1Offset, AscendTensor<int64_t, DIMS_1, size_t> &subIds,
+        AscendTensor<int64_t, DIMS_1> &distFilterAttrs, AscendTensor<float, DIMS_2, size_t> &subDis,
+        AscendTensor<float, DIMS_2, size_t> &subVcMaxDis, AscendTensor<uint16_t, DIMS_2, size_t> &subOpFlag,
+        aclrtStream stream, AscendOperator *explicitOp = nullptr);
     APP_ERROR resetL2TopkOp();
     void runL2TopkOp(int batch, AscendTensor<float, DIMS_2, size_t> &distResult,
                      AscendTensor<float, DIMS_2, size_t> &vmdistResult, AscendTensor<int64_t, DIMS_2, size_t> &ids,
@@ -351,12 +353,14 @@ class IndexIVFRaBitQ : public IndexIVF
         AscendTensor<float, DIMS_2, size_t> &disVec, AscendTensor<float, DIMS_2, size_t> &vcMaxDisVec,
         AscendTensor<uint8_t, DIMS_2, size_t> &codeVec, AscendTensor<float, DIMS_1, size_t> &Indexl2,
         AscendTensor<float, DIMS_1, size_t> &Indexl1, AscendTensor<int64_t, DIMS_2, size_t> &ids,
-        AscendTensor<int64_t, DIMS_1> &distFilterAttrs, aclrtStream &stream);
+        AscendTensor<int64_t, DIMS_1> &distFilterAttrs, aclrtStream &stream, AscendOperator *multiOp = nullptr,
+        size_t totalSlots = 0);
     size_t getMaxListNum(size_t batch, AscendTensor<int64_t, DIMS_2> &l1TopNprobeIndicesHost) const;
     size_t getMaxListNum(size_t batch, AscendTensor<int64_t, DIMS_2> &l1TopNprobeIndicesHost, int k, float *distances,
                          idx_t *labels) const;
-    size_t getTotalBlockNum(size_t batch, AscendTensor<int64_t, DIMS_2> &l1TopNprobeIndicesHost, int k,
-                            float *distances, idx_t *labels) const;
+    size_t blocksForList(const ListStorage &list) const;
+    size_t selectSafePrimaryBatch(size_t n, int probeK) const;
+    AscendOperator *getOrCreateMultiDistOp(int64_t batch, int64_t rowSlots);
     size_t getBlockNumPerQ(size_t batch, AscendTensor<int64_t, DIMS_2> &l1TopNprobeIndicesHost,
                            std::vector<int64_t> &blockNumPerQ) const;
 
@@ -440,6 +444,8 @@ class IndexIVFRaBitQ : public IndexIVF
     std::unique_ptr<AscendOperator> ivfRaBitQIndexRotateL2Ops;
     std::unique_ptr<AscendOperator> ivfRaBitQIndexCodeAndPreComputeOps;
     std::map<int, std::unique_ptr<AscendOperator>> ivfRaBitQL2DistOps;
+    std::map<std::pair<int64_t, int64_t>, std::unique_ptr<AscendOperator>> ivfRaBitQL2DistOpsMulti;
+    std::set<std::pair<int64_t, int64_t>> ivfRaBitQL2DistMultiUnsupported;
 
     // The snapshot readers pick up. Owned by activeSnapshot; raw so readers can load it atomically.
     std::atomic<const GlobalSnapshot *> currentSnapshot{nullptr};

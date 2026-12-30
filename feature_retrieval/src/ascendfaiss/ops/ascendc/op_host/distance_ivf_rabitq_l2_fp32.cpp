@@ -161,6 +161,9 @@ static ge::graphStatus TilingFunc(gert::TilingContext *context)
     context->SetBlockDim(aivNum);
     int32_t codeBlockLength = context->GetInputShape(BASE)->GetStorageShape().GetDim(0);  // indexcode数量
     tiling.set_codeBlockLength(codeBlockLength);
+    // queryid 是第 4 个输入（0-based index 3）。行数大于 AIV 数时内核按 stride 扫完整批。
+    int32_t queryIdRows = context->GetInputShape(3)->GetStorageShape().GetDim(0);
+    tiling.set_rowTotal(queryIdRows);
     uint32_t sysWorkspaceSize = ascendcPlatform.GetLibApiWorkSpaceSize();
     size_t *currentWorkspace = context->GetWorkspaceSizes(1);
     const int32_t maskLength = 64;
@@ -177,30 +180,30 @@ namespace ge
 {
 static ge::graphStatus InferShape(gert::InferShapeContext *context)
 {
-    // 获取输入形状
-    const gert::Shape *input_shape = context->GetInputShape(BASE);
-
-    // 检查输入形状是否合法
-    if (input_shape == nullptr || input_shape->GetDimNum() != 2)
+    const gert::Shape *row_shape = context->GetInputShape(3);
+    const gert::Shape *base_shape = context->GetInputShape(BASE);
+    if (row_shape == nullptr || row_shape->GetDimNum() != 1 || base_shape == nullptr || base_shape->GetDimNum() != 2)
     {
         return ge::GRAPH_FAILED;
     }
+    const int64_t rows = row_shape->GetDim(0);
+    const int64_t block_slot = base_shape->GetDim(0);
+    const int64_t mix_cols = (block_slot + 63) / 64 * 2;
 
-    // 获取输入形状的维度
-    int64_t n = input_shape->GetDim(0);
-
-    // 设置输出形状为 [n, 1]
     gert::Shape *output_shape = context->GetOutputShape(0);
-    output_shape->SetDimNum(1);
-    output_shape->SetDim(0, n);
+    output_shape->SetDimNum(2);
+    output_shape->SetDim(0, rows);
+    output_shape->SetDim(1, block_slot);
 
     gert::Shape *output_shape1 = context->GetOutputShape(1);
-    output_shape1->SetDimNum(1);
-    output_shape1->SetDim(0, n / 32);
+    output_shape1->SetDimNum(2);
+    output_shape1->SetDim(0, rows);
+    output_shape1->SetDim(1, mix_cols);
 
     gert::Shape *output_shape2 = context->GetOutputShape(2);
-    output_shape2->SetDimNum(1);
-    output_shape2->SetDim(0, 32);
+    output_shape2->SetDimNum(2);
+    output_shape2->SetDim(0, rows);
+    output_shape2->SetDim(1, 32);
 
     return GRAPH_SUCCESS;
 }
