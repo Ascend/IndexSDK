@@ -89,38 +89,24 @@ class DistanceIVFRabitqL2FP32
         this->multiplier =
             this->quantBits == 1 ? static_cast<T>(2) / sqrt(static_cast<T>(this->dimLength)) : static_cast<T>(1);
 
+        queryl2Base_ = (__gm__ T *)queryl2;
+        querylutBase_ = (__gm__ T *)querylut;
+        centroidslutBase_ = (__gm__ T *)centroidslut;
+        baseRaw_ = (__gm__ uint8_t *)base;
+        indexl1Raw_ = (__gm__ uint8_t *)indexl1;
+        indexl2Raw_ = (__gm__ uint8_t *)indexl2;
+        resultBase_ = (__gm__ T *)result;
+        minResultBase_ = (__gm__ T *)min_result;
+        flagBase_ = (__gm__ uint16_t *)flag;
+
         queryid_gm_.SetGlobalBuffer((__gm__ uint32_t *)queryid);
-        uint32_t cur_queryid = queryid_gm_.GetValue(this->blockIdx);  // 获取当前coreid对应的查询id
-        queryl2_gm_.SetGlobalBuffer((__gm__ T *)queryl2);
-        cur_queryl2 = queryl2_gm_.GetValue(cur_queryid);  // 根据查询id获取当前core对应的查询的l2模长
-        cur_queryl2 = cur_queryl2 * (-1);
-        querylut_gm_.SetGlobalBuffer((__gm__ T *)querylut + this->lutLength * this->lutDimLength * cur_queryid,
-                                     this->lutLength * this->lutDimLength);  // 根据查询id获取当前core需要的查询lut
-
         centroidsid_gm_.SetGlobalBuffer((__gm__ uint32_t *)centroidsid);
-        uint32_t cur_centroidsid = centroidsid_gm_.GetValue(this->blockIdx);  // 获取当前coreid对应的质心id
         centroidsl2_gm_.SetGlobalBuffer((__gm__ T *)centroidsl2);
-        cur_centroidsl2 = centroidsl2_gm_.GetValue(this->blockIdx);  // 获取当前coreid对应的质心到query的l2距离
-        cur_centroidslut_gm_.SetGlobalBuffer(
-            (__gm__ T *)centroidslut + this->lutLength * this->lutDimLength * cur_centroidsid,
-            this->lutLength * this->lutDimLength);  // 根据质心id获取当前core需要的质心lut
-
         offset_gm_.SetGlobalBuffer((__gm__ uint64_t *)offset);
         actual_size_gm_.SetGlobalBuffer((__gm__ uint32_t *)actual_size);
-        uint64_t code_offset = offset_gm_.GetValue(this->blockIdx);
-        this->actualSizeVal = actual_size_gm_.GetValue(this->blockIdx);
-        code_gm_.SetGlobalBuffer((__gm__ uint8_t *)(base + code_offset));
-
         indexl1_offset_gm_.SetGlobalBuffer((__gm__ uint64_t *)indexl1offset);
         indexl2_offset_gm_.SetGlobalBuffer((__gm__ uint64_t *)indexl2offset);
-        uint64_t l1Offset = indexl1_offset_gm_.GetValue(this->blockIdx);
-        uint64_t l2Offset = indexl2_offset_gm_.GetValue(this->blockIdx);
-        indexl1_gm_.SetGlobalBuffer((__gm__ T *)(indexl1 + l1Offset));
-        indexl2_gm_.SetGlobalBuffer((__gm__ T *)(indexl2 + l2Offset));
-
         ids_ptr_gm_.SetGlobalBuffer((__gm__ int64_t *)ids);
-        uint64_t idsAddr = static_cast<uint64_t>(ids_ptr_gm_.GetValue(this->blockIdx));
-        ids_gm_.SetGlobalBuffer((__gm__ int64_t *)idsAddr);
         filter_attrs_gm_.SetGlobalBuffer((__gm__ int64_t *)filter_attrs);
         this->filterMode = filter_attrs_gm_.GetValue(0);
         this->filterAux0 = filter_attrs_gm_.GetValue(2);
@@ -155,35 +141,71 @@ class DistanceIVFRabitqL2FP32
             }
         }
 
-        result_gm_.SetGlobalBuffer((__gm__ T *)result + this->blockIdx * this->codeBlockLength);
-        min_res_gm_.SetGlobalBuffer((__gm__ T *)min_result +
-                                    (this->codeBlockLength + this->mask - 1) / this->mask * 2 * this->blockIdx);
-        flag_gm_.SetGlobalBuffer((__gm__ uint16_t *)flag + this->blockIdx * 32);
         this->burstMaskNum = (this->codeBlockLength + this->mask - 1) / this->mask;
         burst_mask_gm_.SetGlobalBuffer(
             (__gm__ uint64_t *)(usrWorkspace + static_cast<uint64_t>(this->blockIdx) *
                                                    static_cast<uint64_t>(this->burstMaskNum) * sizeof(uint64_t)));
+        this->codeTileLength = tiling_.codeTileLength;
+        this->distTileLength = tiling_.distTileLength;
+    }
 
-        this->codeTileLength = tiling_.codeTileLength;  // 每次处理多少codes
+    __aicore__ inline void BindRow(int32_t activeRow)
+    {
+        uint32_t cur_queryid = queryid_gm_.GetValue(activeRow);
+        queryl2_gm_.SetGlobalBuffer(queryl2Base_);
+        cur_queryl2 = queryl2_gm_.GetValue(cur_queryid);
+        cur_queryl2 = cur_queryl2 * (-1);
+        const uint64_t lutStride = static_cast<uint64_t>(this->lutLength) * static_cast<uint64_t>(this->lutDimLength);
+        const uint32_t lutBufferSize = static_cast<uint32_t>(lutStride);
+        querylut_gm_.SetGlobalBuffer(querylutBase_ + lutStride * static_cast<uint64_t>(cur_queryid), lutBufferSize);
+
+        uint32_t cur_centroidsid = centroidsid_gm_.GetValue(activeRow);
+        cur_centroidsl2 = centroidsl2_gm_.GetValue(activeRow);
+        cur_centroidslut_gm_.SetGlobalBuffer(centroidslutBase_ + lutStride * static_cast<uint64_t>(cur_centroidsid),
+                                             lutBufferSize);
+
+        uint64_t code_offset = offset_gm_.GetValue(activeRow);
+        this->actualSizeVal = actual_size_gm_.GetValue(activeRow);
+        code_gm_.SetGlobalBuffer(baseRaw_ + code_offset);
+
+        uint64_t l1Offset = indexl1_offset_gm_.GetValue(activeRow);
+        uint64_t l2Offset = indexl2_offset_gm_.GetValue(activeRow);
+        indexl1_gm_.SetGlobalBuffer((__gm__ T *)(indexl1Raw_ + l1Offset));
+        indexl2_gm_.SetGlobalBuffer((__gm__ T *)(indexl2Raw_ + l2Offset));
+
+        uint64_t idsAddr = static_cast<uint64_t>(ids_ptr_gm_.GetValue(activeRow));
+        ids_gm_.SetGlobalBuffer((__gm__ int64_t *)idsAddr);
+
+        result_gm_.SetGlobalBuffer(resultBase_ +
+                                   static_cast<uint64_t>(activeRow) * static_cast<uint64_t>(this->codeBlockLength));
+        min_res_gm_.SetGlobalBuffer(minResultBase_ +
+                                    static_cast<uint64_t>((this->codeBlockLength + this->mask - 1) / this->mask * 2) *
+                                        static_cast<uint64_t>(activeRow));
+        flag_gm_.SetGlobalBuffer(flagBase_ + static_cast<uint64_t>(activeRow) * 32);
+
         this->codeTileNum = (actualSizeVal + this->codeTileLength - 1) / this->codeTileLength;
         this->lastCodeTileLength = actualSizeVal % this->codeTileLength;
         if (this->lastCodeTileLength == 0)
         {
             this->lastCodeTileLength = this->codeTileLength;
         }
-
-        this->distTileLength = tiling_.distTileLength;  // 每次处理多少dist
-
         this->distTileNum = (actualSizeVal + this->distTileLength - 1) / this->distTileLength;
         this->lastDistTileLength = actualSizeVal % this->distTileLength;
         if (this->lastDistTileLength == 0)
         {
             this->lastDistTileLength = this->distTileLength;
         }
+        this->sumQuery = 0;
+    }
 
-        pipe_->InitBuffer(in_querylut_que, 1,
-                          RoundUp(this->lutLength * this->lutDimLength * sizeof(T),
-                                  64));  // querylut全部拉取，该空间可以存储q-c
+    __aicore__ inline void InitPhaseABuffers()
+    {
+        if (phaseARegistered_)
+        {
+            pipe_->Reset();
+        }
+        phaseARegistered_ = true;
+        pipe_->InitBuffer(in_querylut_que, 1, RoundUp(this->lutLength * this->lutDimLength * sizeof(T), 64));
         pipe_->InitBuffer(codes_in_que, 1, RoundUp(this->lutLength * this->codeTileLength, 64));
         pipe_->InitBuffer(codes_half_que, 1, RoundUp(this->lutLength * this->codeTileLength * sizeof(half), 64));
         pipe_->InitBuffer(codes_int32_que, 1, RoundUp(this->lutLength * this->codeTileLength * sizeof(int32_t), 64));
@@ -206,19 +228,52 @@ class DistanceIVFRabitqL2FP32
         pipe_->InitBuffer(bitmap_valid_buf_, RoundUp(this->distTileLength * sizeof(uint8_t), 32));
     }
 
-    __aicore__ inline void Process()
+    __aicore__ inline void ProcessOneList()
     {
         if (this->codeTileNum > 0)
         {
-            QuerySubtractCentroid();  // 先计算q-c
+            QuerySubtractCentroid();
             PipeBarrier<PIPE_ALL>();
-            LookUpTableAndSum();  // 查表求和
+            LookUpTableAndSum();
             PipeBarrier<PIPE_ALL>();
             SecondInit();
-            DistCompute();  // 计算距离
+            DistCompute();
         }
         PipeBarrier<PIPE_ALL>();
         AscendC::InitGlobalMemory(flag_gm_, static_cast<uint64_t>(32), (uint16_t)1);
+        PipeBarrier<PIPE_ALL>();
+    }
+
+    __aicore__ inline void ProcessRow(int32_t activeRow)
+    {
+        // Single-launch alignment pads rows with baseSize=0. They own no work and TopK never reads their
+        // slots, so avoid resetting/re-initialising the whole pipe for each padded row while still
+        // publishing the flag a real row would have written.
+        this->actualSizeVal = actual_size_gm_.GetValue(activeRow);
+        if (this->actualSizeVal > 0)
+        {
+            InitPhaseABuffers();
+            BindRow(activeRow);
+            ProcessOneList();
+            return;
+        }
+        flag_gm_.SetGlobalBuffer(flagBase_ + static_cast<uint64_t>(activeRow) * 32);
+        PipeBarrier<PIPE_ALL>();
+        AscendC::InitGlobalMemory(flag_gm_, static_cast<uint64_t>(32), (uint16_t)1);
+        PipeBarrier<PIPE_ALL>();
+    }
+
+    __aicore__ inline void Process()
+    {
+        const int32_t blockDim = GetBlockNum();
+        if (blockDim <= 0)
+        {
+            return;
+        }
+        for (int32_t activeRow = this->blockIdx; activeRow < tiling_.rowTotal; activeRow += blockDim)
+        {
+            ProcessRow(activeRow);
+        }
     }
 
    private:
@@ -775,6 +830,16 @@ class DistanceIVFRabitqL2FP32
     GlobalTensor<uint16_t> flag_gm_;
 
     int32_t blockIdx;
+    __gm__ T *queryl2Base_ = nullptr;
+    __gm__ T *querylutBase_ = nullptr;
+    __gm__ T *centroidslutBase_ = nullptr;
+    __gm__ uint8_t *baseRaw_ = nullptr;
+    __gm__ uint8_t *indexl1Raw_ = nullptr;
+    __gm__ uint8_t *indexl2Raw_ = nullptr;
+    __gm__ T *resultBase_ = nullptr;
+    __gm__ T *minResultBase_ = nullptr;
+    __gm__ uint16_t *flagBase_ = nullptr;
+    bool phaseARegistered_ = false;
     uint32_t actualSizeVal;
     int32_t lutLength;
     int32_t lutDimLength;

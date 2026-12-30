@@ -21,6 +21,7 @@
 #include <algorithm>
 #include <atomic>
 #include <cerrno>
+#include <climits>
 #include <cmath>
 #include <cstdint>
 #include <cstdlib>
@@ -28,12 +29,14 @@
 #include <iostream>
 #include <limits>
 #include <numeric>
+#include <sstream>
 #include <unordered_set>
 #include <utility>
 #include <vector>
 
 #include "ascenddaemon/impl/AuxIndexStructures.h"
 #include "ascenddaemon/utils/CoarseCenterVerify.h"
+#include "ascenddaemon/utils/DevVecMemStrategyIntf.h"
 #include "ascenddaemon/utils/Limits.h"
 #include "ascenddaemon/utils/MemDebug.h"
 #include "common/utils/CommonUtils.h"
@@ -352,6 +355,221 @@ void BuildBlockSlotPlan(const std::vector<int64_t> &blockNumPerQ, size_t maxBloc
 }
 
 const int IVF_RABITQ_BLOCK_SIZE = 16384 * 2;
+constexpr size_t kMaxCachedMultiDistOps = 64;
+constexpr size_t kMaxUnsupportedMultiDistShapes = 256;
+
+// Kept out of the anonymous namespace so the UT can pin the capability gate, the 2GiB buffer bound and the
+// query-splitting plan without needing to load device operators.
+bool RabitqSingleLaunchEligible(bool singleLaunchEnabled, bool useSimt, MetricType metric, int quantBits)
+{
+    // Static single-launch models are baked for the non-SIMT 1-bit L2 kernel only.
+    return singleLaunchEnabled && !useSimt && metric == MetricType::METRIC_L2 && quantBits == 1;
+}
+
+bool RabitqDistResultFits(size_t slots, size_t blockSlot)
+{
+    if (slots == 0 || blockSlot == 0)
+    {
+        return true;
+    }
+    if (blockSlot > std::numeric_limits<size_t>::max() / sizeof(float))
+    {
+        return false;
+    }
+    const size_t bytesPerSlot = blockSlot * sizeof(float);
+    return slots <= (static_cast<size_t>(MEMCPY_S_THRESHOLD) - 1) / bytesPerSlot;
+}
+
+bool PlanRabitqBatchChunks(const std::vector<int64_t> &blockNumPlan, const std::vector<int> &searchBatchSizes,
+                           const std::function<bool(size_t)> &chunkFits, std::vector<size_t> &chunks)
+{
+    chunks.clear();
+    const size_t batch = blockNumPlan.size();
+    if (batch == 0)
+    {
+        return true;
+    }
+    std::vector<size_t> supported;
+    for (int batchSize : searchBatchSizes)
+    {
+        if (batchSize > 0 &&
+            std::find(supported.begin(), supported.end(), static_cast<size_t>(batchSize)) == supported.end())
+        {
+            supported.push_back(static_cast<size_t>(batchSize));
+        }
+    }
+    std::sort(supported.begin(), supported.end(), std::greater<size_t>());
+    std::vector<size_t> prefix(batch + 1, 0);
+    for (size_t i = 0; i < batch; ++i)
+    {
+        prefix[i + 1] = prefix[i] + static_cast<size_t>(std::max<int64_t>(0, blockNumPlan[i]));
+    }
+    const bool hasSingleton = std::find(supported.begin(), supported.end(), static_cast<size_t>(1)) != supported.end();
+    size_t offset = 0;
+    while (offset < batch)
+    {
+        const size_t remaining = batch - offset;
+        size_t chosen = 0;
+        for (size_t candidate : supported)
+        {
+            if (candidate > remaining)
+            {
+                continue;
+            }
+            if (chunkFits(prefix[offset + candidate] - prefix[offset]))
+            {
+                chosen = candidate;
+                break;
+            }
+        }
+        if (chosen == 0)
+        {
+            // Let a singleton recursive call resolve an exact-fit fallback or report the clear limit error.
+            if (!hasSingleton)
+            {
+                return false;
+            }
+            chosen = 1;
+        }
+        chunks.push_back(chosen);
+        offset += chosen;
+    }
+    return true;
+}
+
+namespace
+{
+bool ParseEnvLong(const char *name, long &out)
+{
+    const char *env = std::getenv(name);
+    if (env == nullptr || env[0] == '\0')
+    {
+        return false;
+    }
+    errno = 0;
+    char *end = nullptr;
+    const long value = std::strtol(env, &end, 10);
+    while (end != nullptr && (*end == ' ' || *end == '\t' || *end == '\r' || *end == '\n'))
+    {
+        ++end;
+    }
+    if (errno != 0 || end == nullptr || end == env || *end != '\0')
+    {
+        APP_LOG_WARNING("Invalid %s=%s; ignoring.\n", name, env);
+        return false;
+    }
+    out = value;
+    return true;
+}
+
+size_t GetRabitqBlockSlot()
+{
+    static const size_t slot = []()
+    {
+        size_t parsedSlot = static_cast<size_t>(IVF_RABITQ_BLOCK_SIZE);
+        long value = 0;
+        if (ParseEnvLong("IVFRABITQ_BLOCK_SLOT", value) && value >= 64)
+        {
+            parsedSlot = (static_cast<size_t>(value) + 63) / 64 * 64;
+        }
+        return parsedSlot;
+    }();
+    return slot;
+}
+
+size_t GetRabitqListChunkRows()
+{
+    static const size_t chunkRows = []()
+    {
+        long value = 0;
+        if (!ParseEnvLong("IVFRABITQ_LIST_CHUNK_ROWS", value) || value <= 0)
+        {
+            return size_t{0};
+        }
+        return (static_cast<size_t>(value) + 63) / 64 * 64;
+    }();
+    return chunkRows;
+}
+
+bool SingleLaunchEnabled()
+{
+    static const bool enabled = []()
+    {
+        const char *env = std::getenv("IVFRABITQ_SINGLE_LAUNCH");
+        return env != nullptr && env[0] != '\0' && env[0] != '0';
+    }();
+    return enabled;
+}
+
+// 单发射 om 按这一档向上对齐。默认 480 行（A3 为 10 个 48 核波次）。同一档内的
+// query 共用一个 om。0 恢复按波次精确对齐。补齐后仍是核数整数倍，空行 baseSize=0。
+size_t SingleLaunchBucketRows(size_t rowWidth)
+{
+    static const long configuredBucket = []()
+    {
+        long value = 480;
+        if (!ParseEnvLong("IVFRABITQ_SINGLE_LAUNCH_BUCKET", value))
+        {
+            return 480L;
+        }
+        return value;
+    }();
+    if (configuredBucket <= 0)
+    {
+        return rowWidth == 0 ? 1 : rowWidth;
+    }
+    size_t bucket = static_cast<size_t>(configuredBucket);
+    if (rowWidth == 0)
+    {
+        return bucket;
+    }
+    if (bucket < rowWidth)
+    {
+        bucket = rowWidth;
+    }
+    return (bucket + rowWidth - 1) / rowWidth * rowWidth;
+}
+
+size_t SingleLaunchAlignedSlots(size_t minSlots, size_t rowWidth)
+{
+    if (!SingleLaunchEnabled() || rowWidth == 0 || minSlots == 0)
+    {
+        return minSlots;
+    }
+    const size_t bucket = SingleLaunchBucketRows(rowWidth);
+    if (bucket <= rowWidth)
+    {
+        return minSlots;
+    }
+    return (minSlots + bucket - 1) / bucket * bucket;
+}
+
+size_t PieceRows(size_t segLen)
+{
+    size_t piece = segLen;
+    const size_t chunk = GetRabitqListChunkRows();
+    const size_t slot = GetRabitqBlockSlot();
+    if (chunk > 0 && chunk < piece)
+    {
+        piece = chunk;
+    }
+    if (slot < piece)
+    {
+        piece = slot;
+    }
+    return piece == 0 ? segLen : piece;
+}
+
+size_t BlocksInSegment(size_t segLen)
+{
+    const size_t piece = PieceRows(segLen);
+    if (piece >= segLen)
+    {
+        return 1;
+    }
+    return (segLen + piece - 1) / piece;
+}
+}  // namespace
 // Tail allocation granularity, in vectors. A list grows its last segment in these steps instead of
 // reserving a whole IVF_RABITQ_BLOCK_SIZE segment up front, so a sparse index stays small.
 const size_t IVF_RABITQ_TAIL_GROWTH = IVF_RABITQ_BLOCK_SIZE / 8;
@@ -487,6 +705,52 @@ IndexIVFRaBitQ::IndexIVFRaBitQ(int numList, int dim, int nprobes, const std::str
     }
     isTrained = false;
     searchBatchSizes = {64, 32, 16, 8, 4, 2, 1};  // supported batch size
+    if (const char *batchEnv = std::getenv("IVFRABITQ_SEARCH_BATCH"))
+    {
+        if (batchEnv[0] != '\0')
+        {
+            std::vector<int> overrides;
+            const size_t envLen = std::strlen(batchEnv);
+            bool valid = batchEnv[envLen - 1] != ',';
+            std::stringstream batchSs(batchEnv);
+            std::string token;
+            while (valid && std::getline(batchSs, token, ','))
+            {
+                errno = 0;
+                char *end = nullptr;
+                const long value = std::strtol(token.c_str(), &end, 10);
+                while (end != nullptr && (*end == ' ' || *end == '\t' || *end == '\r' || *end == '\n'))
+                {
+                    ++end;
+                }
+                if (errno != 0 || end == token.c_str() || *end != '\0' || value <= 0 || value > INT_MAX)
+                {
+                    valid = false;
+                    break;
+                }
+                const int b = static_cast<int>(value);
+                if (std::find(overrides.begin(), overrides.end(), b) == overrides.end())
+                {
+                    overrides.push_back(b);
+                }
+            }
+            if (!valid || overrides.empty())
+            {
+                APP_LOG_WARNING("Invalid IVFRABITQ_SEARCH_BATCH=%s; using default batch sizes.\n", batchEnv);
+            }
+            else
+            {
+                for (int b : searchBatchSizes)
+                {
+                    if (std::find(overrides.begin(), overrides.end(), b) == overrides.end())
+                    {
+                        overrides.push_back(b);
+                    }
+                }
+                searchBatchSizes = std::move(overrides);
+            }
+        }
+    }
     listArena_ = std::make_shared<DeviceMemArena>();
     // The base ctor has already applied resourceSize, so this is the temp memory size actually in
     // effect (the configured default when resourceSize < 0).
@@ -508,7 +772,9 @@ IndexIVFRaBitQ::IndexIVFRaBitQ(int numList, int dim, int nprobes, const std::str
     CentroidLUTOnDevice->resize(numList * getCodePartBytes() * LUT_NUM);
     uploadLUTMatrix();
     distResultOnDevice = CREATE_UNIQUE_PTR(DeviceVector<float>, MemorySpace::DEVICE_HUGEPAGE);
-    distResultSpace = CORE_NUM * static_cast<size_t>(IVF_RABITQ_BLOCK_SIZE);
+    distResultSpace = CORE_NUM * GetRabitqBlockSlot();
+    ASCEND_THROW_IF_NOT_MSG(RabitqDistResultFits(static_cast<size_t>(CORE_NUM), GetRabitqBlockSlot()),
+                            "IVFRABITQ_BLOCK_SLOT is too large for the 2GiB distance result buffer");
     distResultOnDevice->resize(distResultSpace);
     // The window is the device's AI CPU count: that is how many of a window's queries the TopK kernel can
     // actually drain in parallel, so widening it only delays every finish. See TryResolveTopkGroupSize.
@@ -717,6 +983,7 @@ APP_ERROR IndexIVFRaBitQ::reset()
         distResultSpace = 0;
     }
     ClearCachedFilterPayload();
+    ivfRaBitQL2DistMultiUnsupported.clear();
     return APP_ERR_OK;
 }
 
@@ -1570,8 +1837,9 @@ APP_ERROR IndexIVFRaBitQ::resetL2TopkOp()
     auto topkCompOpReset = [&](std::unique_ptr<AscendOperator> &op, int64_t batch)
     {
         AscendOpDesc desc("TopkIvfRabitqFp32");
-        std::vector<int64_t> shape0{0, IVF_RABITQ_BLOCK_SIZE};
-        std::vector<int64_t> shape1{0, (IVF_RABITQ_BLOCK_SIZE + IVF_RABITQ_BURST_LEN - 1) / IVF_RABITQ_BURST_LEN * 2};
+        const int64_t blockSlot = static_cast<int64_t>(GetRabitqBlockSlot());
+        std::vector<int64_t> shape0{0, blockSlot};
+        std::vector<int64_t> shape1{0, (blockSlot + IVF_RABITQ_BURST_LEN - 1) / IVF_RABITQ_BURST_LEN * 2};
         std::vector<int64_t> shape2{0, 1};
         std::vector<int64_t> shape3{0, 1};
         std::vector<int64_t> shape4{batch};
@@ -1639,28 +1907,29 @@ void IndexIVFRaBitQ::runL2TopkOp(
     op->exec(*topkOpInput, *topkOpOutput, stream);
 }
 
-bool IndexIVFRaBitQ::l2DisOpReset(std::unique_ptr<AscendOperator> &op, int64_t batch)
+bool IndexIVFRaBitQ::l2DisOpReset(std::unique_ptr<AscendOperator> &op, int64_t batch, int64_t rowSlots)
 {
     AscendOpDesc desc;
+    const int64_t rowDim = rowSlots >= 0 ? rowSlots : static_cast<int64_t>(CORE_NUM);
+    const int64_t blockSlot = static_cast<int64_t>(GetRabitqBlockSlot());
     std::vector<int64_t> queryl2Shape({batch});
     std::vector<int64_t> querylutShape({batch * static_cast<int64_t>(getCodePartBytes()), LUT_NUM});
     std::vector<int64_t> centroidslutShape({numLists * static_cast<int64_t>(getCodePartBytes()), LUT_NUM});
-    std::vector<int64_t> queryidShape({CORE_NUM});
-    std::vector<int64_t> centroidsidShape({CORE_NUM});
-    std::vector<int64_t> centroidsl2Shape({CORE_NUM});
-    std::vector<int64_t> codesShape({IVF_RABITQ_BLOCK_SIZE, static_cast<int64_t>(getCodePartBytes())});
-    std::vector<int64_t> offsetShape({CORE_NUM});
-    std::vector<int64_t> sizeShape({CORE_NUM});
-    std::vector<int64_t> indexl2Shape({IVF_RABITQ_BLOCK_SIZE});
-    std::vector<int64_t> indexl1Shape({IVF_RABITQ_BLOCK_SIZE});
-    std::vector<int64_t> indexesl2offsetShape({CORE_NUM});
-    std::vector<int64_t> indexesl1offsetShape({CORE_NUM});
-    std::vector<int64_t> idsShape({CORE_NUM});
+    std::vector<int64_t> queryidShape({rowDim});
+    std::vector<int64_t> centroidsidShape({rowDim});
+    std::vector<int64_t> centroidsl2Shape({rowDim});
+    std::vector<int64_t> codesShape({blockSlot, static_cast<int64_t>(getCodePartBytes())});
+    std::vector<int64_t> offsetShape({rowDim});
+    std::vector<int64_t> sizeShape({rowDim});
+    std::vector<int64_t> indexl2Shape({blockSlot});
+    std::vector<int64_t> indexl1Shape({blockSlot});
+    std::vector<int64_t> indexesl2offsetShape({rowDim});
+    std::vector<int64_t> indexesl1offsetShape({rowDim});
+    std::vector<int64_t> idsShape({rowDim});
     std::vector<int64_t> distFilterAttrsShape({5});
-    std::vector<int64_t> distResultShape({CORE_NUM, IVF_RABITQ_BLOCK_SIZE});
-    std::vector<int64_t> mixResultShape(
-        {CORE_NUM, (IVF_RABITQ_BLOCK_SIZE + IVF_RABITQ_BURST_LEN - 1) / IVF_RABITQ_BURST_LEN * 2});
-    std::vector<int64_t> flagShapeShape({CORE_NUM, 32});
+    std::vector<int64_t> distResultShape({rowDim, blockSlot});
+    std::vector<int64_t> mixResultShape({rowDim, (blockSlot + IVF_RABITQ_BURST_LEN - 1) / IVF_RABITQ_BURST_LEN * 2});
+    std::vector<int64_t> flagShapeShape({rowDim, 32});
     const bool useSimt = UseRabitqSimtDistance();
     if (useSimt)
     {
@@ -1726,14 +1995,14 @@ void IndexIVFRaBitQ::runL2DistOp(
     AscendTensor<uint64_t, DIMS_1, size_t> &subIndexl1Offset, AscendTensor<int64_t, DIMS_1, size_t> &subIds,
     AscendTensor<int64_t, DIMS_1> &distFilterAttrs, AscendTensor<float, DIMS_2, size_t> &subDis,
     AscendTensor<float, DIMS_2, size_t> &subVcMaxDis, AscendTensor<uint16_t, DIMS_2, size_t> &subOpFlag,
-    aclrtStream stream)
+    aclrtStream stream, AscendOperator *explicitOp)
 {
     // subQuerylut keeps the physical matmul shape [batch*d/8, 256*bits].
     // The distance op reinterprets the same bytes as [batch*codeBytes, 256].
     int batch = static_cast<int>(subQuerylut.getSize(0) / (dims / SCAN_BIT));
 
-    AscendOperator *op = nullptr;
-    if (ivfRaBitQL2DistOps.find(batch) != ivfRaBitQL2DistOps.end())
+    AscendOperator *op = explicitOp;
+    if (op == nullptr && ivfRaBitQL2DistOps.find(batch) != ivfRaBitQL2DistOps.end())
     {
         op = ivfRaBitQL2DistOps[batch].get();
     }
@@ -1774,6 +2043,7 @@ void IndexIVFRaBitQ::fillDisOpInputDataByBlock(
     AscendTensor<float, DIMS_2> &l1TopNprobeDistsHost, const int64_t *slotPlan, size_t maxBlocksPerQ)
 {
     ASCEND_THROW_IF_NOT_MSG(searchSnapshot != nullptr, "fillDisOpInputDataByBlock called outside a search");
+    const size_t codeBytes = getCodePartBytes();
     for (size_t qIdx = 0; qIdx < batch; qIdx++)
     {
         int64_t blockNumPerQ = 0;
@@ -1785,29 +2055,32 @@ void IndexIVFRaBitQ::fillDisOpInputDataByBlock(
             int64_t listId = l1TopNprobeIndicesHost[qIdx][tIdx].value();
             float centerl2 = l1TopNprobeDistsHost[qIdx][tIdx].value();
             const auto &list = *searchSnapshot->lists[listId];
-            size_t blockNum = list.codes.segmentCount();
-            blockNumPerQ += blockNum;
-            for (size_t segIdx = 0; segIdx < blockNum; segIdx++)
+            const size_t segCount = list.codes.segmentCount();
+            for (size_t segIdx = 0; segIdx < segCount; segIdx++)
             {
-                // The slot this block occupies in the grid is dictated by the layout plan, not by the order the
-                // probe walk reaches it: the plan interleaves queries so a window of them finishes together.
-                const int64_t slot = slotPlan[qIdx * maxBlocksPerQ + emitted];
-                const size_t iter = static_cast<size_t>(slot) / coreNum;
-                const size_t cIdx = static_cast<size_t>(slot) % coreNum;
-                emitted++;
-
-                queryidHostVec[iter][cIdx].value(qIdx);
-                centroidsidHostVec[iter][cIdx].value(listId);
-                centroidsl2HostVec[iter][cIdx].value(centerl2);
-                baseSizeHostVec[iter][cIdx].value(list.codes.segmentLength(segIdx));
-                idsHostVec[iter][cIdx].value(reinterpret_cast<int64_t>(list.ids.segmentData(segIdx)));
-
-                // The base pointers passed to the op are nullptr, so each offset is the segment's own
-                // absolute device address. Unlike IVFFlat's single contiguous blockList, RaBitQ segments
-                // are independent allocations, so a min base would buy nothing.
-                offsetHostVec[iter][cIdx].value(reinterpret_cast<uint64_t>(list.codes.segmentData(segIdx)));
-                indexl2OffsetHostVec[iter][cIdx].value(reinterpret_cast<uint64_t>(list.indexL2.segmentData(segIdx)));
-                indexl1OffsetHostVec[iter][cIdx].value(reinterpret_cast<uint64_t>(list.indexL1.segmentData(segIdx)));
+                const size_t segLen = list.codes.segmentLength(segIdx);
+                const size_t piece = PieceRows(segLen);
+                auto *codeBase = reinterpret_cast<uint8_t *>(list.codes.segmentData(segIdx));
+                auto *l2Base = reinterpret_cast<uint8_t *>(list.indexL2.segmentData(segIdx));
+                auto *l1Base = reinterpret_cast<uint8_t *>(list.indexL1.segmentData(segIdx));
+                auto *idBase = reinterpret_cast<uint8_t *>(list.ids.segmentData(segIdx));
+                for (size_t row = 0; row < segLen; row += piece)
+                {
+                    const size_t rows = std::min(piece, segLen - row);
+                    const int64_t slot = slotPlan[qIdx * maxBlocksPerQ + emitted];
+                    const size_t iter = static_cast<size_t>(slot) / coreNum;
+                    const size_t cIdx = static_cast<size_t>(slot) % coreNum;
+                    emitted++;
+                    blockNumPerQ++;
+                    queryidHostVec[iter][cIdx].value(qIdx);
+                    centroidsidHostVec[iter][cIdx].value(listId);
+                    centroidsl2HostVec[iter][cIdx].value(centerl2);
+                    baseSizeHostVec[iter][cIdx].value(static_cast<uint32_t>(rows));
+                    idsHostVec[iter][cIdx].value(reinterpret_cast<int64_t>(idBase + row * sizeof(int64_t)));
+                    offsetHostVec[iter][cIdx].value(reinterpret_cast<uint64_t>(codeBase + row * codeBytes));
+                    indexl2OffsetHostVec[iter][cIdx].value(reinterpret_cast<uint64_t>(l2Base + row * sizeof(float)));
+                    indexl1OffsetHostVec[iter][cIdx].value(reinterpret_cast<uint64_t>(l1Base + row * sizeof(float)));
+                }
             }
         }
         blockNumPerQHostVec[qIdx].value(blockNumPerQ);
@@ -1844,7 +2117,8 @@ APP_ERROR IndexIVFRaBitQ::fillDisOpInputData(
     const std::vector<int64_t> &blockNumPlan, size_t maxBlocksPerQ, aicpu::RabitqIdFilterMode selMode, int64_t selPtr,
     int64_t selAux0, int64_t selAux1, int64_t selNegate)
 {
-    size_t iterNum = (totalBlockNum + coreNum - 1) / coreNum;
+    VALUE_UNUSED(totalBlockNum);
+    const size_t iterNum = static_cast<size_t>(offset.getSize(0));
     std::vector<uint64_t> offsetHost(iterNum * coreNum, 0);
     AscendTensor<uint64_t, DIMS_2, size_t> offsetHostVec(offsetHost.data(), {iterNum, coreNum});
     std::vector<uint64_t> indexl2OffsetHost(iterNum * coreNum, 0);
@@ -1998,6 +2272,11 @@ APP_ERROR IndexIVFRaBitQ::fillL1TopkOpInputData(AscendTensor<int64_t, DIMS_1> &a
     return APP_ERR_OK;
 }
 
+bool IndexIVFRaBitQ::SingleLaunchEligible() const
+{
+    return RabitqSingleLaunchEligible(SingleLaunchEnabled(), UseRabitqSimtDistance(), metric, quantBits_);
+}
+
 void IndexIVFRaBitQ::callL2DistanceOp(
     size_t batch, size_t totalBlockNum, size_t coreNum, size_t vcMaxLen, AscendTensor<float, DIMS_1> &queryL2Vec,
     AscendTensor<float, DIMS_2> &queryLutVec, AscendTensor<float, DIMS_2, size_t> &centroidsLutVec,
@@ -2008,11 +2287,30 @@ void IndexIVFRaBitQ::callL2DistanceOp(
     AscendTensor<float, DIMS_2, size_t> &disVec, AscendTensor<float, DIMS_2, size_t> &vcMaxDisVec,
     AscendTensor<uint8_t, DIMS_2, size_t> &codeVec, AscendTensor<float, DIMS_1, size_t> &Indexl2,
     AscendTensor<float, DIMS_1, size_t> &Indexl1, AscendTensor<int64_t, DIMS_2, size_t> &ids,
-    AscendTensor<int64_t, DIMS_1> &distFilterAttrs, aclrtStream &stream)
+    AscendTensor<int64_t, DIMS_1> &distFilterAttrs, aclrtStream &stream, AscendOperator *multiOp, size_t totalSlots)
 {
     VALUE_UNUSED(batch);
-    size_t ivfRabitqBlockSize = static_cast<size_t>(IVF_RABITQ_BLOCK_SIZE);
-    size_t iterNum = (totalBlockNum + coreNum - 1) / coreNum;
+    const size_t ivfRabitqBlockSize = GetRabitqBlockSlot();
+    const size_t waveIters = (totalBlockNum + coreNum - 1) / coreNum;
+    const size_t iterNum = waveIters;
+    if (multiOp != nullptr)
+    {
+        AscendTensor<uint32_t, DIMS_1, size_t> subQueryid(queryid[0].data(), {totalSlots});
+        AscendTensor<uint32_t, DIMS_1, size_t> subCentroidsid(centroidsid[0].data(), {totalSlots});
+        AscendTensor<float, DIMS_1, size_t> subCentroidsl2(centroidsl2[0].data(), {totalSlots});
+        AscendTensor<uint64_t, DIMS_1, size_t> subOffset(offset[0].data(), {totalSlots});
+        AscendTensor<uint32_t, DIMS_1, size_t> subBaseSize(baseSize[0].data(), {totalSlots});
+        AscendTensor<uint64_t, DIMS_1, size_t> subIndexl2Offset(indexl2offset[0].data(), {totalSlots});
+        AscendTensor<uint64_t, DIMS_1, size_t> subIndexl1Offset(indexl1offset[0].data(), {totalSlots});
+        AscendTensor<int64_t, DIMS_1, size_t> subIds(ids[0].data(), {totalSlots});
+        AscendTensor<uint16_t, DIMS_2, size_t> subOpFlag(opFlag[0].data(), {totalSlots, 32});
+        AscendTensor<float, DIMS_2, size_t> subDis(disVec[0].data(), {totalSlots, ivfRabitqBlockSize});
+        AscendTensor<float, DIMS_2, size_t> subVcMaxDis(vcMaxDisVec[0].data(), {totalSlots, vcMaxLen});
+        runL2DistOp(queryL2Vec, queryLutVec, centroidsLutVec, subQueryid, subCentroidsid, subCentroidsl2, codeVec,
+                    subOffset, subBaseSize, Indexl2, Indexl1, subIndexl2Offset, subIndexl1Offset, subIds,
+                    distFilterAttrs, subDis, subVcMaxDis, subOpFlag, stream, multiOp);
+        return;
+    }
     for (size_t iter = 0; iter < iterNum; iter++)
     {
         AscendTensor<uint32_t, DIMS_1, size_t> subQueryid(queryid[iter].data(), {coreNum});
@@ -2029,8 +2327,45 @@ void IndexIVFRaBitQ::callL2DistanceOp(
 
         runL2DistOp(queryL2Vec, queryLutVec, centroidsLutVec, subQueryid, subCentroidsid, subCentroidsl2, codeVec,
                     subOffset, subBaseSize, Indexl2, Indexl1, subIndexl2Offset, subIndexl1Offset, subIds,
-                    distFilterAttrs, subDis, subVcMaxDis, subOpFlag, stream);
+                    distFilterAttrs, subDis, subVcMaxDis, subOpFlag, stream, nullptr);
     }
+}
+
+AscendOperator *IndexIVFRaBitQ::getOrCreateMultiDistOp(int64_t batch, int64_t rowSlots)
+{
+    if (!SingleLaunchEligible())
+    {
+        return nullptr;
+    }
+    const auto key = std::make_pair(batch, rowSlots);
+    auto found = ivfRaBitQL2DistOpsMulti.find(key);
+    if (found != ivfRaBitQL2DistOpsMulti.end())
+    {
+        return found->second.get();
+    }
+    if (ivfRaBitQL2DistMultiUnsupported.find(key) != ivfRaBitQL2DistMultiUnsupported.end())
+    {
+        return nullptr;
+    }
+    std::unique_ptr<AscendOperator> op;
+    if (!l2DisOpReset(op, batch, rowSlots))
+    {
+        if (ivfRaBitQL2DistMultiUnsupported.size() >= kMaxUnsupportedMultiDistShapes)
+        {
+            ivfRaBitQL2DistMultiUnsupported.erase(ivfRaBitQL2DistMultiUnsupported.begin());
+        }
+        ivfRaBitQL2DistMultiUnsupported.insert(key);
+        APP_LOG_WARNING("single-launch om missing for (batch=%ld,rowSlots=%ld); fallback to multi-wave.\n",
+                        static_cast<long>(batch), static_cast<long>(rowSlots));
+        return nullptr;
+    }
+    AscendOperator *raw = op.get();
+    if (ivfRaBitQL2DistOpsMulti.size() >= kMaxCachedMultiDistOps)
+    {
+        ivfRaBitQL2DistOpsMulti.erase(ivfRaBitQL2DistOpsMulti.begin());
+    }
+    ivfRaBitQL2DistOpsMulti.emplace(key, std::move(op));
+    return raw;
 }
 
 size_t IndexIVFRaBitQ::getMaxListNum(size_t batch, AscendTensor<int64_t, DIMS_2> &l1TopNprobeIndicesHost, int k,
@@ -2062,38 +2397,45 @@ size_t IndexIVFRaBitQ::getMaxListNum(size_t batch, AscendTensor<int64_t, DIMS_2>
     return maxLen;
 }
 
-size_t IndexIVFRaBitQ::getTotalBlockNum(size_t batch, AscendTensor<int64_t, DIMS_2> &l1TopNprobeIndicesHost, int k,
-                                        float *distances, idx_t *labels) const
+size_t IndexIVFRaBitQ::blocksForList(const ListStorage &list) const
 {
-    size_t totalBlockNum = 0;
-    ASCEND_THROW_IF_NOT_MSG(searchSnapshot != nullptr, "getTotalBlockNum called outside a search");
-    for (size_t qIdx = 0; qIdx < batch; qIdx++)
+    size_t blocks = 0;
+    const size_t segs = list.codes.segmentCount();
+    for (size_t seg = 0; seg < segs; ++seg)
     {
-        for (size_t probId = 0; probId < static_cast<size_t>(l1TopNprobeIndicesHost.getSize(1)); probId++)
+        blocks += BlocksInSegment(list.codes.segmentLength(seg));
+    }
+    return blocks;
+}
+
+size_t IndexIVFRaBitQ::selectSafePrimaryBatch(size_t n, int probeK) const
+{
+    constexpr double kSafety = 1.25;
+    constexpr size_t kLimit = static_cast<size_t>(1.8 * 1024 * 1024 * 1024);
+    const size_t coreNum = static_cast<size_t>(CORE_NUM);
+    const size_t blockSlots = GetRabitqBlockSlot();
+    for (int batch : searchBatchSizes)
+    {
+        if (static_cast<size_t>(batch) > n)
         {
-            int64_t listId = l1TopNprobeIndicesHost[qIdx][probId].value();
-            size_t blockNum = searchSnapshot->lists[listId]->codes.segmentCount();
-            totalBlockNum += blockNum;
+            continue;
+        }
+        const double estBlocks = static_cast<double>(batch) * std::max(1, probeK) * kSafety;
+        const size_t iterNum = (static_cast<size_t>(estBlocks) + coreNum - 1) / coreNum;
+        const size_t waveSlots = iterNum * coreNum;
+        const size_t slots = SingleLaunchEligible() ? SingleLaunchAlignedSlots(waveSlots, coreNum) : waveSlots;
+        if (RabitqDistResultFits(slots, blockSlots) && slots * blockSlots * sizeof(float) < kLimit)
+        {
+            return static_cast<size_t>(batch);
         }
     }
-    size_t topk = static_cast<size_t>(k);
-    if (totalBlockNum == 0)
-    {
-        for (size_t i = 0; i < batch; i++)
-        {
-            for (size_t j = 0; j < topk; j++)
-            {
-                distances[i * topk + j] = std::numeric_limits<float>::min();
-                labels[i * topk + j] = -1;  // 使用-1表示无效ID
-            }
-        }
-    }
-    return totalBlockNum;
+    return 1;
 }
 
 size_t IndexIVFRaBitQ::getBlockNumPerQ(size_t batch, AscendTensor<int64_t, DIMS_2> &l1TopNprobeIndicesHost,
                                        std::vector<int64_t> &blockNumPerQ) const
 {
+    ASCEND_THROW_IF_NOT_MSG(searchSnapshot != nullptr, "getBlockNumPerQ called outside a search");
     blockNumPerQ.assign(batch, 0);
     size_t maxBlocksPerQ = 0;
     for (size_t qIdx = 0; qIdx < batch; qIdx++)
@@ -2104,25 +2446,32 @@ size_t IndexIVFRaBitQ::getBlockNumPerQ(size_t batch, AscendTensor<int64_t, DIMS_
         for (size_t probId = 0; probId < static_cast<size_t>(l1TopNprobeIndicesHost.getSize(1)); probId++)
         {
             int64_t listId = l1TopNprobeIndicesHost[qIdx][probId].value();
-            ASCEND_THROW_IF_NOT(searchSnapshot != nullptr);
-            blockNum += static_cast<int64_t>(searchSnapshot->lists.at(listId)->codes.segmentCount());
+            blockNum += static_cast<int64_t>(blocksForList(*searchSnapshot->lists.at(listId)));
         }
         blockNumPerQ[qIdx] = blockNum;
         maxBlocksPerQ = std::max(maxBlocksPerQ, static_cast<size_t>(blockNum));
     }
     // A zero-width tensor has no valid device allocation, and a batch where every query probes only empty
-    // lists is already short-circuited by getTotalBlockNum -- keep at least one column so the shape is legal.
+    // lists is already short-circuited by searchImplL2 -- keep at least one column so the shape is legal.
     return std::max<size_t>(maxBlocksPerQ, 1);
 }
 
-void IndexIVFRaBitQ::resizeDistResult(size_t iterNum, size_t coreNum, size_t ivfRabitqBlockSize)
+APP_ERROR IndexIVFRaBitQ::resizeDistResult(size_t iterNum, size_t coreNum, size_t ivfRabitqBlockSize)
 {
-    size_t disSpace = iterNum * coreNum * ivfRabitqBlockSize;
+    APPERR_RETURN_IF_NOT_FMT(coreNum != 0 && iterNum <= std::numeric_limits<size_t>::max() / coreNum,
+                             APP_ERR_INVALID_PARAM, "distance result shape overflows size_t: iterNum=%zu coreNum=%zu",
+                             iterNum, coreNum);
+    const size_t slots = iterNum * coreNum;
+    APPERR_RETURN_IF_NOT_FMT(RabitqDistResultFits(slots, ivfRabitqBlockSize), APP_ERR_INVALID_PARAM,
+                             "distance result exceeds 2GiB limit: iterNum=%zu coreNum=%zu blockSlot=%zu", iterNum,
+                             coreNum, ivfRabitqBlockSize);
+    const size_t disSpace = slots * ivfRabitqBlockSize;
     if (disSpace > this->distResultSpace)
     {
         distResultOnDevice->resize(disSpace);
         this->distResultSpace = disSpace;
     }
+    return APP_ERR_OK;
 }
 
 APP_ERROR IndexIVFRaBitQ::searchImplL2(AscendTensor<float, DIMS_2> &queries, AscendTensor<float, DIMS_1> &queryL2,
@@ -2136,10 +2485,91 @@ APP_ERROR IndexIVFRaBitQ::searchImplL2(AscendTensor<float, DIMS_2> &queries, Asc
     auto streamAicpu = readerContext->aicpuStream;
     size_t batch = static_cast<size_t>(queries.getSize(0));
     size_t coreNum = static_cast<size_t>(CORE_NUM);
-    size_t ivfRabitqBlockSize = static_cast<size_t>(IVF_RABITQ_BLOCK_SIZE);
-    size_t totalBlockNum = getTotalBlockNum(batch, l1TopNprobeIndicesHost, k, distances, labels);
-    APPERR_RETURN_IF_NOT_LOG(totalBlockNum != 0, APP_ERR_OK, "all nprobe cluster is empty by L1 search !!!");
-    size_t iterNum = (totalBlockNum + coreNum - 1) / coreNum;
+    size_t ivfRabitqBlockSize = GetRabitqBlockSlot();
+    std::vector<int64_t> blockNumPlan;
+    size_t maxBlocksPerQ = getBlockNumPerQ(batch, l1TopNprobeIndicesHost, blockNumPlan);
+    size_t totalBlockNum = 0;
+    for (int64_t blockNum : blockNumPlan)
+    {
+        totalBlockNum += static_cast<size_t>(std::max<int64_t>(0, blockNum));
+    }
+    if (totalBlockNum == 0)
+    {
+        APP_LOG_WARNING("all nprobe cluster is empty by L1 search !!!\n");
+        const size_t topk = static_cast<size_t>(k);
+        for (size_t i = 0; i < batch; i++)
+        {
+            for (size_t j = 0; j < topk; j++)
+            {
+                distances[i * topk + j] = std::numeric_limits<float>::min();
+                labels[i * topk + j] = -1;  // 使用-1表示无效ID
+            }
+        }
+        return APP_ERR_OK;
+    }
+
+    const size_t waveIters = (totalBlockNum + coreNum - 1) / coreNum;
+    const size_t waveSlots = waveIters * coreNum;
+    size_t iterNum = waveIters;
+    AscendOperator *multiOp = nullptr;
+    if (SingleLaunchEligible())
+    {
+        const size_t alignedSlots = SingleLaunchAlignedSlots(waveSlots, coreNum);
+        if (RabitqDistResultFits(alignedSlots, ivfRabitqBlockSize))
+        {
+            multiOp = getOrCreateMultiDistOp(static_cast<int64_t>(batch), static_cast<int64_t>(alignedSlots));
+        }
+        if (multiOp != nullptr)
+        {
+            iterNum = alignedSlots / coreNum;
+        }
+    }
+    const size_t totalSlots = iterNum * coreNum;
+    if (!RabitqDistResultFits(totalSlots, ivfRabitqBlockSize))
+    {
+        if (batch <= 1)
+        {
+            APPERR_RETURN_IF_NOT_FMT(false, APP_ERR_INVALID_PARAM,
+                                     "IVFRaBitQ distance result exceeds 2GiB: batch=%zu totalBlocks=%zu slots=%zu "
+                                     "blockSlot=%zu; reduce nprobe or batch",
+                                     batch, totalBlockNum, totalSlots, ivfRabitqBlockSize);
+        }
+        const auto chunkFits = [&](size_t blocks) -> bool
+        {
+            const size_t iters = (blocks + coreNum - 1) / coreNum;
+            const size_t slots = iters * coreNum;
+            return RabitqDistResultFits(slots, ivfRabitqBlockSize);
+        };
+        std::vector<size_t> chunks;
+        APPERR_RETURN_IF_NOT_FMT(PlanRabitqBatchChunks(blockNumPlan, searchBatchSizes, chunkFits, chunks),
+                                 APP_ERR_INVALID_PARAM, "cannot split batch=%zu into supported search batch sizes",
+                                 batch);
+        const size_t probeWidth = static_cast<size_t>(l1TopNprobeIndicesHost.getSize(1));
+        const size_t lutColumns = static_cast<size_t>(LUT_NUM * quantBits_);
+        const size_t lutRowsPerQuery = static_cast<size_t>(dims) / SCAN_BIT;
+        size_t rowOffset = 0;
+        for (size_t chunk : chunks)
+        {
+            AscendTensor<float, DIMS_2> subQueries(queries.data() + rowOffset * static_cast<size_t>(dims),
+                                                   {static_cast<int>(chunk), dims});
+            AscendTensor<float, DIMS_1> subQueryL2(queryL2.data() + rowOffset, {static_cast<int>(chunk)});
+            AscendTensor<float, DIMS_2> subQueriesLut(
+                queriesLut.data() + rowOffset * lutRowsPerQuery * lutColumns,
+                {static_cast<int>(chunk * lutRowsPerQuery), static_cast<int>(lutColumns)});
+            AscendTensor<int64_t, DIMS_2> subL1Indices(l1TopNprobeIndicesHost.data() + rowOffset * probeWidth,
+                                                       {static_cast<int>(chunk), static_cast<int>(probeWidth)});
+            AscendTensor<float, DIMS_2> subL1Dists(l1TopNprobeDistsHost.data() + rowOffset * probeWidth,
+                                                   {static_cast<int>(chunk), static_cast<int>(probeWidth)});
+            const APP_ERROR ret = searchImplL2(subQueries, subQueryL2, subQueriesLut, subL1Indices, subL1Dists, k,
+                                               distances + rowOffset * static_cast<size_t>(k),
+                                               labels + rowOffset * static_cast<size_t>(k), idFilter);
+            APPERR_RETURN_IF_NOT_FMT(ret == APP_ERR_OK, ret, "ivfrabitq split L2 search failed at offset %zu: %d",
+                                     rowOffset, ret);
+            rowOffset += chunk;
+        }
+        return APP_ERR_OK;
+    }
+
     AscendTensor<uint16_t, DIMS_2, size_t> opFlag(mem, {iterNum, coreNum * 32}, stream);
     (void)opFlag.zero();
     AscendTensor<uint64_t, DIMS_2, size_t> offset(mem, {iterNum, coreNum}, stream);
@@ -2158,7 +2588,8 @@ APP_ERROR IndexIVFRaBitQ::searchImplL2(AscendTensor<float, DIMS_2> &queries, Asc
     AscendTensor<float, DIMS_1, size_t> Indexl2(nullptr, {ivfRabitqBlockSize});
     AscendTensor<float, DIMS_1, size_t> Indexl1(nullptr, {ivfRabitqBlockSize});
     size_t vcMaxLen = static_cast<size_t>((ivfRabitqBlockSize + IVF_RABITQ_BURST_LEN - 1) / IVF_RABITQ_BURST_LEN * 2);
-    resizeDistResult(iterNum, coreNum, ivfRabitqBlockSize);
+    const APP_ERROR resizeRet = resizeDistResult(iterNum, coreNum, ivfRabitqBlockSize);
+    APPERR_RETURN_IF_NOT_FMT(resizeRet == APP_ERR_OK, resizeRet, "resize distance result failed %d", resizeRet);
     AscendTensor<float, DIMS_2, size_t> disVec(distResultOnDevice->data(), {iterNum, coreNum * ivfRabitqBlockSize});
     AscendTensor<int64_t, DIMS_2, size_t> ids(mem, {iterNum, coreNum}, stream);
     AscendTensor<int64_t, DIMS_1, size_t> blocknumPerQ(mem, {batch}, stream);
@@ -2288,8 +2719,6 @@ APP_ERROR IndexIVFRaBitQ::searchImplL2(AscendTensor<float, DIMS_2> &queries, Asc
     APPERR_RETURN_IF_NOT_FMT(retCopyDistFilterAttrs == ACL_SUCCESS, APP_ERR_INNER_ERROR,
                              "copy dist filter attrs to device failed %d", retCopyDistFilterAttrs);
 
-    std::vector<int64_t> blockNumPlan;
-    size_t maxBlocksPerQ = getBlockNumPerQ(batch, l1TopNprobeIndicesHost, blockNumPlan);
     AscendTensor<int64_t, DIMS_2, size_t> blockSlots(mem, {batch, maxBlocksPerQ}, stream);
     fillDisOpInputData(k, batch, totalBlockNum, coreNum, offset, indexl2offset, indexl1offset, queryid, centroidsid,
                        centroidsl2, baseSize, ids, blocknumPerQ, blockSlots, attrs, l1TopNprobeIndicesHost,
@@ -2303,7 +2732,7 @@ APP_ERROR IndexIVFRaBitQ::searchImplL2(AscendTensor<float, DIMS_2> &queries, Asc
                 streamAicpu);
     callL2DistanceOp(batch, totalBlockNum, coreNum, vcMaxLen, queryL2, queriesLut, centroidsLutVec, queryid,
                      centroidsid, centroidsl2, offset, baseSize, indexl2offset, indexl1offset, opFlag, disVec,
-                     vcMaxDisVec, codeVec, Indexl2, Indexl1, ids, distFilterAttrs, stream);
+                     vcMaxDisVec, codeVec, Indexl2, Indexl1, ids, distFilterAttrs, stream, multiOp, totalSlots);
     ret = synchronizeStream(stream);
     APPERR_RETURN_IF_NOT_FMT(ret == ACL_SUCCESS, APP_ERR_INNER_ERROR, "synchronizeStream default stream: %i\n", ret);
     ret = synchronizeStream(streamAicpu);
@@ -2883,11 +3312,22 @@ APP_ERROR IndexIVFRaBitQ::searchImpl(int n, const float *x, int k, float *distan
         {
             return searchWithBatch(n, x, k, distances, labels, srcIndexes, idFilter, searchNprobe);
         }
-        size_t size = searchBatchSizes.size();
+        const int probeK = searchNprobe > 0 ? searchNprobe : nprobe;
+        const size_t safePrimary = selectSafePrimaryBatch(static_cast<size_t>(n), probeK);
+        std::vector<int> effectiveBatchSizes;
+        effectiveBatchSizes.push_back(static_cast<int>(safePrimary));
+        for (int b : searchBatchSizes)
+        {
+            if (static_cast<size_t>(b) != safePrimary)
+            {
+                effectiveBatchSizes.push_back(b);
+            }
+        }
+        size_t size = effectiveBatchSizes.size();
         int64_t searched = 0;
         for (size_t i = 0; i < size; i++)
         {
-            int64_t batchSize = searchBatchSizes[i];
+            int64_t batchSize = effectiveBatchSizes[i];
             if ((n - searched) >= batchSize)
             {
                 int64_t page = (n - searched) / batchSize;
