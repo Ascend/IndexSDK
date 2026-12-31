@@ -359,6 +359,25 @@ class IndexIVFRaBitQ : public IndexIVF
     size_t getMaxListNum(size_t batch, AscendTensor<int64_t, DIMS_2> &l1TopNprobeIndicesHost, int k, float *distances,
                          idx_t *labels) const;
     size_t blocksForList(const ListStorage &list) const;
+    // Host copy of one segment piece. Built once per snapshot so search fill does not
+    // call segment accessors on every probe.
+    struct CachedBlockDesc
+    {
+        uint32_t baseSize;
+        int64_t ids;
+        uint64_t codes;
+        uint64_t indexL2;
+        uint64_t indexL1;
+    };
+    struct CachedListDesc
+    {
+        uint64_t ver{0};
+        const ListStorage *source{nullptr};
+        std::vector<CachedBlockDesc> blocks;
+    };
+    void ensureBlockDescCache() const;
+    const CachedListDesc &cachedListDesc(int64_t listId) const;
+    size_t cachedBlocksForList(int64_t listId) const;
     size_t selectSafePrimaryBatch(size_t n, int probeK) const;
     AscendOperator *getOrCreateMultiDistOp(int64_t batch, int64_t rowSlots);
     size_t getBlockNumPerQ(size_t batch, AscendTensor<int64_t, DIMS_2> &l1TopNprobeIndicesHost,
@@ -516,6 +535,11 @@ class IndexIVFRaBitQ : public IndexIVF
     uint64_t cachedPrefixFilterEpoch = 0;
 
     int quantBits_ = 1;
+
+    // Readers are serialized by readerLock, so this cache is only touched by the search that
+    // holds searchSnapshot. Each probed list is built lazily and rebuilt when its snapshot
+    // publishVer changes; untouched lists are not walked.
+    mutable std::vector<CachedListDesc> blockDescLists_;
 };
 }  // namespace ascend
 

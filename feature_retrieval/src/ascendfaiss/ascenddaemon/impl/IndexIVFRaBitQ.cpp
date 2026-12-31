@@ -544,6 +544,12 @@ size_t SingleLaunchAlignedSlots(size_t minSlots, size_t rowWidth)
     return (minSlots + bucket - 1) / bucket * bucket;
 }
 
+bool BlockDescCacheEnabled()
+{
+    static const bool enabled = IsEnvSwitchOn("IVFRABITQ_BLOCK_DESC_CACHE", false);
+    return enabled;
+}
+
 size_t PieceRows(size_t segLen)
 {
     size_t piece = segLen;
@@ -983,6 +989,7 @@ APP_ERROR IndexIVFRaBitQ::reset()
         distResultSpace = 0;
     }
     ClearCachedFilterPayload();
+    blockDescLists_.clear();
     ivfRaBitQL2DistMultiUnsupported.clear();
     return APP_ERR_OK;
 }
@@ -2033,6 +2040,63 @@ void IndexIVFRaBitQ::runL2DistOp(
     op->exec(*topkOpInput, *topkOpOutput, stream);
 }
 
+void IndexIVFRaBitQ::ensureBlockDescCache() const
+{
+    if (!BlockDescCacheEnabled() || searchSnapshot == nullptr)
+    {
+        return;
+    }
+    const size_t listCount = static_cast<size_t>(numLists);
+    if (blockDescLists_.size() != listCount)
+    {
+        blockDescLists_.clear();
+        blockDescLists_.resize(listCount);
+    }
+}
+
+const IndexIVFRaBitQ::CachedListDesc &IndexIVFRaBitQ::cachedListDesc(int64_t listId) const
+{
+    ASCEND_THROW_IF_NOT_MSG(searchSnapshot != nullptr, "cachedListDesc called outside a search");
+    ensureBlockDescCache();
+    const size_t idx = static_cast<size_t>(listId);
+    ASCEND_THROW_IF_NOT(idx < blockDescLists_.size());
+    CachedListDesc &entry = blockDescLists_[idx];
+    const ListStorage &list = *searchSnapshot->lists[idx];
+    if (entry.ver == searchSnapshot->publishVer && entry.source == &list)
+    {
+        return entry;
+    }
+    std::vector<CachedBlockDesc> &blocks = entry.blocks;
+    blocks.clear();
+    const size_t codeBytes = getCodePartBytes();
+    const size_t segs = list.codes.segmentCount();
+    for (size_t segIdx = 0; segIdx < segs; ++segIdx)
+    {
+        const size_t segLen = list.codes.segmentLength(segIdx);
+        const size_t piece = PieceRows(segLen);
+        auto *codeBase = reinterpret_cast<uint8_t *>(list.codes.segmentData(segIdx));
+        auto *l2Base = reinterpret_cast<uint8_t *>(list.indexL2.segmentData(segIdx));
+        auto *l1Base = reinterpret_cast<uint8_t *>(list.indexL1.segmentData(segIdx));
+        auto *idBase = reinterpret_cast<uint8_t *>(list.ids.segmentData(segIdx));
+        for (size_t row = 0; row < segLen; row += piece)
+        {
+            const size_t rows = std::min(piece, segLen - row);
+            CachedBlockDesc desc;
+            desc.baseSize = static_cast<uint32_t>(rows);
+            desc.ids = reinterpret_cast<int64_t>(idBase + row * sizeof(int64_t));
+            desc.codes = reinterpret_cast<uint64_t>(codeBase + row * codeBytes);
+            desc.indexL2 = reinterpret_cast<uint64_t>(l2Base + row * sizeof(float));
+            desc.indexL1 = reinterpret_cast<uint64_t>(l1Base + row * sizeof(float));
+            blocks.push_back(desc);
+        }
+    }
+    entry.ver = searchSnapshot->publishVer;
+    entry.source = &list;
+    return entry;
+}
+
+size_t IndexIVFRaBitQ::cachedBlocksForList(int64_t listId) const { return cachedListDesc(listId).blocks.size(); }
+
 void IndexIVFRaBitQ::fillDisOpInputDataByBlock(
     size_t batch, size_t coreNum, AscendTensor<uint32_t, DIMS_2, size_t> &queryidHostVec,
     AscendTensor<uint32_t, DIMS_2, size_t> &centroidsidHostVec, AscendTensor<float, DIMS_2, size_t> &centroidsl2HostVec,
@@ -2043,6 +2107,11 @@ void IndexIVFRaBitQ::fillDisOpInputDataByBlock(
     AscendTensor<float, DIMS_2> &l1TopNprobeDistsHost, const int64_t *slotPlan, size_t maxBlocksPerQ)
 {
     ASCEND_THROW_IF_NOT_MSG(searchSnapshot != nullptr, "fillDisOpInputDataByBlock called outside a search");
+    const bool useDescCache = BlockDescCacheEnabled();
+    if (useDescCache)
+    {
+        ensureBlockDescCache();
+    }
     const size_t codeBytes = getCodePartBytes();
     for (size_t qIdx = 0; qIdx < batch; qIdx++)
     {
@@ -2054,32 +2123,59 @@ void IndexIVFRaBitQ::fillDisOpInputDataByBlock(
         {
             int64_t listId = l1TopNprobeIndicesHost[qIdx][tIdx].value();
             float centerl2 = l1TopNprobeDistsHost[qIdx][tIdx].value();
-            const auto &list = *searchSnapshot->lists[listId];
-            const size_t segCount = list.codes.segmentCount();
-            for (size_t segIdx = 0; segIdx < segCount; segIdx++)
+            if (useDescCache)
             {
-                const size_t segLen = list.codes.segmentLength(segIdx);
-                const size_t piece = PieceRows(segLen);
-                auto *codeBase = reinterpret_cast<uint8_t *>(list.codes.segmentData(segIdx));
-                auto *l2Base = reinterpret_cast<uint8_t *>(list.indexL2.segmentData(segIdx));
-                auto *l1Base = reinterpret_cast<uint8_t *>(list.indexL1.segmentData(segIdx));
-                auto *idBase = reinterpret_cast<uint8_t *>(list.ids.segmentData(segIdx));
-                for (size_t row = 0; row < segLen; row += piece)
+                const CachedListDesc &range = cachedListDesc(listId);
+                const std::vector<CachedBlockDesc> &blocks = range.blocks;
+                blockNumPerQ += static_cast<int64_t>(blocks.size());
+                for (size_t pieceIdx = 0; pieceIdx < blocks.size(); ++pieceIdx)
                 {
-                    const size_t rows = std::min(piece, segLen - row);
+                    const CachedBlockDesc &desc = blocks[pieceIdx];
                     const int64_t slot = slotPlan[qIdx * maxBlocksPerQ + emitted];
                     const size_t iter = static_cast<size_t>(slot) / coreNum;
                     const size_t cIdx = static_cast<size_t>(slot) % coreNum;
                     emitted++;
-                    blockNumPerQ++;
                     queryidHostVec[iter][cIdx].value(qIdx);
                     centroidsidHostVec[iter][cIdx].value(listId);
                     centroidsl2HostVec[iter][cIdx].value(centerl2);
-                    baseSizeHostVec[iter][cIdx].value(static_cast<uint32_t>(rows));
-                    idsHostVec[iter][cIdx].value(reinterpret_cast<int64_t>(idBase + row * sizeof(int64_t)));
-                    offsetHostVec[iter][cIdx].value(reinterpret_cast<uint64_t>(codeBase + row * codeBytes));
-                    indexl2OffsetHostVec[iter][cIdx].value(reinterpret_cast<uint64_t>(l2Base + row * sizeof(float)));
-                    indexl1OffsetHostVec[iter][cIdx].value(reinterpret_cast<uint64_t>(l1Base + row * sizeof(float)));
+                    baseSizeHostVec[iter][cIdx].value(desc.baseSize);
+                    idsHostVec[iter][cIdx].value(desc.ids);
+                    offsetHostVec[iter][cIdx].value(desc.codes);
+                    indexl2OffsetHostVec[iter][cIdx].value(desc.indexL2);
+                    indexl1OffsetHostVec[iter][cIdx].value(desc.indexL1);
+                }
+            }
+            else
+            {
+                const auto &list = *searchSnapshot->lists[listId];
+                const size_t segCount = list.codes.segmentCount();
+                for (size_t segIdx = 0; segIdx < segCount; segIdx++)
+                {
+                    const size_t segLen = list.codes.segmentLength(segIdx);
+                    const size_t piece = PieceRows(segLen);
+                    auto *codeBase = reinterpret_cast<uint8_t *>(list.codes.segmentData(segIdx));
+                    auto *l2Base = reinterpret_cast<uint8_t *>(list.indexL2.segmentData(segIdx));
+                    auto *l1Base = reinterpret_cast<uint8_t *>(list.indexL1.segmentData(segIdx));
+                    auto *idBase = reinterpret_cast<uint8_t *>(list.ids.segmentData(segIdx));
+                    for (size_t row = 0; row < segLen; row += piece)
+                    {
+                        const size_t rows = std::min(piece, segLen - row);
+                        const int64_t slot = slotPlan[qIdx * maxBlocksPerQ + emitted];
+                        const size_t iter = static_cast<size_t>(slot) / coreNum;
+                        const size_t cIdx = static_cast<size_t>(slot) % coreNum;
+                        emitted++;
+                        blockNumPerQ++;
+                        queryidHostVec[iter][cIdx].value(qIdx);
+                        centroidsidHostVec[iter][cIdx].value(listId);
+                        centroidsl2HostVec[iter][cIdx].value(centerl2);
+                        baseSizeHostVec[iter][cIdx].value(static_cast<uint32_t>(rows));
+                        idsHostVec[iter][cIdx].value(reinterpret_cast<int64_t>(idBase + row * sizeof(int64_t)));
+                        offsetHostVec[iter][cIdx].value(reinterpret_cast<uint64_t>(codeBase + row * codeBytes));
+                        indexl2OffsetHostVec[iter][cIdx].value(
+                            reinterpret_cast<uint64_t>(l2Base + row * sizeof(float)));
+                        indexl1OffsetHostVec[iter][cIdx].value(
+                            reinterpret_cast<uint64_t>(l1Base + row * sizeof(float)));
+                    }
                 }
             }
         }
@@ -2438,6 +2534,7 @@ size_t IndexIVFRaBitQ::getBlockNumPerQ(size_t batch, AscendTensor<int64_t, DIMS_
     ASCEND_THROW_IF_NOT_MSG(searchSnapshot != nullptr, "getBlockNumPerQ called outside a search");
     blockNumPerQ.assign(batch, 0);
     size_t maxBlocksPerQ = 0;
+    const bool useDescCache = BlockDescCacheEnabled();
     for (size_t qIdx = 0; qIdx < batch; qIdx++)
     {
         int64_t blockNum = 0;
@@ -2446,7 +2543,8 @@ size_t IndexIVFRaBitQ::getBlockNumPerQ(size_t batch, AscendTensor<int64_t, DIMS_
         for (size_t probId = 0; probId < static_cast<size_t>(l1TopNprobeIndicesHost.getSize(1)); probId++)
         {
             int64_t listId = l1TopNprobeIndicesHost[qIdx][probId].value();
-            blockNum += static_cast<int64_t>(blocksForList(*searchSnapshot->lists.at(listId)));
+            blockNum += static_cast<int64_t>(useDescCache ? cachedBlocksForList(listId)
+                                                          : blocksForList(*searchSnapshot->lists.at(listId)));
         }
         blockNumPerQ[qIdx] = blockNum;
         maxBlocksPerQ = std::max(maxBlocksPerQ, static_cast<size_t>(blockNum));
