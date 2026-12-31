@@ -811,6 +811,59 @@ TEST(TestAscendIndexIVFRaBitQ, CopyFromAndCopyToRoundTripPreencodedData)
     ASSERT_NO_THROW(deviceIndex.train(1, vector.data()));
 }
 
+TEST(TestAscendIndexIVFRaBitQ, OneBitCopyFromAndCopyToScaleL1FactorByTwo)
+{
+    auto source = MakePretrainedCpuIndex();
+    const size_t codePartBytes = static_cast<size_t>(DIM) / 8;
+    const float l2Factor = 0.25f;
+    const float l1Factor = 3.0f;
+    const size_t vecCount = source.ids.size();
+    for (size_t i = 0; i < vecCount; ++i)
+    {
+        uint8_t* code = source.codes.data() + i * static_cast<size_t>(source.index->code_size);
+        std::memcpy(code + codePartBytes, &l2Factor, sizeof(float));
+        std::memcpy(code + codePartBytes + sizeof(float), &l1Factor, sizeof(float));
+    }
+    source.index->invlists->update_entries(source.listId, 0, vecCount, source.ids.data(), source.codes.data());
+
+    faiss::ascend::AscendIndexIVFRaBitQ deviceIndex(DIM, faiss::METRIC_L2, NLIST, MakeConfig());
+    ASSERT_NO_THROW(deviceIndex.copyFrom(source.index.get()));
+    auto actual = deviceIndex.impl_->getActualIndex(0);
+    ASSERT_NE(actual, nullptr);
+    std::vector<uint8_t> raw;
+    ASSERT_EQ(actual->getListRawCodes(source.listId, raw), ::ascend::APP_ERR_OK);
+    ASSERT_EQ(raw.size(), vecCount * actual->getCodeSize());
+    const size_t codePartTotal = vecCount * codePartBytes;
+    const size_t l2RegionOffset = codePartTotal;
+    const size_t l1RegionOffset = l2RegionOffset + vecCount * sizeof(float);
+    for (size_t i = 0; i < vecCount; ++i)
+    {
+        float storedL2 = 0.0f;
+        float storedL1 = 0.0f;
+        std::memcpy(&storedL2, raw.data() + l2RegionOffset + i * sizeof(float), sizeof(float));
+        std::memcpy(&storedL1, raw.data() + l1RegionOffset + i * sizeof(float), sizeof(float));
+        EXPECT_FLOAT_EQ(storedL2, l2Factor);
+        EXPECT_FLOAT_EQ(storedL1, l1Factor * 2.0f);
+    }
+
+    faiss::IndexIVFRaBitQ output;
+    ASSERT_NO_THROW(deviceIndex.copyTo(&output));
+    const uint8_t* outputCodes = output.invlists->get_codes(source.listId);
+    ASSERT_NE(outputCodes, nullptr);
+    const size_t outputCodeSize = static_cast<size_t>(output.code_size);
+    for (size_t i = 0; i < vecCount; ++i)
+    {
+        const uint8_t* code = outputCodes + i * outputCodeSize;
+        float outL2 = 0.0f;
+        float outL1 = 0.0f;
+        std::memcpy(&outL2, code + codePartBytes, sizeof(float));
+        std::memcpy(&outL1, code + codePartBytes + sizeof(float), sizeof(float));
+        EXPECT_FLOAT_EQ(outL2, l2Factor);
+        EXPECT_FLOAT_EQ(outL1, l1Factor);
+    }
+    output.invlists->release_codes(source.listId, outputCodes);
+}
+
 TEST(TestAscendIndexIVFRaBitQ, AttachedRefineSourcesRejectMutationAndResetReleasesSources)
 {
     auto config = MakeConfig();

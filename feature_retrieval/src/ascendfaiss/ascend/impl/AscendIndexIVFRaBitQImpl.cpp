@@ -2276,10 +2276,27 @@ void AscendIndexIVFRaBitQImpl::copyFrom(const faiss::IndexIVFRaBitQ* index)
                 ret = memcpy_s(dstL2Ptr + k * factorBytesPerVec, factorBytesPerVec, vecPtr + codePartBytesPerVec,
                                factorBytesPerVec);
                 FAISS_THROW_IF_NOT_FMT(ret == 0, "memcpy_s failed for L2, ret=%d", ret);
-                // Extract L1 factor
-                ret = memcpy_s(dstL1Ptr + k * factorBytesPerVec, factorBytesPerVec,
-                               vecPtr + codePartBytesPerVec + factorBytesPerVec, factorBytesPerVec);
-                FAISS_THROW_IF_NOT_FMT(ret == 0, "memcpy_s failed for L1, ret=%d", ret);
+                // FAISS 1-bit stores dp_multiplier. The distance kernel's multiplier is
+                // 2/sqrt(d) and the native encoder bakes that extra 2 into L1, so a
+                // copied factor has to be doubled or the estimated distances shrink
+                // and the top-k stops matching Faiss. Multi-bit carriers already use
+                // the NPU factor layout and must not be scaled.
+                if (ivfrabitqConfig.quantBits == 1)
+                {
+                    float dpMultiplier = 0.f;
+                    ret = memcpy_s(&dpMultiplier, sizeof(dpMultiplier),
+                                   vecPtr + codePartBytesPerVec + factorBytesPerVec, sizeof(float));
+                    FAISS_THROW_IF_NOT_FMT(ret == 0, "memcpy_s failed for L1 read, ret=%d", ret);
+                    dpMultiplier *= 2.f;
+                    ret = memcpy_s(dstL1Ptr + k * factorBytesPerVec, factorBytesPerVec, &dpMultiplier, sizeof(float));
+                    FAISS_THROW_IF_NOT_FMT(ret == 0, "memcpy_s failed for L1 write, ret=%d", ret);
+                }
+                else
+                {
+                    ret = memcpy_s(dstL1Ptr + k * factorBytesPerVec, factorBytesPerVec,
+                                   vecPtr + codePartBytesPerVec + factorBytesPerVec, factorBytesPerVec);
+                    FAISS_THROW_IF_NOT_FMT(ret == 0, "memcpy_s failed for L1, ret=%d", ret);
+                }
             }
         }
 
@@ -2503,10 +2520,24 @@ void AscendIndexIVFRaBitQImpl::copyTo(faiss::IndexIVFRaBitQ* index) const
                                  allL2Part.data() + i * factorBytesPerVec, factorBytesPerVec);
             FAISS_THROW_IF_NOT_FMT(memcpyRet == 0, "memcpy_s failed for L2 interleave, ret=%d", memcpyRet);
 
-            memcpyRet = memcpy_s(carrier + codePartBytesPerVec + factorBytesPerVec,
-                                 carrierCodeSize - codePartBytesPerVec - factorBytesPerVec,
-                                 allL1Part.data() + i * factorBytesPerVec, factorBytesPerVec);
-            FAISS_THROW_IF_NOT_FMT(memcpyRet == 0, "memcpy_s failed for L1 interleave, ret=%d", memcpyRet);
+            if (ivfrabitqConfig.quantBits == 1)
+            {
+                float npuL1 = 0.f;
+                memcpyRet = memcpy_s(&npuL1, sizeof(npuL1), allL1Part.data() + i * factorBytesPerVec, sizeof(float));
+                FAISS_THROW_IF_NOT_FMT(memcpyRet == 0, "memcpy_s failed for L1 read, ret=%d", memcpyRet);
+                float dpMultiplier = npuL1 * 0.5f;
+                memcpyRet =
+                    memcpy_s(carrier + codePartBytesPerVec + factorBytesPerVec,
+                             carrierCodeSize - codePartBytesPerVec - factorBytesPerVec, &dpMultiplier, sizeof(float));
+                FAISS_THROW_IF_NOT_FMT(memcpyRet == 0, "memcpy_s failed for L1 interleave, ret=%d", memcpyRet);
+            }
+            else
+            {
+                memcpyRet = memcpy_s(carrier + codePartBytesPerVec + factorBytesPerVec,
+                                     carrierCodeSize - codePartBytesPerVec - factorBytesPerVec,
+                                     allL1Part.data() + i * factorBytesPerVec, factorBytesPerVec);
+                FAISS_THROW_IF_NOT_FMT(memcpyRet == 0, "memcpy_s failed for L1 interleave, ret=%d", memcpyRet);
+            }
             if (ivfrabitqConfig.quantBits > 1)
             {
                 writeMultiBitCarrierTrailer(carrier + payloadSize);
