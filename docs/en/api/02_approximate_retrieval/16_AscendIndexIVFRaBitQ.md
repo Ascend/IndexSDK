@@ -78,7 +78,7 @@
 <tr><td width="210" align="center" valign="middle">Input</td><td valign="middle"><code>const faiss::IndexIVFRaBitQ *index</code>: Trained CPU-side <code>IndexIVFRaBitQ</code> index.</td></tr>
 <tr><td width="210" align="center" valign="middle">Output</td><td valign="middle">None</td></tr>
 <tr><td width="210" align="center" valign="middle">Returns</td><td valign="middle">None</td></tr>
-<tr><td width="210" align="center" valign="middle">Constraints</td><td valign="middle">The pointer <code>index</code> must be non-null, and it must point to a trained <code>IndexIVFRaBitQ</code> index. Before calling this API to read data, configure <code>AscendIndexIVFRaBitQConfig</code> and create an <code>AscendIndexIVFRaBitQ</code> object according to the normal procedure.</td></tr>
+<tr><td width="210" align="center" valign="middle">Constraints</td><td valign="middle">The pointer <code>index</code> must be non-null, and it must point to a trained <code>IndexIVFRaBitQ</code> index. Before calling this API to read data, configure <code>AscendIndexIVFRaBitQConfig</code> and create an <code>AscendIndexIVFRaBitQ</code> object according to the normal procedure. For 1-bit indexes, this API expects the FAISS <code>dp_multiplier</code> convention and scales the L1 factor by 2. 1-bit carriers exported by older versions that copied the NPU L1 factor directly have no format marker; loading them with this version scales the factor again and distorts distances. Re-export such carriers from the original CPU <code>IndexIVFRaBitQ</code> with the matching version, or rebuild/re-import the index.</td></tr>
 </tbody></table>
 
 ## `copyTo`<a name="en-us_TOPIC_0000002557689209"></a>
@@ -89,7 +89,7 @@
 <tr><td width="210" align="center" valign="middle">Input</td><td valign="middle"><code>const faiss::IndexIVFRaBitQ *index</code>: Trained CPU-side <code>IndexIVFRaBitQ</code> index.</td></tr>
 <tr><td width="210" align="center" valign="middle">Output</td><td valign="middle">None</td></tr>
 <tr><td width="210" align="center" valign="middle">Returns</td><td valign="middle">None</td></tr>
-<tr><td width="210" align="center" valign="middle">Constraints</td><td valign="middle">The pointer <code>index</code> must be non-null. Before calling this API to persist data, create an <code>AscendIndexIVFRaBitQ</code> object and train it into the index according to the normal procedure.</td></tr>
+<tr><td width="210" align="center" valign="middle">Constraints</td><td valign="middle">The pointer <code>index</code> must be non-null. Before calling this API to persist data, create an <code>AscendIndexIVFRaBitQ</code> object and train it into the index according to the normal procedure. For 1-bit indexes, this API converts the L1 factor back to the FAISS <code>dp_multiplier</code> convention by multiplying it by 0.5. Carriers exported before the 1-bit L1 factor convention change have no version marker; see the <code>copyFrom</code> compatibility note.</td></tr>
 </tbody></table>
 
 ## `search`<a name="en-us_TOPIC_IVFRABITQ_SEARCH"></a>

@@ -97,7 +97,7 @@ AscendIndexIVFRaBitQ利用IVF进行加速，是二级近似检索算法。当前
 <tr><td width="140" align="center" valign="middle">输入</td><td valign="middle"><strong><code>const faiss::IndexIVFRaBitQ *index</code></strong>：训练好的cpu侧IndexIVFRaBitQ索引。</td></tr>
 <tr><td width="140" align="center" valign="middle">输出</td><td valign="middle">无</td></tr>
 <tr><td width="140" align="center" valign="middle">返回值</td><td valign="middle">无</td></tr>
-<tr><td width="140" align="center" valign="middle">约束说明</td><td valign="middle">● 此处指针“index”需要为非空指针，且应为已训练好的IndexIVFRaBitQ索引。<br>● 调用此接口读取数据前应按照正常流程配置AscendIndexIVFRaBitQConfig并创建AscendIndexIVFRaBitQ对象。</td></tr>
+<tr><td width="140" align="center" valign="middle">约束说明</td><td valign="middle">● 此处指针“index”需要为非空指针，且应为已训练好的IndexIVFRaBitQ索引。<br>● 调用此接口读取数据前应按照正常流程配置AscendIndexIVFRaBitQConfig并创建AscendIndexIVFRaBitQ对象。<br>● 对 1-bit 索引，本接口按 FAISS 的 <code>dp_multiplier</code> 约定读取数据，并将 L1 因子乘以 2。旧版本直接写入 NPU L1 因子的 1-bit 索引载体没有格式版本标记，本版本加载时会再次放大该因子并导致距离失真；请用匹配版本从原始 CPU <code>IndexIVFRaBitQ</code> 重新导出，或重建/重新导入索引。</td></tr>
 </tbody></table>
 
 ## copyTo接口<a name="ZH-CN_TOPIC_0000002557689209"></a>
@@ -110,7 +110,7 @@ AscendIndexIVFRaBitQ利用IVF进行加速，是二级近似检索算法。当前
 <tr><td width="140" align="center" valign="middle">输入</td><td valign="middle"><strong><code>const faiss::IndexIVFRaBitQ *index</code></strong>：训练好的cpu侧IndexIVFRaBitQ索引。</td></tr>
 <tr><td width="140" align="center" valign="middle">输出</td><td valign="middle">无</td></tr>
 <tr><td width="140" align="center" valign="middle">返回值</td><td valign="middle">无</td></tr>
-<tr><td width="140" align="center" valign="middle">约束说明</td><td valign="middle">● 此处指针“index”需要为非空指针。<br>● 调用此接口持久化数据前应按照正常流程创建AscendIndexIVFRaBitQ对象并训练入库。</td></tr>
+<tr><td width="140" align="center" valign="middle">约束说明</td><td valign="middle">● 此处指针“index”需要为非空指针。<br>● 调用此接口持久化数据前应按照正常流程创建AscendIndexIVFRaBitQ对象并训练入库。<br>● 对 1-bit 索引，本接口将 L1 因子乘以 0.5，转换回 FAISS 的 <code>dp_multiplier</code> 约定；在此约定变更前导出的载体没有版本标记，兼容性说明见 <code>copyFrom</code>。</td></tr>
 </tbody></table>
 
 ## search接口<a name="ZH-CN_TOPIC_IVFRABITQ_SEARCH"></a>
