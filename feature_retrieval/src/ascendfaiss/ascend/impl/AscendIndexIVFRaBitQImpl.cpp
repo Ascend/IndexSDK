@@ -317,7 +317,12 @@ void AscendIndexIVFRaBitQImpl::initFlatAtFp32()
     assignIndex->init();
     if (this->ivfConfig.useKmeansPP)
     {
-        AscendClusteringConfig npuClusConf({ivfConfig.deviceList[0]}, ivfConfig.resourceSize);
+        // Clustering rejects anything above 4096MB. The index pool can be larger
+        // (500M codes do not fit in 4GB), so only the clustering config is capped.
+        constexpr int64_t kClusteringMaxBytes = 4096LL * 1024 * 1024;
+        const int64_t clusResource =
+            ivfConfig.resourceSize > kClusteringMaxBytes ? kClusteringMaxBytes : ivfConfig.resourceSize;
+        AscendClusteringConfig npuClusConf({ivfConfig.deviceList[0]}, clusResource);
         pQuantizerImpl->npuClus =
             std::make_shared<AscendClustering>(this->intf_->d, this->nlist, this->intf_->metric_type, npuClusConf);
     }
