@@ -65,6 +65,12 @@ class AscendClusteringImpl
 
     void computeCorr(float *corr, bool clearData);
 
+    void useIvfsqtCorrCompute()
+    {
+        corrComputeOp.reset();
+        ivfsqtCorrCompute = true;
+    }
+
     size_t getNTotal();
 
     void subClusAddInt8(idx_t n, const uint8_t *x, int seq, int k);
@@ -157,6 +163,7 @@ class AscendClusteringImpl
 
     std::unique_ptr<IndexFlatATSubAicpu> npuFlatAicpu;
     std::unique_ptr<AscendOperator> corrComputeOp;
+    bool ivfsqtCorrCompute = false;
     void corrPreProcess(float *corr);
 
     std::unique_ptr<AscendOperator> subCentsOp;

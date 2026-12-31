@@ -840,12 +840,15 @@ void AscendClusteringImpl::computeCorr(float *corr, bool clearData)
     APP_LOG_INFO("AscendClusteringImpl::computeCorr finish");
 }
 
+// IVFSQT selects its correlation kernel on the Host backend before shared training.
+void AscendClustering::UseIvfsqtCorrCompute() const { impl_->useIvfsqtCorrCompute(); }
+
 APP_ERROR AscendClusteringImpl::resetCorrComputeOp()
 {
     auto corrComputeOpReset = [&](std::unique_ptr<AscendOperator> &op)
     {
         int dims = static_cast<int>(intf_->d);
-        AscendOpDesc desc("CorrCompute");
+        AscendOpDesc desc(ivfsqtCorrCompute ? "IvfsqtCorrCompute" : "CorrCompute");
         std::vector<int64_t> codeShape({1, CORR_COMPUTE_SIZE / CUBE_ALIGN, dims, CUBE_ALIGN});
         std::vector<int64_t> actualNumShape({CORE_NUM});
         std::vector<int64_t> corrResultShape({dims, dims});
@@ -998,11 +1001,20 @@ void AscendClusteringImpl::trainInt8(std::vector<float16_t> &centrodata, int nce
     auto stream = streamPtr->GetStream();
     auto &mem = resources->getMemoryManager();
     int dims = static_cast<int>(intf_->d);
-    AscendTensor<uint16_t, DIMS_1> labelSubClus(mem, {utils::roundUp(n, QUERY_ALIGN_CLUS)}, stream);
-    AscendTensor<uint8_t, DIMS_2> codesDevice(mem, {n, dims}, stream);
-    int ret = aclrtMemcpy(codesDevice.data(), n * dims * sizeof(uint8_t), data, n * dims * sizeof(uint8_t),
-                          ACL_MEMCPY_HOST_TO_DEVICE);
+    // DistanceFlatL2At reads whole 32-query tiles and accumulates only the n valid rows.
+    const int paddedRows = utils::roundUp(n, QUERY_ALIGN_CLUS);
+    AscendTensor<uint16_t, DIMS_1> labelSubClus(mem, {paddedRows}, stream);
+    AscendTensor<uint8_t, DIMS_2> codesDevice(mem, {paddedRows, dims}, stream);
+    const size_t validBytes = static_cast<size_t>(n) * dims;
+    int ret =
+        aclrtMemcpy(codesDevice.data(), codesDevice.getSizeInBytes(), data, validBytes, ACL_MEMCPY_HOST_TO_DEVICE);
     FAISS_THROW_IF_NOT_MSG(ret == ACL_SUCCESS, "Failed to copy codes to device");
+    if (n != paddedRows)
+    {
+        const size_t paddingBytes = codesDevice.getSizeInBytes() - validBytes;
+        ret = aclrtMemset(codesDevice.data() + validBytes, paddingBytes, 0, paddingBytes);
+        FAISS_THROW_IF_NOT_MSG(ret == ACL_SUCCESS, "Failed to clear the final query tile");
+    }
 
     int pages = utils::divUp(n, npuFlatAicpu->searchPage);
     AscendTensor<float16_t, DIMS_4> subCentroidsCores(mem, {pages, CORE_NUM, reqCentroids, dims}, stream);

@@ -16,20 +16,17 @@
  * -------------------------------------------------------------------------
  */
 
-
 #include "corr_compute.h"
+
+#include <iostream>
+#include <string>
+#include <vector>
+
 #include "ascend_operator.h"
 
-#include <vector>
-#include <string>
-#include <iostream>
-
-namespace ge {
-IMPLEMT_VERIFIER(CorrCompute, CorrComputeVerify)
+namespace ge
 {
-    return GRAPH_SUCCESS;
-}
-
+IMPLEMT_VERIFIER(CorrCompute, CorrComputeVerify) { return GRAPH_SUCCESS; }
 
 // Obtains the processing function of the output tensor description.
 IMPLEMT_COMMON_INFERFUNC(CorrComputeInferShape)
@@ -54,7 +51,7 @@ IMPLEMT_COMMON_INFERFUNC(CorrComputeInferShape)
     OutputDesc0.SetFormat(inputFormat);
     op.UpdateOutputDesc("y0", OutputDesc0);
 
-    std::vector<int64_t> dimVec1 { CORE_NUM, 16 };
+    std::vector<int64_t> dimVec1{CORE_NUM, 16};
     ge::Shape outputShape1 = ge::Shape(dimVec1);
 
     OutputDesc1.SetShape(outputShape1);
@@ -70,4 +67,34 @@ COMMON_INFER_FUNC_REG(CorrCompute, CorrComputeInferShape);
 
 // Registered verify function
 VERIFY_FUNC_REG(CorrCompute, CorrComputeVerify);
-} // namespace ge
+
+REG_OP(IvfsqtCorrCompute)
+    .INPUT(x0, TensorType({DT_FLOAT16}))
+    .INPUT(x1, TensorType({DT_UINT64}))
+    .OUTPUT(y0, TensorType({DT_FLOAT16}))
+    .OUTPUT(y1, TensorType({DT_UINT16}))
+    .OP_END_FACTORY_REG(IvfsqtCorrCompute)
+
+        IMPLEMT_VERIFIER(IvfsqtCorrCompute, IvfsqtCorrComputeVerify)
+{
+    return GRAPH_SUCCESS;
+}
+
+IMPLEMT_COMMON_INFERFUNC(IvfsqtCorrComputeInferShape)
+{
+    const auto inputShape = op.GetInputDescByName("x0").GetShape();
+    const auto actualNumShape = op.GetInputDescByName("x1").GetShape();
+    if (inputShape.GetDimNum() != 4 || actualNumShape.GetDimNum() != 1 || actualNumShape.GetDim(0) < 1)
+    {
+        return GRAPH_FAILED;
+    }
+    const auto ret = CorrComputeInferShape(op);
+    if (ret != GRAPH_SUCCESS) return ret;
+    auto flagDesc = op.GetOutputDescByName("y1");
+    flagDesc.SetShape(Shape({actualNumShape.GetDim(0), 16}));
+    return op.UpdateOutputDesc("y1", flagDesc);
+}
+
+COMMON_INFER_FUNC_REG(IvfsqtCorrCompute, IvfsqtCorrComputeInferShape);
+VERIFY_FUNC_REG(IvfsqtCorrCompute, IvfsqtCorrComputeVerify);
+}  // namespace ge
