@@ -59,7 +59,7 @@ def metric_model(generator, metric, model_name):
 
 
 def generate_distance_rabitq_l2_fp32_json(core_num, list_num, dim, metric, quant_bits, file_path):
-    search_batch_sizes = (64, 32, 16, 8, 4, 2, 1)
+    search_batch_sizes = utils.rabitq_search_batch_sizes()
     dist_rabitq_l2_obj = []
     burst_len = 64
     for query_num in search_batch_sizes:
@@ -117,7 +117,7 @@ def generate_distance_rabitq_l2_fp32_json(core_num, list_num, dim, metric, quant
 
 
 def generate_distance_rabitq_l2_fp32_simt_json(core_num, list_num, dim, metric, file_path, quant_bits=1):
-    search_batch_sizes = (64, 32, 16, 8, 4, 2, 1)
+    search_batch_sizes = utils.rabitq_search_batch_sizes()
     dist_rabitq_l2_simt_obj = []
     code_bytes = dim * quant_bits // _SCAN_BIT
     burst_len = 64
@@ -165,7 +165,7 @@ def generate_910b_index_code_and_precompute_json(dim, metric, quant_bits, file_p
 
 
 def generate_910b_matmul_at_fp32_json(list_num, dim, quant_bits, file_path):
-    search_batch_sizes = (64, 32, 16, 8, 4, 2, 1)
+    search_batch_sizes = utils.rabitq_search_batch_sizes()
     matmul_at_fp32_obj = []
     for query_num in search_batch_sizes:
         generator = OpJsonGenerator("MatmulAtFP32")
@@ -202,7 +202,7 @@ def generate_910b_rotate_and_l2_at_fp32_json(list_num, dim, file_path):
     generator.add_output("ND", [_CODE_NUM], "float32")
     rotate_and_l2_at_fp32_obj.append(generator.generate_obj())
 
-    search_batch_sizes = (64, 32, 16, 8, 4, 2, 1)
+    search_batch_sizes = utils.rabitq_search_batch_sizes()
     for query_num in search_batch_sizes:
         generator = OpJsonGenerator("RotateAndL2AtFP32")
         generator.add_input("ND", [query_num, dim], "float32")
@@ -217,7 +217,7 @@ def generate_910b_rotate_and_l2_at_fp32_json(list_num, dim, file_path):
 
 def generate_distance_flat_l2_mins_at_fp32_json(core_num, code_num, dim, file_path):
     # write dist_compute_flat_mins json
-    search_batch_sizes = (64, 32, 16, 8, 4, 2, 1)
+    search_batch_sizes = utils.rabitq_search_batch_sizes()
     dist_flat_mins_obj = []
     for query_num in search_batch_sizes:
         generator = OpJsonGenerator("DistanceFlatL2MinsAtFP32")

@@ -138,3 +138,66 @@ AscendIndexIVFRaBitQ利用IVF进行加速，是二级近似检索算法。当前
 <tr><td width="140" align="center" valign="middle">返回值</td><td valign="middle"><strong><code>std::vector&lt;idx_t&gt; noExistIds</code></strong>：返回不存在的向量ID列表。</td></tr>
 <tr><td width="140" align="center" valign="middle">约束说明</td><td valign="middle">● 此处“n”的取值范围：0 &lt; n &lt; 1e9。<br>● 此处指针“x”需要为非空指针，且长度应该为<strong><code>n</code></strong>，大小为<strong><code>n*dim，</code></strong>否则可能出现越界读写错误并引起程序崩溃。<br>● 此处指针“ids”需要为非空指针，且长度应该为<strong><code>n</code></strong>，否则可能出现越界读写错误并引起程序崩溃。</td></tr>
 </tbody></table>
+
+## 单发射检索与算子烘焙<a name="ZH-CN_TOPIC_IVFRABITQ_SINGLE_LAUNCH"></a>
+
+默认检索按核数逐波发射距离算子。设置 `IVFRABITQ_SINGLE_LAUNCH=1` 后，若模型目录中存在匹配 `(batch, totalSlots)` 的静态 `DistanceIVFRabitqL2FP32` 模型，则一次发射全部 block。缺模型时检索结果仍正确，只是回退到多波次。当前单发射模型按 1-bit、L2 烘焙；仅 1-bit、L2 且非 SIMT 路径启用单发射，其他量化位宽、IP 度量或 SIMT 架构会自动回退到多波次。批量检索的距离结果超过 2GiB 上限时会按 query 自动分批，单条 query 仍超限时返回参数错误。
+
+在 `feature_retrieval/src/ascendfaiss/tools/` 下按下面步骤生成模型。脚本将 `.om` 输出到当前工作目录下的 `./op_models`（在该目录执行时即 `tools/op_models`），`MX_INDEX_MODELPATH` 指向该生成的模型目录。
+
+1. 先生成基础模型。检索 batch 若包含 512，先设置 `SEARCH_BATCH_SIZES`：
+
+    ```bash
+    export SEARCH_BATCH_SIZES=512,64,32,16,8,4,2,1
+    python3 ivfrabitq_generate_model.py -d 128 -c <nlist> --cores <core_num> -t <npu_type> -m L2 --quant-bits 1
+    ```
+
+   `SEARCH_BATCH_SIZES` 用于烘焙基础模型（未设置时烘焙脚本回退读取 `IVFRABITQ_SEARCH_BATCH`）；运行时检索 batch 列表通过 `IVFRABITQ_SEARCH_BATCH` 设置（例如 `512,64,32,16,8,4,2,1`，默认 `64,32,16,8,4,2,1`）。两个变量均接受逗号分隔的正整数；存在非法项时告警并回退默认列表。默认尺寸 `64,32,16,8,4,2,1` 总会去重后追加，以便剩余 query 仍可分批。烘焙与运行时列表应保持一致。
+
+2. 若 `IVFRABITQ_BLOCK_SLOT` 不是默认 32768，再烘焙对应槽宽、行宽为核数的距离模型。`SLOT_NUM` 必须与 `IVFRABITQ_BLOCK_SLOT` 一致（脚本与运行时均将大于等于 64 的值向上取整到 64 的倍数，未设置、小于 64 或格式非法时使用 32768），`LIST_NUM` 必须等于索引的 nlist。`DIM`（默认 128，须能被 8 整除，与 `-d` 一致）、`QUANT_BITS`（1、2 或 4，默认 1）和 `METRIC`（默认 `L2`，可选 `IP`）必须与索引配置一致，非法值会使脚本失败。缺该模型时，索引在构造阶段加载距离算子会失败。
+
+    ```bash
+    export CORE_NUM=<core_num>
+    export LIST_NUM=<nlist>
+    export DIM=128
+    export QUANT_BITS=1
+    export METRIC=L2
+    export SLOT_NUM=<block_slot>
+    export SOC=<soc_version>
+    python3 ivfrabitq_generate_block_slot_model.py
+    ```
+
+3. 在同一目录烘焙单发射模型。`CORE_NUM` 必须与设备核数一致：910B3/910B4/910_9372/910_9362 为 40，910B1/910B2/910_9392/910_9382 为 48，Ascend950 为 56。`SLOT_NUM` 与 `IVFRABITQ_BLOCK_SLOT` 一致；未设置槽宽时默认 32768。`DIM` 默认 128 且必须能被 8 整除；单发射模型固定按 1-bit、L2（非 SIMT）烘焙。基础组合由 `IVFRABITQ_SINGLE_LAUNCH_BATCHES`（默认 `1,2,4,8,16,32,64,512`）和 `IVFRABITQ_SINGLE_LAUNCH_PROBES`（默认 `16,32,64`）推导，两者均接受逗号分隔的正整数，非法值会使脚本失败。额外 `(batch, totalSlots)` 组合可通过 `IVFRABITQ_SINGLE_LAUNCH_COMBOS_FILE` 或 `--combos-file` 导入，每行一个 `batch totalSlots`（可由 `ivfrabitq_extract_missing_single_launch_shapes.py` 生成），格式非法时脚本会报告文件名和行号并失败。单发射行数默认按 480 对齐，可用 `IVFRABITQ_SINGLE_LAUNCH_BUCKET` 调整；值 `<= 0` 关闭档位对齐，非法值告警并回退 480。烘焙与运行时必须使用同一档宽。float32 距离结果达到 2GiB 运行时上限的组合会告警并跳过，不会烘焙。
+
+    ```bash
+    export CORE_NUM=<core_num>
+    export LIST_NUM=<nlist>
+    export DIM=128
+    export SLOT_NUM=<block_slot>
+    export SOC=<soc_version>
+    python3 ivfrabitq_generate_single_launch_model.py
+    ```
+
+4. 运行时设置：
+
+    ```bash
+    export IVFRABITQ_SINGLE_LAUNCH=1
+    export MX_INDEX_MODELPATH=<model_dir>
+    ```
+
+   运行时调优与调试环境变量：
+
+   - `IVFRABITQ_BLOCK_SLOT`：距离计算块槽宽，默认 `32768`，大于等于 `64` 的值向上取整到 `64` 的倍数，未设置、小于 64 或格式非法时使用 `32768`（格式非法会打印告警）。
+   - `IVFRABITQ_LIST_CHUNK_ROWS`：正值将长 list 按每块最多该行数切分（向上取整到 `64` 的倍数，且不超过 `IVFRABITQ_BLOCK_SLOT`）；未设置或 `<= 0` 不额外切分，格式非法时告警并忽略。
+   - `IVFRABITQ_BLOCK_DESC_CACHE`：默认关闭；设置为非空且不为 `0` 的值时启用按 list 缓存的块描述符，list 版本或存储源变化时缓存失效。
+   - `IVFRABITQ_PHASE_TIMERS`：仅调试用；设置为非空且不为 `0` 的值时，在每次检索结束时向 stderr 打印线程累计的阶段耗时（`l1_total`、`l2_fill`、`l2_dist`、`l2_topk`、`l2_d2h`）。
+   - `IVFRABITQ_DBG_DIST_ITER`：仅调试用；按批打印 `[DISTITER]` 日志，命中单发射时包含 `iters=1(single)`。
+
+5. 设置 `IVFRABITQ_DBG_DIST_ITER=1` 后，日志出现 `iters=1(single)` 表示单发射已命中。若出现 `single-launch om missing for (batch=...,rowSlots=...)`，从日志收集缺失形状后补烘：
+
+    ```bash
+    python3 ivfrabitq_extract_missing_single_launch_shapes.py run.log --core-num <core_num> --output missing_shapes.txt
+    python3 ivfrabitq_generate_single_launch_model.py --combos-file missing_shapes.txt
+    ```
+
+`--dry-run` 仅 `ivfrabitq_generate_single_launch_model.py` 支持，用于先查看将要烘焙的 `(batch, totalSlots)` 组合；`ivfrabitq_generate_block_slot_model.py` 不支持 `--dry-run`。

@@ -115,3 +115,66 @@
 <tr><td width="210" align="center" valign="middle">Returns</td><td valign="middle"><code>std::vector&lt;idx_t&gt; noExistIds</code>: Returns the list of vector IDs that do not exist.</td></tr>
 <tr><td width="210" align="center" valign="middle">Constraints</td><td valign="middle">The valid range of <code>n</code> here is <code>0 &lt; n &lt; 1e9</code>. The pointer <code>x</code> must be non-null, and its length must be <code>n * dim</code>; otherwise, out-of-bounds read/write errors may occur and cause the program to crash. The pointer <code>ids</code> must be non-null, and its length must be <code>n</code>; otherwise, out-of-bounds read/write errors may occur and cause the program to crash.</td></tr>
 </tbody></table>
+
+## Single-launch search and operator baking<a name="en-us_TOPIC_IVFRABITQ_SINGLE_LAUNCH"></a>
+
+By default, search launches the distance operator one wave of cores at a time. After `IVFRABITQ_SINGLE_LAUNCH=1` is set, the host launches every block in one call when a static `DistanceIVFRabitqL2FP32` model matching `(batch, totalSlots)` is present. Missing models keep the result correct and fall back to multi-wave search. The single-launch models in this section are baked for 1-bit L2; single-launch is enabled only for 1-bit L2 on non-SIMT paths, while other quantization widths, the IP metric, or SIMT architectures fall back to multi-wave search automatically. If a batch distance result exceeds the 2GiB limit, the batch is split by query automatically; a single query that still exceeds the limit returns a parameter error.
+
+Generate the models from `feature_retrieval/src/ascendfaiss/tools/`. The scripts write `.om` files to `./op_models` under the current working directory (for example `tools/op_models` when run from that directory); point `MX_INDEX_MODELPATH` at that generated model directory.
+
+1. Generate the base models first. If the search batch includes 512, set `SEARCH_BATCH_SIZES`:
+
+    ```bash
+    export SEARCH_BATCH_SIZES=512,64,32,16,8,4,2,1
+    python3 ivfrabitq_generate_model.py -d 128 -c <nlist> --cores <core_num> -t <npu_type> -m L2 --quant-bits 1
+    ```
+
+   `SEARCH_BATCH_SIZES` is used when baking the base models (if unset, the baking scripts fall back to `IVFRABITQ_SEARCH_BATCH`). At runtime, set the search batch list with `IVFRABITQ_SEARCH_BATCH` (for example `512,64,32,16,8,4,2,1`; the default is `64,32,16,8,4,2,1`). Both variables accept comma-separated positive integers; a malformed entry is rejected with a warning and the default list is used. The default sizes `64,32,16,8,4,2,1` are always appended and deduplicated so residual queries remain supported. Keep the baking and runtime lists consistent.
+
+2. If `IVFRABITQ_BLOCK_SLOT` is not the default 32768, bake distance models whose slot width matches that value and whose row width equals the core count. `SLOT_NUM` must match `IVFRABITQ_BLOCK_SLOT` (both the scripts and the runtime round values >= 64 up to a multiple of 64, and use 32768 when the value is unset, below 64, or malformed), and `LIST_NUM` must equal the index nlist. `DIM` (default 128, divisible by 8, matching `-d`), `QUANT_BITS` (1, 2, or 4; default 1), and `METRIC` (`L2` by default or `IP`) must match the index configuration; invalid values fail the script. Index construction fails while loading the distance operator if these models are missing.
+
+    ```bash
+    export CORE_NUM=<core_num>
+    export LIST_NUM=<nlist>
+    export DIM=128
+    export QUANT_BITS=1
+    export METRIC=L2
+    export SLOT_NUM=<block_slot>
+    export SOC=<soc_version>
+    python3 ivfrabitq_generate_block_slot_model.py
+    ```
+
+3. Bake the single-launch models in the same directory. `CORE_NUM` must match the device core count: 40 for 910B3/910B4/910_9372/910_9362, 48 for 910B1/910B2/910_9392/910_9382, and 56 for Ascend950. `SLOT_NUM` must match `IVFRABITQ_BLOCK_SLOT`; the default slot width is 32768 when unset. `DIM` defaults to 128 and must be divisible by 8; single-launch models are always baked for 1-bit L2 (non-SIMT). Base combinations come from `IVFRABITQ_SINGLE_LAUNCH_BATCHES` (default `1,2,4,8,16,32,64,512`) and `IVFRABITQ_SINGLE_LAUNCH_PROBES` (default `16,32,64`); both take comma-separated positive integers and invalid values fail the script. Extra `(batch, totalSlots)` pairs can be loaded from `IVFRABITQ_SINGLE_LAUNCH_COMBOS_FILE` or `--combos-file`, one `batch totalSlots` pair per line (as produced by `ivfrabitq_extract_missing_single_launch_shapes.py`); malformed lines fail with the file name and line number. Single-launch rows are aligned to 480 by default and can be changed with `IVFRABITQ_SINGLE_LAUNCH_BUCKET`; a value `<= 0` disables bucket alignment, and an invalid value warns and falls back to 480. Baking and runtime must use the same bucket. Combinations whose float32 distance result reaches the 2GiB runtime limit are skipped with a warning instead of being baked.
+
+    ```bash
+    export CORE_NUM=<core_num>
+    export LIST_NUM=<nlist>
+    export DIM=128
+    export SLOT_NUM=<block_slot>
+    export SOC=<soc_version>
+    python3 ivfrabitq_generate_single_launch_model.py
+    ```
+
+4. Set the runtime environment:
+
+    ```bash
+    export IVFRABITQ_SINGLE_LAUNCH=1
+    export MX_INDEX_MODELPATH=<model_dir>
+    ```
+
+   Runtime tuning and debug variables:
+
+   - `IVFRABITQ_BLOCK_SLOT`: distance block slot width; default `32768`, values `>= 64` are rounded up to a multiple of `64`, and unset, below-64, or malformed values use `32768` (malformed values log a warning).
+   - `IVFRABITQ_LIST_CHUNK_ROWS`: positive values split long lists into blocks of at most this many rows (rounded up to a multiple of `64`, also capped by `IVFRABITQ_BLOCK_SLOT`); unset or `<= 0` disables the extra split, and malformed values warn and are ignored.
+   - `IVFRABITQ_BLOCK_DESC_CACHE`: default off; any non-empty value other than `0` enables the per-list block descriptor cache, which is invalidated when the list version or storage source changes.
+   - `IVFRABITQ_PHASE_TIMERS`: debug only; any non-empty value other than `0` prints per-thread accumulated phase timings (`l1_total`, `l2_fill`, `l2_dist`, `l2_topk`, `l2_d2h`) to stderr at the end of each search.
+   - `IVFRABITQ_DBG_DIST_ITER`: debug only; logs `[DISTITER]` lines per batch and `iters=1(single)` when single launch is used.
+
+5. With `IVFRABITQ_DBG_DIST_ITER=1`, a log line containing `iters=1(single)` means the single-launch path was used. If the log contains `single-launch om missing for (batch=...,rowSlots=...)`, collect the missing shapes and bake again:
+
+    ```bash
+    python3 ivfrabitq_extract_missing_single_launch_shapes.py run.log --core-num <core_num> --output missing_shapes.txt
+    python3 ivfrabitq_generate_single_launch_model.py --combos-file missing_shapes.txt
+    ```
+
+Use `--dry-run` on `ivfrabitq_generate_single_launch_model.py` to print the `(batch, totalSlots)` combinations before baking; `ivfrabitq_generate_block_slot_model.py` does not support `--dry-run`.

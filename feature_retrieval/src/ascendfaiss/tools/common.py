@@ -26,6 +26,89 @@ import subprocess
 from multiprocessing import Pool
 
 
+_RABITQ_DEFAULT_BLOCK_SLOT = 32768
+_RABITQ_DEFAULT_SEARCH_BATCHES = (64, 32, 16, 8, 4, 2, 1)
+
+
+def env_int(name, default, min_value=None, max_value=None):
+    raw = os.environ.get(name)
+    if raw is None or raw == "":
+        return default
+    try:
+        value = int(raw.strip())
+    except ValueError as exc:
+        raise ValueError(f"{name} must be an integer, got {raw!r}") from exc
+    if (min_value is not None and value < min_value) or (max_value is not None and value > max_value):
+        raise ValueError(f"{name}={value} is out of range")
+    return value
+
+
+def env_positive_int_list(name, default):
+    raw = os.environ.get(name)
+    if raw is None or raw == "":
+        return default
+    values = []
+    for token in raw.split(","):
+        text = token.strip()
+        if not text:
+            raise ValueError(f"{name} contains an empty entry")
+        try:
+            value = int(text)
+        except ValueError as exc:
+            raise ValueError(f"{name} must be comma-separated integers, got {raw!r}") from exc
+        if value <= 0:
+            raise ValueError(f"{name} entries must be positive, got {value}")
+        if value not in values:
+            values.append(value)
+    if not values:
+        raise ValueError(f"{name} cannot be empty")
+    return tuple(values)
+
+
+def rabitq_block_slot_num():
+    raw = os.environ.get("SLOT_NUM") or os.environ.get("IVFRABITQ_BLOCK_SLOT")
+    slot = _RABITQ_DEFAULT_BLOCK_SLOT
+    if raw:
+        try:
+            value = int(raw)
+        except ValueError:
+            print(
+                f"Warning: invalid SLOT_NUM/IVFRABITQ_BLOCK_SLOT={raw}; using default {slot}.",
+                file=sys.stderr,
+            )
+            return slot
+        if value >= 64:
+            slot = (value + 63) // 64 * 64
+    return slot
+
+
+def rabitq_search_batch_sizes():
+    raw = os.environ.get("SEARCH_BATCH_SIZES") or os.environ.get("IVFRABITQ_SEARCH_BATCH")
+    if not raw:
+        return _RABITQ_DEFAULT_SEARCH_BATCHES
+    sizes = []
+    try:
+        for token in raw.split(","):
+            text = token.strip()
+            if not text:
+                raise ValueError("empty token")
+            value = int(text)
+            if value <= 0 or value > 2**31 - 1:
+                raise ValueError("out of range")
+            if value not in sizes:
+                sizes.append(value)
+    except ValueError:
+        print(
+            f"Warning: invalid SEARCH_BATCH_SIZES/IVFRABITQ_SEARCH_BATCH={raw}; using default batch sizes.",
+            file=sys.stderr,
+        )
+        return _RABITQ_DEFAULT_SEARCH_BATCHES
+    for value in _RABITQ_DEFAULT_SEARCH_BATCHES:
+        if value not in sizes:
+            sizes.append(value)
+    return tuple(sizes)
+
+
 def set_env():
     """
     Set environment variable
