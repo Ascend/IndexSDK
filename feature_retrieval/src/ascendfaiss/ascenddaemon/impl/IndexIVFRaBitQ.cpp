@@ -21,9 +21,11 @@
 #include <algorithm>
 #include <atomic>
 #include <cerrno>
+#include <chrono>
 #include <climits>
 #include <cmath>
 #include <cstdint>
+#include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <iostream>
@@ -491,6 +493,16 @@ size_t GetRabitqListChunkRows()
     return chunkRows;
 }
 
+bool DistIterDebugEnabled()
+{
+    static const bool enabled = []()
+    {
+        const char *env = std::getenv("IVFRABITQ_DBG_DIST_ITER");
+        return env != nullptr && env[0] != '\0' && env[0] != '0';
+    }();
+    return enabled;
+}
+
 bool SingleLaunchEnabled()
 {
     static const bool enabled = []()
@@ -568,6 +580,10 @@ size_t PieceRows(size_t segLen)
 
 size_t BlocksInSegment(size_t segLen)
 {
+    if (segLen == 0)
+    {
+        return 0;
+    }
     const size_t piece = PieceRows(segLen);
     if (piece >= segLen)
     {
@@ -2385,12 +2401,48 @@ void IndexIVFRaBitQ::callL2DistanceOp(
     AscendTensor<float, DIMS_1, size_t> &Indexl1, AscendTensor<int64_t, DIMS_2, size_t> &ids,
     AscendTensor<int64_t, DIMS_1> &distFilterAttrs, aclrtStream &stream, AscendOperator *multiOp, size_t totalSlots)
 {
-    VALUE_UNUSED(batch);
     const size_t ivfRabitqBlockSize = GetRabitqBlockSlot();
     const size_t waveIters = (totalBlockNum + coreNum - 1) / coreNum;
     const size_t iterNum = waveIters;
     if (multiOp != nullptr)
     {
+        aclrtEvent dbgS = nullptr;
+        aclrtEvent dbgE = nullptr;
+        bool dbgReady = false;
+        const bool dbg = DistIterDebugEnabled();
+        if (dbg)
+        {
+            const aclError createS = aclrtCreateEvent(&dbgS);
+            const aclError createE = aclrtCreateEvent(&dbgE);
+            dbgReady = createS == ACL_SUCCESS && createE == ACL_SUCCESS;
+            if (!dbgReady)
+            {
+                APP_LOG_WARNING("IVFRABITQ_DBG_DIST_ITER: failed to create events (%d, %d).\n", createS, createE);
+                if (dbgS != nullptr)
+                {
+                    (void)aclrtDestroyEvent(dbgS);
+                    dbgS = nullptr;
+                }
+                if (dbgE != nullptr)
+                {
+                    (void)aclrtDestroyEvent(dbgE);
+                    dbgE = nullptr;
+                }
+            }
+            else
+            {
+                const aclError rec = aclrtRecordEvent(dbgS, stream);
+                if (rec != ACL_SUCCESS)
+                {
+                    APP_LOG_WARNING("IVFRABITQ_DBG_DIST_ITER: failed to record start event (%d).\n", rec);
+                    dbgReady = false;
+                    (void)aclrtDestroyEvent(dbgS);
+                    (void)aclrtDestroyEvent(dbgE);
+                    dbgS = nullptr;
+                    dbgE = nullptr;
+                }
+            }
+        }
         AscendTensor<uint32_t, DIMS_1, size_t> subQueryid(queryid[0].data(), {totalSlots});
         AscendTensor<uint32_t, DIMS_1, size_t> subCentroidsid(centroidsid[0].data(), {totalSlots});
         AscendTensor<float, DIMS_1, size_t> subCentroidsl2(centroidsl2[0].data(), {totalSlots});
@@ -2405,6 +2457,25 @@ void IndexIVFRaBitQ::callL2DistanceOp(
         runL2DistOp(queryL2Vec, queryLutVec, centroidsLutVec, subQueryid, subCentroidsid, subCentroidsl2, codeVec,
                     subOffset, subBaseSize, Indexl2, Indexl1, subIndexl2Offset, subIndexl1Offset, subIds,
                     distFilterAttrs, subDis, subVcMaxDis, subOpFlag, stream, multiOp);
+        if (dbgReady)
+        {
+            const aclError recEnd = aclrtRecordEvent(dbgE, stream);
+            const aclError sync = recEnd == ACL_SUCCESS ? aclrtSynchronizeStream(stream) : recEnd;
+            float ms = 0.0f;
+            const aclError elapsed = sync == ACL_SUCCESS ? aclrtEventElapsedTime(&ms, dbgS, dbgE) : sync;
+            if (elapsed == ACL_SUCCESS)
+            {
+                std::fprintf(stderr,
+                             "[DISTITER] batch=%zu totalBlock=%zu iters=1(single) totalSlots=%zu total=%.3fms\n", batch,
+                             totalBlockNum, totalSlots, static_cast<double>(ms));
+            }
+            else
+            {
+                APP_LOG_WARNING("IVFRABITQ_DBG_DIST_ITER: failed to measure single launch (%d).\n", elapsed);
+            }
+            (void)aclrtDestroyEvent(dbgS);
+            (void)aclrtDestroyEvent(dbgE);
+        }
         return;
     }
     for (size_t iter = 0; iter < iterNum; iter++)
@@ -2424,6 +2495,11 @@ void IndexIVFRaBitQ::callL2DistanceOp(
         runL2DistOp(queryL2Vec, queryLutVec, centroidsLutVec, subQueryid, subCentroidsid, subCentroidsl2, codeVec,
                     subOffset, subBaseSize, Indexl2, Indexl1, subIndexl2Offset, subIndexl1Offset, subIds,
                     distFilterAttrs, subDis, subVcMaxDis, subOpFlag, stream, nullptr);
+    }
+    if (DistIterDebugEnabled())
+    {
+        std::fprintf(stderr, "[DISTITER] batch=%zu totalBlock=%zu iters=%zu totalSlots=%zu\n", batch, totalBlockNum,
+                     iterNum, iterNum * coreNum);
     }
 }
 
@@ -2571,6 +2647,90 @@ APP_ERROR IndexIVFRaBitQ::resizeDistResult(size_t iterNum, size_t coreNum, size_
     }
     return APP_ERR_OK;
 }
+
+namespace
+{
+struct PhaseClock
+{
+    struct Acc
+    {
+        double l1Total = 0;
+        double l2Fill = 0;
+        double l2Dist = 0;
+        double l2Topk = 0;
+        double l2D2h = 0;
+        double batchTotal = 0;
+        uint64_t batches = 0;
+        uint64_t queries = 0;
+    };
+
+    static bool Enabled()
+    {
+        static const bool on = []()
+        {
+            const char *env = std::getenv("IVFRABITQ_PHASE_TIMERS");
+            return env != nullptr && env[0] != '\0' && env[0] != '0';
+        }();
+        return on;
+    }
+
+    static Acc &Get()
+    {
+        static thread_local Acc acc;
+        return acc;
+    }
+
+    static void Dump()
+    {
+        if (!Enabled())
+        {
+            return;
+        }
+        const Acc &acc = Get();
+        const double total = acc.batchTotal;
+        std::fprintf(stderr, "[IVFRABITQ_PHASE] batches=%llu queries=%llu batch_total=%.3f ms\n",
+                     static_cast<unsigned long long>(acc.batches), static_cast<unsigned long long>(acc.queries), total);
+        auto line = [&](const char *name, double value)
+        {
+            const double pct = total > 0.0 ? 100.0 * value / total : 0.0;
+            const double perQuery = acc.queries > 0 ? 1000.0 * value / static_cast<double>(acc.queries) : 0.0;
+            std::fprintf(stderr, "[IVFRABITQ_PHASE]   %-10s %10.3f ms %6.2f%% %9.3f us/query\n", name, value, pct,
+                         perQuery);
+        };
+        line("l1_total", acc.l1Total);
+        line("l2_fill", acc.l2Fill);
+        line("l2_dist", acc.l2Dist);
+        line("l2_topk", acc.l2Topk);
+        line("l2_d2h", acc.l2D2h);
+    }
+
+    struct Span
+    {
+        double *slot{nullptr};
+        std::chrono::steady_clock::time_point start{};
+        explicit Span(double *slotIn)
+        {
+            if (Enabled())
+            {
+                slot = slotIn;
+                start = std::chrono::steady_clock::now();
+            }
+        }
+        Span(const Span &) = delete;
+        Span &operator=(const Span &) = delete;
+        Span(Span &&) = delete;
+        Span &operator=(Span &&) = delete;
+        ~Span()
+        {
+            if (slot == nullptr)
+            {
+                return;
+            }
+            *slot += std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count();
+        }
+    };
+};
+}  // namespace
 
 APP_ERROR IndexIVFRaBitQ::searchImplL2(AscendTensor<float, DIMS_2> &queries, AscendTensor<float, DIMS_1> &queryL2,
                                        AscendTensor<float, DIMS_2> &queriesLut,
@@ -2818,29 +2978,48 @@ APP_ERROR IndexIVFRaBitQ::searchImplL2(AscendTensor<float, DIMS_2> &queries, Asc
                              "copy dist filter attrs to device failed %d", retCopyDistFilterAttrs);
 
     AscendTensor<int64_t, DIMS_2, size_t> blockSlots(mem, {batch, maxBlocksPerQ}, stream);
-    fillDisOpInputData(k, batch, totalBlockNum, coreNum, offset, indexl2offset, indexl1offset, queryid, centroidsid,
-                       centroidsl2, baseSize, ids, blocknumPerQ, blockSlots, attrs, l1TopNprobeIndicesHost,
-                       l1TopNprobeDistsHost, blockNumPlan, maxBlocksPerQ, topkSelMode, topkSelPtr, topkSelAux0,
-                       topkSelAux1, topkSelNegate);
+    {
+        PhaseClock::Span fillSpan(&PhaseClock::Get().l2Fill);
+        fillDisOpInputData(k, batch, totalBlockNum, coreNum, offset, indexl2offset, indexl1offset, queryid, centroidsid,
+                           centroidsl2, baseSize, ids, blocknumPerQ, blockSlots, attrs, l1TopNprobeIndicesHost,
+                           l1TopNprobeDistsHost, blockNumPlan, maxBlocksPerQ, topkSelMode, topkSelPtr, topkSelAux0,
+                           topkSelAux1, topkSelNegate);
+        auto ret = synchronizeStream(stream);
+        APPERR_RETURN_IF_NOT_FMT(ret == ACL_SUCCESS, APP_ERR_INNER_ERROR, "synchronizeStream default stream: %i\n",
+                                 ret);
+    }
     AscendTensor<float, DIMS_2, size_t> outDist(mem, {batch, static_cast<size_t>(k)}, stream);
     AscendTensor<idx_t, DIMS_2, size_t> outLabel(mem, {batch, static_cast<size_t>(k)}, stream);
-    auto ret = synchronizeStream(stream);
-    APPERR_RETURN_IF_NOT_FMT(ret == ACL_SUCCESS, APP_ERR_INNER_ERROR, "synchronizeStream default stream: %i\n", ret);
-    runL2TopkOp(batch, disVec, vcMaxDisVec, ids, baseSize, blocknumPerQ, opFlag, attrs, blockSlots, outDist, outLabel,
-                streamAicpu);
-    callL2DistanceOp(batch, totalBlockNum, coreNum, vcMaxLen, queryL2, queriesLut, centroidsLutVec, queryid,
-                     centroidsid, centroidsl2, offset, baseSize, indexl2offset, indexl1offset, opFlag, disVec,
-                     vcMaxDisVec, codeVec, Indexl2, Indexl1, ids, distFilterAttrs, stream, multiOp, totalSlots);
-    ret = synchronizeStream(stream);
-    APPERR_RETURN_IF_NOT_FMT(ret == ACL_SUCCESS, APP_ERR_INNER_ERROR, "synchronizeStream default stream: %i\n", ret);
-    ret = synchronizeStream(streamAicpu);
-    APPERR_RETURN_IF_NOT_FMT(ret == ACL_SUCCESS, APP_ERR_INNER_ERROR, "sync aicpu stream failed %d", ret);
-    ret = aclrtMemcpy(distances, batch * k * sizeof(float), outDist.data(), outDist.getSizeInBytes(),
-                      ACL_MEMCPY_DEVICE_TO_HOST);
-    APPERR_RETURN_IF_NOT_FMT(ret == ACL_SUCCESS, APP_ERR_INNER_ERROR, "copy distances to host failed %d", ret);
-    ret = aclrtMemcpy(labels, batch * k * sizeof(idx_t), outLabel.data(), outLabel.getSizeInBytes(),
-                      ACL_MEMCPY_DEVICE_TO_HOST);
-    APPERR_RETURN_IF_NOT_FMT(ret == ACL_SUCCESS, APP_ERR_INNER_ERROR, "copy outLabel to host failed %d", ret);
+    {
+        {
+            PhaseClock::Span topkSpan(&PhaseClock::Get().l2Topk);
+            runL2TopkOp(batch, disVec, vcMaxDisVec, ids, baseSize, blocknumPerQ, opFlag, attrs, blockSlots, outDist,
+                        outLabel, streamAicpu);
+        }
+        {
+            PhaseClock::Span distSpan(&PhaseClock::Get().l2Dist);
+            callL2DistanceOp(batch, totalBlockNum, coreNum, vcMaxLen, queryL2, queriesLut, centroidsLutVec, queryid,
+                             centroidsid, centroidsl2, offset, baseSize, indexl2offset, indexl1offset, opFlag, disVec,
+                             vcMaxDisVec, codeVec, Indexl2, Indexl1, ids, distFilterAttrs, stream, multiOp, totalSlots);
+            auto ret = synchronizeStream(stream);
+            APPERR_RETURN_IF_NOT_FMT(ret == ACL_SUCCESS, APP_ERR_INNER_ERROR, "synchronizeStream default stream: %i\n",
+                                     ret);
+        }
+        {
+            PhaseClock::Span topkSyncSpan(&PhaseClock::Get().l2Topk);
+            auto ret = synchronizeStream(streamAicpu);
+            APPERR_RETURN_IF_NOT_FMT(ret == ACL_SUCCESS, APP_ERR_INNER_ERROR, "sync aicpu stream failed %d", ret);
+        }
+    }
+    {
+        PhaseClock::Span d2hSpan(&PhaseClock::Get().l2D2h);
+        auto ret = aclrtMemcpy(distances, batch * k * sizeof(float), outDist.data(), outDist.getSizeInBytes(),
+                               ACL_MEMCPY_DEVICE_TO_HOST);
+        APPERR_RETURN_IF_NOT_FMT(ret == ACL_SUCCESS, APP_ERR_INNER_ERROR, "copy distances to host failed %d", ret);
+        ret = aclrtMemcpy(labels, batch * k * sizeof(idx_t), outLabel.data(), outLabel.getSizeInBytes(),
+                          ACL_MEMCPY_DEVICE_TO_HOST);
+        APPERR_RETURN_IF_NOT_FMT(ret == ACL_SUCCESS, APP_ERR_INNER_ERROR, "copy outLabel to host failed %d", ret);
+    }
     return APP_ERR_OK;
 }
 
@@ -2849,6 +3028,7 @@ APP_ERROR IndexIVFRaBitQ::searchImplL1(AscendTensor<float, DIMS_2> &queries, Asc
                                        AscendTensor<int64_t, DIMS_2> &l1TopNprobeIndicesHost,
                                        AscendTensor<float, DIMS_2> &l1TopNprobeDistsHost, int probeK)
 {
+    PhaseClock::Span l1Span(&PhaseClock::Get().l1Total);
     auto &mem = readerContext->memory;
     auto stream = readerContext->computeStream;
     int n = queries.getSize(0);
@@ -2985,6 +3165,13 @@ APP_ERROR IndexIVFRaBitQ::searchImplL1(AscendTensor<float, DIMS_2> &queries, Asc
 APP_ERROR IndexIVFRaBitQ::searchWithBatch(int n, const float *x, int k, float *distances, idx_t *labels,
                                           const float *srcIndexes, const RabitqIdFilterHost *idFilter, int searchNprobe)
 {
+    PhaseClock::Span batchSpan(&PhaseClock::Get().batchTotal);
+    if (PhaseClock::Enabled())
+    {
+        PhaseClock::Acc &acc = PhaseClock::Get();
+        acc.batches += 1;
+        acc.queries += static_cast<uint64_t>(n);
+    }
     auto &mem = readerContext->memory;
     auto stream = readerContext->computeStream;
     const int probeK = searchNprobe > 0 ? searchNprobe : nprobe;
@@ -3413,13 +3600,21 @@ APP_ERROR IndexIVFRaBitQ::searchImpl(int n, const float *x, int k, float *distan
         const int probeK = searchNprobe > 0 ? searchNprobe : nprobe;
         const size_t safePrimary = selectSafePrimaryBatch(static_cast<size_t>(n), probeK);
         std::vector<int> effectiveBatchSizes;
-        effectiveBatchSizes.push_back(static_cast<int>(safePrimary));
-        for (int b : searchBatchSizes)
+        if (safePrimary > 1)
         {
-            if (static_cast<size_t>(b) != safePrimary)
+            effectiveBatchSizes.push_back(static_cast<int>(safePrimary));
+            for (int b : searchBatchSizes)
             {
-                effectiveBatchSizes.push_back(b);
+                if (static_cast<size_t>(b) != safePrimary)
+                {
+                    effectiveBatchSizes.push_back(b);
+                }
             }
+        }
+        else
+        {
+            // Keep the configured order so a fallback of 1 does not turn the whole batch into single-query calls.
+            effectiveBatchSizes = searchBatchSizes;
         }
         size_t size = effectiveBatchSizes.size();
         int64_t searched = 0;
@@ -3450,6 +3645,7 @@ APP_ERROR IndexIVFRaBitQ::searchImpl(int n, const float *x, int k, float *distan
     const auto drainRet = guard.finish();
     APPERR_RETURN_IF_NOT_FMT(drainRet == ACL_SUCCESS, APP_ERR_INNER_ERROR,
                              "reader stream drain failed %d; snapshot remains protected", drainRet);
+    PhaseClock::Dump();
     return ret;
 }
 
