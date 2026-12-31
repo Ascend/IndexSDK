@@ -16,48 +16,53 @@
  * -------------------------------------------------------------------------
  */
 
-
 #ifndef ASCEND_INDEX_IVFSQT_IMPL_INCLUDED
 #define ASCEND_INDEX_IVFSQT_IMPL_INCLUDED
-#include <limits>
-#include <omp.h>
-#include <faiss/IndexScalarQuantizer.h>
 #include <faiss/IndexFlat.h>
+#include <faiss/IndexScalarQuantizer.h>
+#include <omp.h>
 
+#include <limits>
+
+#include "ascend/custom/AscendClustering.h"
 #include "ascend/custom/AscendIndexIVFSQT.h"
 #include "ascend/custom/impl/AscendIndexIVFSQCImpl.h"
 #include "index_custom/IndexIVFSQTIPAicpu.h"
-#include "ascend/custom/AscendClustering.h"
 
 struct fp16;
 
-namespace faiss {
-namespace ascend {
+namespace faiss
+{
+namespace ascend
+{
 class AscendIndexFlatATInt8;
 
-struct AddNpuClusInputParam {
-    int startListId { 0 };
+struct AddNpuClusInputParam
+{
+    int startListId{0};
     std::vector<uint8_t> &quantCodes;
-    size_t offset { 0 };
-    const size_t numBuck { 0 };
-    size_t curBatchLoop { 0 };
-    bool upToNumThres { false };
+    size_t offset{0};
+    const size_t numBuck{0};
+    size_t curBatchLoop{0};
+    bool upToNumThres{false};
 };
 
-struct AddNpuClusOutputParam {
+struct AddNpuClusOutputParam
+{
     int &batchLen;
     std::vector<size_t> &listLenBucks;
     size_t &batchSubNlist;
     AscendClustering &npuClus;
 };
 
-struct AssignParam {
-    size_t listId { 0 };
-    size_t listLen { 0 };
-    size_t oriListLen { 0 };
-    int threadNum { 0 };
-    bool upToNumThres { false };
-    float *baseData { nullptr };
+struct AssignParam
+{
+    size_t listId{0};
+    size_t listLen{0};
+    size_t oriListLen{0};
+    int threadNum{0};
+    bool upToNumThres{false};
+    float *baseData{nullptr};
     std::vector<int> &oribaseIds;
     std::vector<uint8_t> &quantCodes;
     faiss::IndexFlat &subCpuQuantizer;
@@ -65,24 +70,25 @@ struct AssignParam {
     std::vector<int> &values;
 };
 
-class AscendIndexIVFSQTImpl : public AscendIndexIVFSQCImpl {
-public:
+class AscendIndexIVFSQTImpl : public AscendIndexIVFSQCImpl
+{
+   public:
     // Construct an index from CPU IndexIVFSQ
     AscendIndexIVFSQTImpl(AscendIndexIVFSQ *intf, const faiss::IndexIVFScalarQuantizer *index,
-        AscendIndexIVFSQTConfig config = AscendIndexIVFSQTConfig());
+                          AscendIndexIVFSQTConfig config = AscendIndexIVFSQTConfig());
 
     // Construct an empty index
     AscendIndexIVFSQTImpl(AscendIndexIVFSQ *intf, int dimIn, int dimOut, int nlist,
-        faiss::ScalarQuantizer::QuantizerType qtype = ScalarQuantizer::QuantizerType::QT_8bit,
-        faiss::MetricType metric = MetricType::METRIC_INNER_PRODUCT,
-        AscendIndexIVFSQTConfig config = AscendIndexIVFSQTConfig());
+                          faiss::ScalarQuantizer::QuantizerType qtype = ScalarQuantizer::QuantizerType::QT_8bit,
+                          faiss::MetricType metric = MetricType::METRIC_INNER_PRODUCT,
+                          AscendIndexIVFSQTConfig config = AscendIndexIVFSQTConfig());
 
     virtual ~AscendIndexIVFSQTImpl();
 
     // AscendIndex object is NON-copyable
     AscendIndexIVFSQTImpl(const AscendIndexIVFSQTImpl &) = delete;
 
-    AscendIndexIVFSQTImpl &operator = (const AscendIndexIVFSQTImpl &) = delete;
+    AscendIndexIVFSQTImpl &operator=(const AscendIndexIVFSQTImpl &) = delete;
 
     void copyTo(faiss::IndexIVFScalarQuantizer *index);
 
@@ -91,7 +97,7 @@ public:
     void train(idx_t n, const float *x);
 
     void update(bool cleanData = true);
-    
+
     void setNumProbes(int nprobes) override;
 
     void updateTParams(int l2Probe, int l3SegmentNum);
@@ -126,7 +132,7 @@ public:
 
     void setUseCpuUpdate(int numThreads);
 
-protected:
+   protected:
     std::shared_ptr<::ascend::Index> createIndex(int deviceId) override;
 
     void searchPaged(int n, const float *x, int k, float *distances, idx_t *labels) const override;
@@ -149,8 +155,7 @@ protected:
 
     void updateBaseOffsetMask(int devIdx);
 
-    void compressProc(int n, const float *x, const idx_t *ids, uint8_t *codesIn,
-        std::vector<idx_t> &resultSearchId);
+    void compressProc(int n, const float *x, const idx_t *ids, uint8_t *codesIn, std::vector<idx_t> &resultSearchId);
 
     // split SubData from sq.trained to load from a index
     void splitSubData();
@@ -168,25 +173,24 @@ protected:
     // functions for pipelining search
     void initSearchPipeline();
     void searchPipelinePrepareSingleDevice(int idx, int n, int k, const float *x, size_t offset) const;
-    void searchPipelineFinishSingleDevice(int idx, int n, int k, float *distances, idx_t *labels,
-        size_t offset) const;
+    void searchPipelineFinishSingleDevice(int idx, int n, int k, float *distances, idx_t *labels, size_t offset) const;
 
     size_t getSendDeviceSize(int n);
-    void initDeviceNpuType(); // for variable deviceNpuType
+    void initDeviceNpuType();  // for variable deviceNpuType
 
     void trainHostBaseSubCluster(std::vector<int> &listsPerDevice, int deviceId);
 
     size_t getListLen(size_t curListId, bool upToNumThres, size_t oriListLen, const std::vector<int> &oribaseIds);
 
     void trainCpuQuantizer(size_t listLen, int subnlist, float *baseData, int thisThread,
-        faiss::IndexFlat &subCpuQuantizer);
+                           faiss::IndexFlat &subCpuQuantizer);
 
     void cpuQuantizerAssignWithLargeListLen(AssignParam &param, int &subnlist);
 
     void cpuQuantizerAssign(AssignParam &param, int &subnlist);
 
     void reassignLabels(AssignParam &param, const std::vector<faiss::idx_t> &toPreserve,
-        const std::vector<faiss::idx_t> &toMerge);
+                        const std::vector<faiss::idx_t> &toMerge);
 
     void trainHostBaseSubClusterFor310(int numThreads);
 
@@ -206,22 +210,21 @@ protected:
 
     void getFuzzyList(size_t n, const float *x, std::vector<idx_t> &resultSearchId, int cpuAvail);
 
-    void trainQuantizer(idx_t n, const float *x, bool clearNpuData = true) override;
+    void trainQuantizer(idx_t n, const float *x, bool clearNpuData) override;
 
     void fillingTrainedData(std::vector<uint16_t> &trainedFp16, uint16_t *vmin, uint16_t *vdiff, size_t length);
 
     void addNpuClus(AddNpuClusInputParam &inputParam, AddNpuClusOutputParam &outputParam);
 
-    void addNpuClusByListLen(AddNpuClusInputParam &inputParam, size_t curBuck,
-        size_t oriListLen, std::vector<int> &oribaseIds, AddNpuClusOutputParam &outputParam);
+    void addNpuClusByListLen(AddNpuClusInputParam &inputParam, size_t curBuck, size_t oriListLen,
+                             std::vector<int> &oribaseIds, AddNpuClusOutputParam &outputParam);
 
-    void fillingAllLabels(size_t listId, size_t oriListLen, bool upToNumThres,
-        std::vector<int> &oribaseIds);
+    void fillingAllLabels(size_t listId, size_t oriListLen, bool upToNumThres, std::vector<int> &oribaseIds);
 
-    inline ::ascend::IndexIVFSQTIPAicpu* getActualIndex (int deviceId) const
+    inline ::ascend::IndexIVFSQTIPAicpu *getActualIndex(int deviceId) const
     {
-        FAISS_THROW_IF_NOT_FMT(indexes.find(deviceId) != indexes.end(),
-                               "deviceId is out of range, deviceId=%d.", deviceId);
+        FAISS_THROW_IF_NOT_FMT(indexes.find(deviceId) != indexes.end(), "deviceId is out of range, deviceId=%d.",
+                               deviceId);
         FAISS_THROW_IF_NOT(aclrtSetDevice(deviceId) == ACL_ERROR_NONE);
         std::shared_ptr<::ascend::Index> index = indexes.at(deviceId);
         auto *pIndex = dynamic_cast<::ascend::IndexIVFSQTIPAicpu *>(index.get());
@@ -239,8 +242,8 @@ protected:
     // Device pageSize is 32768, need a param to save page count
     size_t pageCount = 1;
 
-    std::vector<int> deviceAddList; // idx: pageId, value: nlist
-    std::vector<int> deviceAddNum; // idx: pageId, value: data num
+    std::vector<int> deviceAddList;  // idx: pageId, value: nlist
+    std::vector<int> deviceAddNum;   // idx: pageId, value: data num
 
     // for pipelining search (we use pointer because search has a const interface)
     std::unique_ptr<std::vector<uint16_t>> searchPipelineQuery = nullptr;
@@ -291,15 +294,15 @@ protected:
 
     int subcenterNum = 64;
 
-    int l2NProbe = 48; // L2 nprobe
+    int l2NProbe = 48;  // L2 nprobe
 
-    int l3SegmentNum = 96; // L3 ops Segment num
+    int l3SegmentNum = 96;  // L3 ops Segment num
 
-    float memoryLimit = 32; // Host Memory Limit, GigaByte
+    float memoryLimit = 32;  // Host Memory Limit, GigaByte
 
-    size_t addTotal = 100000000; // Num of Base Vec expected to be added
+    size_t addTotal = 100000000;  // Num of Base Vec expected to be added
 
-    bool preciseMemControl = false; // Whether to precisely limit Host Memory
+    bool preciseMemControl = false;  // Whether to precisely limit Host Memory
 
     bool isUpdated = false;
 
@@ -313,9 +316,9 @@ protected:
 
     std::vector<std::unique_ptr<AscendIndexFlatAT>> npuQuantizerLists;
 
-    uint32_t deviceNpuType = -1; // 0 reps 310, 1 reps 310P
+    uint32_t deviceNpuType = -1;  // 0 reps 310, 1 reps 310P
 
-private:
+   private:
     void checkSearchParams(int nprobe, int l2Probe, int l3SegmentNum) const;
 
     void threadUnsafeReset() override;
@@ -351,6 +354,6 @@ private:
     mutable std::mutex searchMtx;
     mutable std::mutex copyToMtx;
 };
-} // ascend
-} // faiss
+}  // namespace ascend
+}  // namespace faiss
 #endif
