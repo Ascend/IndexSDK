@@ -79,6 +79,10 @@ class AscendClustering : public Clustering
 
     int GetSubBucketNum(int seq) const;
 
+   private:
+    friend class AscendIndexIVFSQTImpl;
+    void UseIvfsqtCorrCompute() const;
+
    protected:
     std::shared_ptr<AscendClusteringImpl> impl_;
 };
